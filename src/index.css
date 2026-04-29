@@ -1,0 +1,106 @@
+@tailwind utilities;
+
+:root {
+  /* ─── Light Theme — Professional Grey, Green, Red/Orange ─── */
+
+  /* ─── Sidebar Default (Light/White) ─── */
+  --sidebar-bg: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);
+  --sidebar-hover: rgba(0, 0, 0, 0.04);
+  --sidebar-active-bg: rgba(34, 197, 94, 0.1);
+  --sidebar-active-border: #22c55e;
+  --sidebar-text: #495057;
+  --sidebar-text-dim: #868e96;
+  --sidebar-text-active: #15803d;
+  --sidebar-icon-active: #22c55e;
+  --sidebar-border: #e9ecef;
+}
+
+/* ─── Sidebar Dark Theme Wrapper ─── */
+.theme-sidebar-dark {
+  --sidebar-bg: #1c252b;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active-bg: rgba(44, 160, 28, 0.15);
+  --sidebar-active-border: #2ca01c;
+  --sidebar-text: #b0b4b8;
+  --sidebar-text-dim: #8b9298;
+  --sidebar-text-active: #ffffff;
+  --sidebar-icon-active: #2ca01c;
+  --sidebar-border: #2b363d;
+
+  /* ─── Header — clean light ─── */
+  --header-bg: #ffffff;
+  --header-border: #e9ecef;
+  --header-text: #212529;
+  --header-text-dim: #6c757d;
+
+  /* ─── Fuel Orange — action & attention ─── */
+  --fuel-orange: #f97316;
+  --fuel-orange-hover: #ea580c;
+  --fuel-orange-deep: #c2410c;
+  --fuel-orange-light: #fff7ed;
+  --fuel-orange-focus: rgba(249, 115, 22, 0.2);
+
+  /* ─── Green tokens (success states, primary actions) ─── */
+  --brand-green: #2ca01c;
+  --brand-green-hover: #238016;
+  --brand-green-light: rgba(44, 160, 28, 0.1);
+
+  /* ─── Red/Danger tokens ─── */
+  --danger-red: #ef4444;
+  --danger-red-hover: #dc2626;
+  --danger-red-light: rgba(239, 68, 68, 0.1);
+
+  /* ─── Grey tokens ─── */
+  --grey-50: #f8f9fa;
+  --grey-100: #f1f3f5;
+  --grey-200: #e9ecef;
+  --grey-300: #dee2e6;
+  --grey-400: #ced4da;
+  --grey-500: #adb5bd;
+  --grey-600: #868e96;
+  --grey-700: #495057;
+  --grey-800: #343a40;
+  --grey-900: #212529;
+
+  /* ─── Content area — clean off-white ─── */
+  --content-bg: #f1f3f5;
+  --card-bg: #ffffff;
+}
+
+body {
+  background: var(--content-bg);
+  margin: 0;
+  color: var(--grey-900);
+}
+
+/* Sidebar nav item hover */
+.nav-item:hover {
+  background: var(--sidebar-hover) !important;
+}
+
+/* Logout button hover state */
+.logout-btn:hover {
+  background: var(--danger-red-light) !important;
+  color: var(--danger-red) !important;
+}
+
+/* Mobile overlay backdrop */
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 99;
+  opacity: 0;
+  animation: fadeIn 200ms ease forwards;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Global button icon spacing improvements */
+.mantine-Button-section {
+  margin-right: 6px;
+}

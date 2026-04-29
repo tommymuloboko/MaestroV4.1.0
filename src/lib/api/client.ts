@@ -1,0 +1,109 @@
+import { env } from '@/config/env';
+import { getStoredTokens } from '@/lib/storage/secureStore';
+import { ApiError } from './errors';
+
+interface RequestOptions extends RequestInit {
+  params?: object;
+  skipAuthRedirect?: boolean; // Skip auto-redirect on 401 (for login requests)
+}
+
+// Guard against multiple simultaneous 401 responses all triggering the redirect.
+// When several queries fire at once (e.g. on dashboard mount), every in-flight
+// request can return 401 at the same moment. Without this flag each one would
+// dispatch multiple session-expired events, causing React to call logout() many times.
+let _isHandling401 = false;
+
+async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+  const { params, skipAuthRedirect, ...init } = options;
+
+  let url = `${env.apiUrl}${endpoint}`;
+
+  if (params) {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined) {
+        searchParams.append(key, String(value));
+      }
+    });
+    const queryString = searchParams.toString();
+    if (queryString) {
+      url += `?${queryString}`;
+    }
+  }
+
+  const tokens = getStoredTokens();
+
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    ...init.headers,
+  };
+
+  if (tokens?.accessToken) {
+    (headers as Record<string, string>)['Authorization'] = `Bearer ${tokens.accessToken}`;
+  }
+
+  // TODO: Enable X-Station-Id header after backend CORS is updated to allow it
+  // const stationId = getStoredStationId();
+  // if (stationId) {
+  //   (headers as Record<string, string>)['X-Station-Id'] = stationId;
+  // }
+
+  const response = await fetch(url, {
+    ...init,
+    headers,
+  });
+
+  if (!response.ok) {
+    // Handle 401 Unauthorized - session expired or invalid token
+    if (response.status === 401 && !skipAuthRedirect) {
+      if (!_isHandling401) {
+        // Only trigger a full logout if our locally-stored token is actually
+        // expired or missing. If the token is still valid locally but the server
+        // returned 401 (e.g. a transient server rejection, a fresh token not yet
+        // propagated, or a server-side permission issue), we throw the error so
+        // the individual query can show an error state — but we do NOT log the
+        // user out. This prevents the login→dashboard→instant-401→logout loop.
+        const currentTokens = getStoredTokens();
+        const tokenExpiredOrMissing =
+          !currentTokens?.accessToken ||
+          (typeof currentTokens.expiresAt === 'number' && currentTokens.expiresAt <= Date.now());
+
+        if (tokenExpiredOrMissing) {
+          _isHandling401 = true;
+          console.warn('[API] Unauthorized - token expired/missing, dispatching session-expired');
+          window.dispatchEvent(new CustomEvent('auth:session-expired'));
+          setTimeout(() => { _isHandling401 = false; }, 3000);
+        } else {
+          console.warn('[API] Unauthorized (401) but local token is still valid — not logging out');
+        }
+      }
+      throw new ApiError('UNAUTHORIZED', 'Session expired. Please log in again.', 401);
+    }
+
+    const error = await response.json().catch(() => ({}));
+    throw new ApiError(
+      error.code ?? 'UNKNOWN_ERROR',
+      error.message ?? error.error ?? 'An unknown error occurred',
+      response.status
+    );
+  }
+
+  return response.json();
+}
+
+export const api = {
+  get: <T>(endpoint: string, options?: RequestOptions) =>
+    request<T>(endpoint, { ...options, method: 'GET' }),
+
+  post: <T>(endpoint: string, body?: unknown, options?: RequestOptions) =>
+    request<T>(endpoint, { ...options, method: 'POST', body: JSON.stringify(body) }),
+
+  put: <T>(endpoint: string, body?: unknown, options?: RequestOptions) =>
+    request<T>(endpoint, { ...options, method: 'PUT', body: JSON.stringify(body) }),
+
+  patch: <T>(endpoint: string, body?: unknown, options?: RequestOptions) =>
+    request<T>(endpoint, { ...options, method: 'PATCH', body: JSON.stringify(body) }),
+
+  delete: <T>(endpoint: string, options?: RequestOptions) =>
+    request<T>(endpoint, { ...options, method: 'DELETE' }),
+};

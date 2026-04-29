@@ -1,0 +1,283 @@
+/**
+ * Maestro-Lite — Electron Main Process
+ *
+ * This is the entry point for the Electron desktop app.
+ * In development it loads from the Vite dev server (localhost:5173).
+ * In production it loads the built files from the dist/ folder.
+ */
+
+const { app, BrowserWindow, Menu, shell, ipcMain, screen, session } = require('electron');
+const path = require('path');
+
+// ─── Workaround: suppress GPU shader disk-cache errors on some Windows machines ───
+// Only disable the shader cache — NOT the full GPU. Disabling the GPU causes
+// software rendering which breaks input hit-boxes in modal overlays on many machines.
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+
+// ─── Environment ──────────────────────────────────────────────
+const isDev = !app.isPackaged;
+const DEV_URL = 'http://localhost:5173';
+
+/** @type {BrowserWindow | null} */
+let mainWindow = null;
+
+// ─── Single instance lock ─────────────────────────────────────
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    // Someone tried to open a second instance — focus existing window
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+}
+
+// ─── Create the main window ──────────────────────────────────
+function createWindow() {
+  // Remove default menu in production to prevent DevTools access
+  if (!isDev) {
+    Menu.setApplicationMenu(null);
+  }
+
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+
+  mainWindow = new BrowserWindow({
+    width: Math.min(1440, width),
+    height: Math.min(900, height),
+    minWidth: 1024,
+    minHeight: 680,
+    title: 'Maestro-Lite',
+    icon: isDev
+      ? path.join(__dirname, '..', 'build', 'icon.ico')
+      : path.join(path.dirname(app.getPath('exe')), 'icon.ico'),
+    backgroundColor: '#f1f3f5', // light theme bg — avoids white flash
+    show: false, // show when ready to prevent flicker
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      spellcheck: false,
+    },
+  });
+
+  // Disable DevTools in production
+  if (!isDev) {
+    // 1. Force-close DevTools if opened by any means (programmatic, extensions, etc.)
+    mainWindow.webContents.on('devtools-opened', () => {
+      mainWindow.webContents.closeDevTools();
+    });
+
+    // 2. Block keyboard shortcuts: F12, Ctrl+Shift+I/J/C
+    mainWindow.webContents.on('before-input-event', (_event, input) => {
+      if (
+        input.key === 'F12' ||
+        (input.control && input.shift && ['I', 'J', 'C'].includes(input.key.toUpperCase()))
+      ) {
+        _event.preventDefault();
+      }
+    });
+
+    // 3. Disable right-click context menu (prevents "Inspect Element")
+    mainWindow.webContents.on('context-menu', (e) => {
+      e.preventDefault();
+    });
+  }
+
+  // Show when content is painted (avoids blank window flash)
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
+    if (isDev) {
+      mainWindow.webContents.openDevTools({ mode: 'bottom' });
+    }
+  });
+
+  // Load the app
+  if (isDev) {
+    mainWindow.loadURL(DEV_URL);
+  } else {
+    mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  }
+
+  // Open external links in the OS browser, not in Electron
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+}
+
+// ─── IPC Handlers ─────────────────────────────────────────────
+// Expose safe APIs to the renderer via preload
+
+ipcMain.handle('app:getVersion', () => app.getVersion());
+ipcMain.handle('app:getName', () => app.getName());
+ipcMain.handle('app:getPlatform', () => process.platform);
+ipcMain.handle('app:isDev', () => isDev);
+
+ipcMain.handle('app:getPath', (_event, name) => {
+  const allowed = ['userData', 'documents', 'desktop', 'temp', 'logs'];
+  if (!allowed.includes(name)) {
+    throw new Error(`Access to path "${name}" is not allowed`);
+  }
+  return app.getPath(name);
+});
+
+// ─── Print handler ─────────────────────────────────────────
+ipcMain.handle('print:html', async (_event, html) => {
+  const fs = require('fs');
+  const os = require('os');
+
+  return new Promise((resolve, reject) => {
+    // Write to a temp file — more reliable than data: URLs for large HTML content
+    const tmpFile = path.join(os.tmpdir(), `maestro-print-${Date.now()}.html`);
+    try {
+      fs.writeFileSync(tmpFile, html, 'utf-8');
+    } catch (err) {
+      return reject(new Error(`Could not write print file: ${err.message}`));
+    }
+
+    const cleanup = () => {
+      try { fs.unlinkSync(tmpFile); } catch {}
+    };
+
+    const printWin = new BrowserWindow({
+      width: 900,
+      height: 1200,
+      show: false,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: false,
+      },
+    });
+
+    printWin.loadFile(tmpFile);
+
+    printWin.webContents.once('did-finish-load', () => {
+      printWin.webContents.print(
+        { silent: false, printBackground: true, color: true },
+        (success, errorType) => {
+          printWin.close();
+          cleanup();
+          // 'cancelled' means the user closed the dialog — not an error
+          if (success || errorType === 'cancelled') {
+            resolve(success);
+          } else {
+            reject(new Error(errorType ?? 'Print failed'));
+          }
+        }
+      );
+    });
+
+    printWin.webContents.once('did-fail-load', (_e, code, desc) => {
+      printWin.close();
+      cleanup();
+      reject(new Error(`Failed to load print content: ${desc} (${code})`));
+    });
+  });
+});
+
+ipcMain.handle('window:minimize', () => mainWindow?.minimize());
+ipcMain.handle('window:maximize', () => {
+  if (mainWindow?.isMaximized()) {
+    mainWindow.unmaximize();
+  } else {
+    mainWindow?.maximize();
+  }
+});
+ipcMain.handle('window:close', () => mainWindow?.close());
+ipcMain.handle('window:isMaximized', () => mainWindow?.isMaximized() ?? false);
+
+// ─── App lifecycle ────────────────────────────────────────────
+
+app.whenReady().then(() => {
+  console.log('[Main] App ready, creating window...');
+
+  // ─── Production CORS / null-origin fix ──────────────────────────────────
+  //
+  // WHY DEV WORKS AND PRODUCTION DOESN'T
+  // ─────────────────────────────────────
+  // In dev:electron, Electron loads from http://localhost:5173 (Vite dev server).
+  // Every request carries:  Origin: http://localhost:5173
+  // The backend accepts that origin and processes the request normally.
+  //
+  // In the built app, Electron loads from file://. Per the URL spec, file: pages
+  // have an OPAQUE origin whose serialised value is the string "null". So every
+  // request carries:  Origin: null
+  //
+  // This causes TWO separate failures:
+  //
+  // FAILURE A — Server-side 401 (the main symptom)
+  //   Many Express CORS / auth middlewares see Origin: null and treat it as
+  //   untrusted. They return 401 BEFORE even reading the Bearer token, which is
+  //   why the token is valid but the call still fails.
+  //   Fix: use onBeforeSendHeaders to replace "null" with "http://localhost:5173"
+  //   (the same origin the backend already accepts in dev) before the request
+  //   leaves the process. The server sees a recognised origin and proceeds.
+  //
+  // FAILURE B — Browser-side CORS block (secondary)
+  //   Even if the server responds, Chromium's CORS check validates
+  //   Access-Control-Allow-Origin against the document origin (null).
+  //   "ACAO: *" does not always satisfy this check for opaque origins.
+  //   Fix: use onHeadersReceived to force "ACAO: *" in every response so the
+  //   browser always accepts it (spec-compliant for non-credentialed requests).
+  //
+  // Both fixes run only in production — dev already works without them.
+  if (!isDev) {
+    // Fix A: replace null origin on outgoing requests
+    session.defaultSession.webRequest.onBeforeSendHeaders(
+      { urls: ['http://*/*', 'https://*/*'] },
+      (details, callback) => {
+        const headers = { ...details.requestHeaders };
+        // Replace the null/missing Origin that file:// pages produce with the
+        // same origin the backend accepts in development.
+        if (!headers['Origin'] || headers['Origin'] === 'null') {
+          headers['Origin'] = 'http://localhost:5173';
+        }
+        callback({ requestHeaders: headers });
+      },
+    );
+
+    // Fix B: force permissive CORS headers on every response
+    session.defaultSession.webRequest.onHeadersReceived(
+      { urls: ['http://*/*', 'https://*/*'] },
+      (details, callback) => {
+        callback({
+          responseHeaders: {
+            ...details.responseHeaders,
+            // '*' is valid for non-credentialed requests (no credentials: 'include')
+            // and allows the browser to accept responses regardless of origin.
+            'Access-Control-Allow-Origin': ['*'],
+            'Access-Control-Allow-Methods': ['GET, POST, PUT, DELETE, PATCH, OPTIONS'],
+            'Access-Control-Allow-Headers': [
+              'Authorization, Content-Type, Accept, X-Requested-With',
+            ],
+          },
+        });
+      },
+    );
+  }
+
+  createWindow();
+});
+
+app.on('window-all-closed', () => {
+  // On macOS apps stay active until Cmd+Q, but Maestro is Windows-only
+  app.quit();
+});
+
+app.on('activate', () => {
+  // Re-create window on macOS dock click (defensive, mainly Windows app)
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
+});

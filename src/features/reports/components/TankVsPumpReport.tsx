@@ -1,0 +1,248 @@
+import { useState, useCallback, useMemo } from 'react';
+import {
+  Badge, Button, Center, Group, Loader, Paper, SimpleGrid, Table, Text,
+} from '@mantine/core';
+import {
+  IconDroplet, IconGasStation, IconMath, IconRefresh, IconDownload, IconTruck,
+} from '@tabler/icons-react';
+import type { EChartsOption } from 'echarts';
+import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { EChart } from '@/components/charts/EChart';
+import { ReportKpiCard } from './shared/ReportKpiCard';
+import { ReportSectionTitle } from './shared/ReportSectionTitle';
+import type { DateRange } from '@/types/common';
+import { env } from '@/config/env';
+import { getStoredTokens } from '@/lib/storage/secureStore';
+import { generateCsv, downloadCsv } from '@/lib/utils/csv';
+
+// ─── Types ──────────────────────────────────────────────────
+
+interface TankReconciliation {
+  tank: number;
+  fuelGradeId: number;
+  fuelGradeName: string;
+  period: { from: string; to: string };
+  openingVolume: number;
+  actualClosingVolume: number;
+  totalDeliveryVolume: number;
+  totalPumpsDispensedDuringDelivery: number;
+  totalPumpSales: number;
+  expectedClosingVolume: number;
+  variance: number;
+  deliveryCount: number;
+  pumpTransactionCount: number;
+  measurementCount: number;
+}
+
+// ─── Helpers ─────────────────────────────────────────────────
+
+const pad = (n: number) => String(n).padStart(2, '0');
+function fmtDate(d: Date, endOfDay = false) {
+  const y = d.getFullYear(), m = pad(d.getMonth() + 1), day = pad(d.getDate());
+  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+}
+
+function fuelBadgeColor(name: string): string {
+  const t = name.toLowerCase();
+  if (t.includes('diesel')) return 'blue';
+  if (t.includes('petrol') || t.includes('unleaded') || t.includes('gasoline')) return 'orange';
+  return 'green';
+}
+
+function varianceBadgeColor(v: number): string {
+  if (Math.abs(v) < 10) return 'green';
+  if (v > 0) return 'red';
+  return 'blue';
+}
+
+// ─── Component ───────────────────────────────────────────────
+
+export function TankVsPumpReport() {
+  const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
+  const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
+
+  const [dateRange, setDateRange] = useState<DateRange>({ start: today, end: endOfDay });
+  const [data, setData] = useState<TankReconciliation[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchReport = useCallback(async () => {
+    if (!dateRange.start || !dateRange.end) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const url = `${env.apiUrl}/pts/reports/tank-reconciliation?tank=0&start=${fmtDate(dateRange.start)}&end=${fmtDate(dateRange.end, true)}`;
+      const tokens = getStoredTokens();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (tokens?.accessToken) headers['Authorization'] = `Bearer ${tokens.accessToken}`;
+      const res = await fetch(url, { headers });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      const json = await res.json();
+      setData(json.data ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch report');
+      setData([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [dateRange]);
+
+  const summary = useMemo(() => ({
+    tankCount: data.length,
+    totalPumpSales: data.reduce((s, r) => s + r.totalPumpSales, 0),
+    totalDeliveries: data.reduce((s, r) => s + r.totalDeliveryVolume, 0),
+    totalVariance: data.reduce((s, r) => s + r.variance, 0),
+  }), [data]);
+
+  const barOption = useMemo<EChartsOption>(() => ({
+    tooltip: { trigger: 'axis', formatter: (p: unknown) => {
+      const params = p as Array<{ seriesName: string; value: number; name: string }>;
+      return params.map((px) => `${px.seriesName}: ${px.value.toLocaleString()} L`).join('<br/>');
+    }},
+    legend: { data: ['Expected Closing', 'Actual Closing'], bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '18%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: data.map((r) => `Tank ${r.tank} (${r.fuelGradeName})`),
+      axisLabel: { fontSize: 10, rotate: data.length > 3 ? 15 : 0 },
+    },
+    yAxis: {
+      type: 'value',
+      name: 'Volume (L)',
+      axisLabel: { formatter: (v: number) => `${(v / 1000).toFixed(0)}k` },
+    },
+    series: [
+      {
+        name: 'Expected Closing',
+        type: 'bar',
+        data: data.map((r) => r.expectedClosingVolume),
+        itemStyle: { color: '#3b82f6', borderRadius: [4, 4, 0, 0] },
+      },
+      {
+        name: 'Actual Closing',
+        type: 'bar',
+        data: data.map((r) => r.actualClosingVolume),
+        itemStyle: { color: '#22c55e', borderRadius: [4, 4, 0, 0] },
+      },
+    ],
+  }), [data]);
+
+  const handleExportCsv = () => {
+    downloadCsv(
+      generateCsv(data, [
+        { header: 'Tank', accessor: (r) => r.tank },
+        { header: 'Fuel Grade', accessor: (r) => r.fuelGradeName },
+        { header: 'Opening Volume (L)', accessor: (r) => r.openingVolume },
+        { header: 'Pump Sales (L)', accessor: (r) => r.totalPumpSales },
+        { header: 'Deliveries (L)', accessor: (r) => r.totalDeliveryVolume },
+        { header: 'Expected Closing (L)', accessor: (r) => r.expectedClosingVolume },
+        { header: 'Actual Closing (L)', accessor: (r) => r.actualClosingVolume },
+        { header: 'Variance (L)', accessor: (r) => r.variance },
+        { header: 'Transactions', accessor: (r) => r.pumpTransactionCount },
+      ]),
+      `tank_vs_pump_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
+  };
+
+  return (
+    <div>
+      <Group align="flex-end" gap="xs" mb="md">
+        <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+        <Button onClick={fetchReport} loading={isLoading} leftSection={<IconRefresh size={16} />} size="sm">
+          Load Report
+        </Button>
+        {data.length > 0 && (
+          <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
+            Export CSV
+          </Button>
+        )}
+      </Group>
+
+      {error && <Text c="red" size="sm" mb="md">{error}</Text>}
+
+      {isLoading ? (
+        <Center h={280}><Loader size="lg" /></Center>
+      ) : data.length === 0 ? (
+        <Center h={200}>
+          <Text c="dimmed">Select a date range and click Load Report</Text>
+        </Center>
+      ) : (
+        <>
+          <SimpleGrid cols={{ base: 2, sm: 4 }} mb="md">
+            <ReportKpiCard
+              label="Tanks Reconciled"
+              value={summary.tankCount}
+              icon={<IconDroplet size={22} />}
+              color="blue"
+            />
+            <ReportKpiCard
+              label="Total Pump Sales"
+              value={`${summary.totalPumpSales.toLocaleString()} L`}
+              icon={<IconGasStation size={22} />}
+              color="orange"
+            />
+            <ReportKpiCard
+              label="Total Deliveries"
+              value={`${summary.totalDeliveries.toLocaleString()} L`}
+              icon={<IconTruck size={22} />}
+              color="teal"
+            />
+            <ReportKpiCard
+              label="Net Variance"
+              value={`${summary.totalVariance >= 0 ? '+' : ''}${summary.totalVariance.toLocaleString()} L`}
+              icon={<IconMath size={22} />}
+              color={Math.abs(summary.totalVariance) < 20 ? 'green' : summary.totalVariance > 0 ? 'red' : 'blue'}
+            />
+          </SimpleGrid>
+
+          <Paper withBorder p="md" radius="md" mb="md">
+            <ReportSectionTitle>Expected vs Actual Closing Volume</ReportSectionTitle>
+            <EChart option={barOption} height={280} />
+          </Paper>
+
+          <Paper withBorder p="md" radius="md">
+            <ReportSectionTitle>Reconciliation Detail</ReportSectionTitle>
+            <Table striped highlightOnHover fz="sm" withTableBorder>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Tank</Table.Th>
+                  <Table.Th>Fuel Grade</Table.Th>
+                  <Table.Th ta="right">Opening (L)</Table.Th>
+                  <Table.Th ta="right">Pump Sales (L)</Table.Th>
+                  <Table.Th ta="right">Deliveries (L)</Table.Th>
+                  <Table.Th ta="right">Expected Closing (L)</Table.Th>
+                  <Table.Th ta="right">Actual Closing (L)</Table.Th>
+                  <Table.Th ta="right">Variance (L)</Table.Th>
+                  <Table.Th ta="right">Txn Count</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {data.map((row) => (
+                  <Table.Tr key={row.tank}>
+                    <Table.Td><Badge variant="light" color="gray">Tank {row.tank}</Badge></Table.Td>
+                    <Table.Td>
+                      <Badge variant="light" color={fuelBadgeColor(row.fuelGradeName)}>
+                        {row.fuelGradeName}
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td ta="right">{row.openingVolume.toLocaleString()}</Table.Td>
+                    <Table.Td ta="right">{row.totalPumpSales.toLocaleString()}</Table.Td>
+                    <Table.Td ta="right">{row.totalDeliveryVolume.toLocaleString()}</Table.Td>
+                    <Table.Td ta="right">{row.expectedClosingVolume.toLocaleString()}</Table.Td>
+                    <Table.Td ta="right">{row.actualClosingVolume.toLocaleString()}</Table.Td>
+                    <Table.Td ta="right">
+                      <Badge color={varianceBadgeColor(row.variance)}>
+                        {row.variance >= 0 ? '+' : ''}{row.variance.toLocaleString()}
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td ta="right">{row.pumpTransactionCount}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Paper>
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,67 @@
+@tailwind utilities;
+
+/* Global styles */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* ── Print visibility helpers ──────────────────────────────── */
+/* Screen: hide print-only sections */
+.print-only {
+  display: none !important;
+}
+
+/* ── Report print layout classes ───────────────────────────── */
+/* These are used by ReportPrintWrapper inside .print-only divs */
+
+/* Report header */
+.report-print-header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 2px solid #22c55e; }
+.report-print-header-left h1 { font-size: 18px; font-weight: 700; color: #111; margin-bottom: 2px; }
+.report-print-header-left p { font-size: 12px; color: #555; }
+.report-print-header-right { text-align: right; font-size: 11px; color: #555; line-height: 1.6; }
+.report-print-header-right strong { color: #333; }
+
+/* KPI grid */
+.report-print-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+.report-print-kpi { border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 12px; background: #f9fafb; }
+.report-print-kpi-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; color: #6b7280; margin-bottom: 3px; }
+.report-print-kpi-value { font-size: 15px; font-weight: 700; color: #111; }
+
+/* Section titles */
+.report-print-section { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #374151; padding: 6px 8px; background: #f3f4f6; border-left: 3px solid #22c55e; margin: 16px 0 8px; }
+
+/* Footer */
+.report-print-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; font-size: 10px; color: #9ca3af; }
+
+/* Print: hide screen UI, show print sections */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #fff !important;
+  }
+
+  /* Reset app shell margins/padding so report fills the page */
+  .main-content {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Report print table styles */
+  .print-only table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px; }
+  .print-only thead tr { background: #f3f4f6; }
+  .print-only th { font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: #374151; padding: 8px 10px; border: 1px solid #e5e7eb; text-align: left; }
+  .print-only td { padding: 7px 10px; border: 1px solid #e5e7eb; color: #1f2937; vertical-align: top; }
+  .print-only tr:nth-child(even) td { background: #f9fafb; }
+  .print-only td.num, .print-only th.num { text-align: right; }
+  .print-only td.bold { font-weight: 600; }
+  .print-only td.green { color: #16a34a; font-weight: 600; }
+  .print-only td.red { color: #dc2626; font-weight: 600; }
+  .print-only td.dim { color: #9ca3af; }
+}
