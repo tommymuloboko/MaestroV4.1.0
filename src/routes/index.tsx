@@ -28,6 +28,9 @@ import { RfidTransactionsScreen } from '@/features/rfidTags/screens/RfidTransact
 import { AdvancedShiftScreen } from '@/features/advancedShift/screens/AdvancedShiftScreen';
 import { AdvancedShiftDetailsScreen } from '@/features/advancedShift/screens/AdvancedShiftDetailsScreen';
 import { TagEnrollmentScreen } from '@/features/enrollment/screens/TagEnrollmentScreen';
+import { ShiftCashupScreen } from '@/features/shifts/screens/ShiftCashupScreen';
+import { XReadReportScreen } from '@/features/shifts/screens/XReadReportScreen';
+import { DayEndReportScreen } from '@/features/shifts/screens/DayEndReportScreen';
 
 export const router = createHashRouter([
   {
@@ -90,6 +93,18 @@ export const router = createHashRouter([
             element: <StationShiftDetailsScreen />,
           },
           {
+            path: 'station-shifts/:id/cashup',
+            element: <ShiftCashupScreen />,
+          },
+          {
+            path: 'station-shifts/:id/x-read',
+            element: <XReadReportScreen />,
+          },
+          {
+            path: 'day-end-report/:date',
+            element: <DayEndReportScreen />,
+          },
+          {
             path: paths.advancedShifts,
             element: <AdvancedShiftScreen />,
           },
@@ -125,6 +140,7 @@ export const router = createHashRouter([
               { path: 'variance', element: <ReportsScreen /> },
               { path: 'debtors-transactions', element: <ReportsScreen /> },
               { path: 'tank-vs-pump', element: <ReportsScreen /> },
+              { path: 'untagged-transactions', element: <ReportsScreen /> },
               {
                 path: 'exception',
                 children: [

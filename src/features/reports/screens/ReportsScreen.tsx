@@ -15,6 +15,7 @@ import { DebtorsTransactionsReport } from '../components/DebtorsTransactionsRepo
 import { TankVsPumpReport } from '../components/TankVsPumpReport';
 import { ExceptionOfflineSalesReport } from '../components/ExceptionOfflineSalesReport';
 import { ExceptionTankVsPumpVarianceReport } from '../components/ExceptionTankVsPumpVarianceReport';
+import { UntaggedTransactionsReport } from '../components/UntaggedTransactionsReport';
 import type { ReportType } from '@/types/reports';
 
 const pathToReport: Record<string, ReportType> = {
@@ -28,6 +29,7 @@ const pathToReport: Record<string, ReportType> = {
   '/reports/tank-vs-pump': 'tank-vs-pump',
   '/reports/exception/offline-sales': 'exception-offline-sales',
   '/reports/exception/tank-vs-pump-variance': 'exception-tank-vs-pump-variance',
+  '/reports/untagged-transactions': 'untagged-transactions',
 };
 
 const reportToPath: Record<ReportType, string> = {
@@ -41,6 +43,7 @@ const reportToPath: Record<ReportType, string> = {
   'tank-vs-pump': '/reports/tank-vs-pump',
   'exception-offline-sales': '/reports/exception/offline-sales',
   'exception-tank-vs-pump-variance': '/reports/exception/tank-vs-pump-variance',
+  'untagged-transactions': '/reports/untagged-transactions',
 };
 
 export function ReportsScreen() {
@@ -87,6 +90,8 @@ export function ReportsScreen() {
         return <ExceptionOfflineSalesReport />;
       case 'exception-tank-vs-pump-variance':
         return <ExceptionTankVsPumpVarianceReport />;
+      case 'untagged-transactions':
+        return <UntaggedTransactionsReport />;
       default:
         return null;
     }

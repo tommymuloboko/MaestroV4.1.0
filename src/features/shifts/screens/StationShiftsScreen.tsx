@@ -5,7 +5,7 @@
  * Uses the /api/shifts backend endpoints.
  */
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Button, Badge, Loader, Center, Group, Text } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
@@ -13,7 +13,7 @@ import { Screen } from '@/layouts/Screen';
 import { DataTable } from '@/components/common/DataTable';
 import type { CsvColumnDef } from '@/components/common/DataTable';
 import { getStoredUser, getStoredStationId } from '@/lib/storage/secureStore';
-import { useStationShifts, useOpenShift, useCloseShift } from '../api/stationShifts.hooks';
+import { useStationShifts, useOpenShift } from '../api/stationShifts.hooks';
 import type { StationShiftDto } from '../api/stationShifts.api';
 import { useNavigate } from 'react-router-dom';
 import { paths } from '@/routes/paths';
@@ -47,10 +47,8 @@ export function StationShiftsScreen() {
 
   const { data: shifts, isLoading } = useStationShifts({ station_id: stationId });
   const openShiftMut = useOpenShift();
-  const closeShiftMut = useCloseShift();
 
   const navigate = useNavigate();
-  const [closing, setClosing] = useState<string | null>(null);
 
   const handleOpenShift = async () => {
     if (!companyId || !stationId) {
@@ -62,23 +60,6 @@ export function StationShiftsScreen() {
       notifications.show({ color: 'green', title: 'Shift Opened', message: 'A new shift has been started.' });
     } catch (e) {
       notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
-    }
-  };
-
-  const handleCloseShift = async (id: string) => {
-    if (!confirm('Close this shift? PTS transactions will be pulled for all pumps.')) return;
-    setClosing(id);
-    try {
-      const res = await closeShiftMut.mutateAsync(id);
-      notifications.show({
-        color: 'green',
-        title: 'Shift Closed',
-        message: res.message ?? `${res.pts_records_stored ?? 0} PTS sales records stored.`,
-      });
-    } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
-    } finally {
-      setClosing(null);
     }
   };
 
@@ -116,10 +97,19 @@ export function StationShiftsScreen() {
                 size="xs"
                 color="orange"
                 variant="light"
-                loading={closing === s.id}
-                onClick={(e) => { e.stopPropagation(); handleCloseShift(s.id); }}
+                onClick={(e) => { e.stopPropagation(); navigate(paths.shiftCashup(s.id)); }}
               >
-                Close
+                End Shift
+              </Button>
+            )}
+            {(s.status === 'closed' || s.status === 'reconciled') && (
+              <Button
+                size="xs"
+                color="violet"
+                variant="light"
+                onClick={(e) => { e.stopPropagation(); navigate(paths.shiftXRead(s.id)); }}
+              >
+                X-Read
               </Button>
             )}
           </Group>
@@ -127,7 +117,7 @@ export function StationShiftsScreen() {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [navigate, closing],
+    [navigate],
   );
 
   const csvColumns: CsvColumnDef<StationShiftDto>[] = useMemo(

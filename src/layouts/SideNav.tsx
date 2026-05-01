@@ -58,6 +58,7 @@ const mainItems: Item[] = [
   { label: "Advanced Shifts", to: paths.advancedShifts, icon: IconRocket },
   { label: "Attendants", to: paths.attendants, icon: IconUserPlus },
   { label: "Debtors", to: paths.debtors, icon: IconUsers },
+  { label: "Day End Report", to: paths.dayEndReport(new Date().toISOString().split('T')[0]), icon: IconFileAnalytics },
   { label: "General Maestro Reports", to: paths.generalMaestroReport, icon: IconFileAnalytics },
 ];
 

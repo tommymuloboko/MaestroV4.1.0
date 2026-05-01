@@ -17,6 +17,7 @@ const reportOptions: { value: ReportType; label: string }[] = [
   { value: 'tank-vs-pump', label: 'Tank vs Pump' },
   { value: 'exception-offline-sales', label: 'Exception: Offline Sales' },
   { value: 'exception-tank-vs-pump-variance', label: 'Exception: Tank vs Pump Variance' },
+  { value: 'untagged-transactions', label: 'Untagged Transactions' },
 ];
 
 export function ReportPicker({ value, onChange }: ReportPickerProps) {

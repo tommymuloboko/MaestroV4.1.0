@@ -8,7 +8,8 @@ export type ReportType =
   | 'debtors-transactions'
   | 'tank-vs-pump'
   | 'exception-offline-sales'
-  | 'exception-tank-vs-pump-variance';
+  | 'exception-tank-vs-pump-variance'
+  | 'untagged-transactions';
 
 export interface ReportFilters {
   startDate: string;
