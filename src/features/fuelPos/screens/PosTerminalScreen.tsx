@@ -14,7 +14,7 @@ import {
   IconEngine, IconShoppingCart, IconPackage,
   IconPlus, IconCalculator, IconTag, IconCar,
   IconAlertCircle, IconFlame, IconDeviceMobile,
-  IconTool, IconPercent,
+  IconTool, IconPercentage,
   IconPlayerPause, IconPlayerPlay,
 } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
@@ -514,7 +514,7 @@ export function PosTerminalScreen() {
           <SimpleGrid cols={4} spacing={3} mt={3} style={{ flexShrink: 0 }}>
             <Button size="xs" variant="light" color="red"    leftSection={<IconX size={11} />}           onClick={clearCart}>Cancel Cart</Button>
             <Button size="xs" variant="light" color="orange" leftSection={<IconTrash size={11} />}        onClick={() => { setVoidStep('form'); setVoidOpen(true); }}>Void Sale</Button>
-            <Button size="xs" variant="light" color="teal"   leftSection={<IconPercent size={11} />}      onClick={() => { setDiscountInput(discountPct); setDiscountOpen(true); }}>Discount</Button>
+            <Button size="xs" variant="light" color="teal"   leftSection={<IconPercentage size={11} />}      onClick={() => { setDiscountInput(discountPct); setDiscountOpen(true); }}>Discount</Button>
             <Button size="xs" variant="light" color="grape"  leftSection={<IconPrinter size={11} />}      onClick={() => lastReceipt && setReceiptOpen(true)}>Reprint</Button>
             <Button size="xs" variant="light" color="blue"   leftSection={<IconPlayerPause size={11} />}  onClick={holdSale}>Hold Sale</Button>
             <Button size="xs" variant="light" color="indigo" leftSection={<IconPlayerPlay size={11} />}   onClick={() => setRecallOpen(true)}>
