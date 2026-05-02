@@ -42,6 +42,7 @@ import {
   IconFileInvoice,
   IconShield,
   IconKey,
+  IconBuildingStore,
 } from "@tabler/icons-react";
 import maestroLogo from "@/assets/logo.svg";
 import { useAuth } from "@/hooks/useAuth";
@@ -57,6 +58,7 @@ type DropdownItem = {
 
 const topItems: Item[] = [
   { label: "Dashboard", to: paths.dashboard, icon: IconDashboard },
+  { label: "POS", to: paths.posTerminal, icon: IconBuildingStore },
   { label: "Monitoring", to: paths.monitoring, icon: IconActivity },
 ];
 

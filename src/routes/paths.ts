@@ -43,6 +43,7 @@ export const paths = {
   settings: '/settings',
   generalMaestroReport: '/general-maestro-report',
   reportZRead: '/reports/z-read',
+  posTerminal: '/pos-terminal',
   // Fuel POS
   fuelPos: '/fuel-pos',
   fuelPosAccounts: '/fuel-pos/accounts',

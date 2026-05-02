@@ -40,6 +40,7 @@ import { FuelPosInvoicesScreen } from '@/features/fuelPos/screens/FuelPosInvoice
 import { FuelPosRulesScreen } from '@/features/fuelPos/screens/FuelPosRulesScreen';
 import { FuelPosReportsScreen } from '@/features/fuelPos/screens/FuelPosReportsScreen';
 import { MonitorOtpOrdersScreen } from '@/features/fuelPos/screens/MonitorOtpOrdersScreen';
+import { PosTerminalScreen } from '@/features/fuelPos/screens/PosTerminalScreen';
 
 export const router = createHashRouter([
   {
@@ -177,6 +178,10 @@ export const router = createHashRouter([
               { path: 'reports', element: <FuelPosReportsScreen /> },
               { path: 'otp-orders', element: <MonitorOtpOrdersScreen /> },
             ],
+          },
+          {
+            path: paths.posTerminal,
+            element: <PosTerminalScreen />,
           },
           {
             path: paths.security,
