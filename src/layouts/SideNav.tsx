@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink as RRNavLink, useLocation, useNavigate } from "react-router-dom";
-import { Group, ScrollArea, Text, UnstyledButton, Box, Collapse } from "@mantine/core";
+import { Group, ScrollArea, Text, UnstyledButton, Box, Collapse, Modal, Stack, PinInput, Center } from "@mantine/core";
 import {
   IconDashboard,
   IconActivity,
@@ -28,6 +28,7 @@ import {
   IconLayoutDashboard,
   IconReceipt2,
   IconBriefcase,
+  IconTool,
   IconFileAnalytics,
   IconNfc,
   IconRocket,
@@ -36,12 +37,17 @@ import {
   IconWifiOff,
   IconAlertTriangle,
   IconBuildingBank,
+  IconCreditCard,
+  IconCar,
+  IconFileInvoice,
+  IconShield,
+  IconKey,
 } from "@tabler/icons-react";
 import maestroLogo from "@/assets/logo.svg";
 import { useAuth } from "@/hooks/useAuth";
 import { paths } from "@/routes/paths";
 
-type Item = { label: string; to: string; icon: React.ElementType; sectionLabel?: string };
+type Item = { label: string; to: string; icon: React.ElementType; sectionLabel?: string; pinProtected?: boolean };
 type DropdownItem = {
   label: string;
   icon: React.ElementType;
@@ -57,21 +63,17 @@ const topItems: Item[] = [
 const mainItems: Item[] = [
   { label: "Manage Shifts", to: paths.advancedShifts, icon: IconRocket },
   { label: "Banking", to: paths.banking, icon: IconBuildingBank },
-  { label: "Attendants", to: paths.attendants, icon: IconUserPlus },
-  { label: "Account Holders", to: paths.debtors, icon: IconUsers },
-  { label: "Day End Report", to: paths.dayEndReport(new Date().toISOString().split('T')[0]), icon: IconFileAnalytics },
-  { label: "General Maestro Reports", to: paths.generalMaestroReport, icon: IconFileAnalytics },
 ];
 
 const forecourtDropdown: DropdownItem = {
-  label: "Forecourt",
+  label: "Forecourt Functions",
   icon: IconGasStation,
   basePath: paths.forecourt,
   children: [
-    { label: "Fuel Prices", to: paths.forecourtFuelPrices, icon: IconCurrencyDollar },
-    { label: "Set Fuel Prices", to: paths.forecourtSetPrices, icon: IconEditCircle },
-    { label: "Price Scheduler", to: paths.forecourtScheduler, icon: IconCalendarEvent },
-    { label: "Unit Master", to: paths.forecourtUnitMaster, icon: IconLayoutDashboard },
+    { label: "Fuel Prices", to: paths.forecourtFuelPrices, icon: IconCurrencyDollar, pinProtected: true },
+    { label: "Set Fuel Prices", to: paths.forecourtSetPrices, icon: IconEditCircle, pinProtected: true },
+    { label: "Price Scheduler", to: paths.forecourtScheduler, icon: IconCalendarEvent, pinProtected: true },
+    { label: "Emergency Pump Shutdown", to: paths.forecourtUnitMaster, icon: IconLayoutDashboard, pinProtected: true },
   ],
 };
 
@@ -80,16 +82,18 @@ const reportsDropdown: DropdownItem = {
   icon: IconReportAnalytics,
   basePath: paths.reports,
   children: [
+    { label: "Day End Report", to: paths.dayEndReport(new Date().toISOString().split('T')[0]), icon: IconFileAnalytics },
     { label: "Shift Summary", to: paths.reportShiftSummary, icon: IconClipboardList },
     { label: "Daily Sales", to: paths.reportDailySales, icon: IconCash },
     { label: "Attendant Performance", to: paths.reportAttendantPerformance, icon: IconUserCheck },
     { label: "Pump Totals", to: paths.reportPumpTotals, icon: IconEngine },
     { label: "Tank Inventory", to: paths.reportTankInventory, icon: IconBarrel },
     { label: "Variance Report", to: paths.reportVariance, icon: IconScale },
-    { label: "Debtors Transactions", to: paths.reportDebtorsTransactions, icon: IconCash },
+    { label: "Debtors Transactions", to: paths.fuelPosTransactions, icon: IconCash },
     { label: "Tank vs Pump", to: paths.reportTankVsPump, icon: IconChartBar },
     { label: "Offline Sales", to: paths.reportExceptionOfflineSales, icon: IconWifiOff, sectionLabel: "Exception Reports" },
     { label: "Tank vs Pump Variance", to: paths.reportExceptionTankVsPumpVariance, icon: IconAlertTriangle },
+    { label: "General Maestro Reports", to: paths.generalMaestroReport, icon: IconFileAnalytics },
   ],
 };
 
@@ -98,13 +102,31 @@ const managementDropdown: DropdownItem = {
   icon: IconBriefcase,
   basePath: paths.management,
   children: [
+    { label: "Attendants", to: paths.attendants, icon: IconUserPlus },
     { label: "RFID Tags", to: paths.managementRfidTags, icon: IconNfc },
-    { label: "RFID Transactions", to: paths.managementRfidTransactions, icon: IconReceipt2 },
     { label: "Tag Enrollment", to: paths.tagEnrollment, icon: IconDeviceFloppy },
   ],
 };
 
+const fuelPosDropdown: DropdownItem = {
+  label: "POS Function",
+  icon: IconCreditCard,
+  basePath: paths.fuelPos,
+  children: [
+    { label: "Accounts", to: paths.fuelPosAccounts, icon: IconUsers, pinProtected: true },
+    { label: "Fleet & Drivers", to: paths.fuelPosFleet, icon: IconCar, pinProtected: true },
+    { label: "Transactions", to: paths.fuelPosTransactions, icon: IconGasStation },
+    { label: "Attendants Transactions", to: paths.managementRfidTransactions, icon: IconReceipt2 },
+    { label: "Statements", to: paths.fuelPosStatements, icon: IconFileAnalytics, pinProtected: true },
+    { label: "Invoices & Payments", to: paths.fuelPosInvoices, icon: IconFileInvoice },
+    { label: "Fueling Rules", to: paths.fuelPosRules, icon: IconShield },
+    { label: "Reports", to: paths.fuelPosReports, icon: IconChartBar },
+    { label: "Monitor OTP Orders", to: paths.fuelPosOtpOrders, icon: IconKey },
+  ],
+};
+
 const bottomItems: Item[] = [
+  { label: "Admin Functions", to: paths.adminFunctions, icon: IconTool },
   { label: "Security & Compliance", to: paths.security, icon: IconShieldCheck },
   { label: "Settings", to: paths.settings, icon: IconSettings },
 ];
@@ -149,11 +171,13 @@ function ReportsDropdownNav({
   pathname,
   opened,
   onToggle,
+  onProtectedClick,
 }: {
   dropdown: DropdownItem;
   pathname: string;
   opened: boolean;
   onToggle: () => void;
+  onProtectedClick?: (to: string, label: string) => void;
 }) {
   const isActive = pathname.startsWith(dropdown.basePath);
   const Icon = dropdown.icon;
@@ -216,34 +240,37 @@ function ReportsDropdownNav({
                   </Text>
                 )}
                 <UnstyledButton
-                key={child.to}
-                component={RRNavLink}
-                to={child.to}
-                className={childActive ? undefined : "nav-item"}
-                style={{
-                  width: "100%",
-                  borderRadius: 8,
-                  padding: "8px 12px",
-                  marginBottom: 1,
-                  color: childActive ? "var(--sidebar-text-active)" : "var(--sidebar-text)",
-                  background: childActive ? "var(--sidebar-active-bg)" : "transparent",
-                  borderLeft: childActive ? "2px solid var(--sidebar-active-border)" : "2px solid transparent",
-                  transition: "all 150ms ease",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <Group gap={10} wrap="nowrap">
-                  <ChildIcon
-                    size={16}
-                    stroke={1.5}
-                    style={{ color: childActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
-                  />
-                  <Text size="xs" fw={childActive ? 600 : 400}>
-                    {child.label}
-                  </Text>
-                </Group>
-              </UnstyledButton>
+                  component={RRNavLink}
+                  to={child.to}
+                  onClick={child.pinProtected ? (e: React.MouseEvent) => {
+                    e.preventDefault();
+                    onProtectedClick?.(child.to, child.label);
+                  } : undefined}
+                  className={childActive ? undefined : "nav-item"}
+                  style={{
+                    width: "100%",
+                    borderRadius: 8,
+                    padding: "8px 12px",
+                    marginBottom: 1,
+                    color: childActive ? "var(--sidebar-text-active)" : "var(--sidebar-text)",
+                    background: childActive ? "var(--sidebar-active-bg)" : "transparent",
+                    borderLeft: childActive ? "2px solid var(--sidebar-active-border)" : "2px solid transparent",
+                    transition: "all 150ms ease",
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                >
+                  <Group gap={10} wrap="nowrap">
+                    <ChildIcon
+                      size={16}
+                      stroke={1.5}
+                      style={{ color: childActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
+                    />
+                    <Text size="xs" fw={childActive ? 600 : 400}>
+                      {child.label}
+                    </Text>
+                  </Group>
+                </UnstyledButton>
               </React.Fragment>
             );
           })}
@@ -253,13 +280,14 @@ function ReportsDropdownNav({
   );
 }
 
-const dropdownKeys = ["management", "forecourt", "reports"] as const;
+const dropdownKeys = ["management", "forecourt", "reports", "fuelpos"] as const;
 type DropdownKey = typeof dropdownKeys[number];
 
 function getActiveDropdown(pathname: string): DropdownKey | null {
   if (pathname.startsWith(managementDropdown.basePath)) return "management";
   if (pathname.startsWith(forecourtDropdown.basePath)) return "forecourt";
   if (pathname.startsWith(reportsDropdown.basePath)) return "reports";
+  if (pathname.startsWith(fuelPosDropdown.basePath)) return "fuelpos";
   return null;
 }
 
@@ -267,6 +295,26 @@ export default function SideNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { logout } = useAuth();
+
+  // PIN gate state
+  const DEFAULT_PIN = '12345678';
+  const [pinModalTarget, setPinModalTarget] = React.useState<{ to: string; label: string } | null>(null);
+  const [pinValue, setPinValue] = React.useState('');
+  const [pinError, setPinError] = React.useState(false);
+
+  const handlePinComplete = (value: string) => {
+    const stored = localStorage.getItem('maestro_pos_pin') ?? DEFAULT_PIN;
+    if (value === stored) {
+      const target = pinModalTarget?.to;
+      setPinModalTarget(null);
+      setPinValue('');
+      setPinError(false);
+      if (target) navigate(target);
+    } else {
+      setPinError(true);
+      setPinValue('');
+    }
+  };
 
   // Accordion: track which single dropdown is open
   const [openedDropdown, setOpenedDropdown] = React.useState<DropdownKey | null>(
@@ -370,20 +418,30 @@ export default function SideNav() {
             />
           ))}
 
-          {/* Forecourt Dropdown */}
-          <ReportsDropdownNav
-            dropdown={forecourtDropdown}
-            pathname={pathname}
-            opened={openedDropdown === "forecourt"}
-            onToggle={() => toggleDropdown("forecourt")}
-          />
-
           {/* Reports Dropdown */}
           <ReportsDropdownNav
             dropdown={reportsDropdown}
             pathname={pathname}
             opened={openedDropdown === "reports"}
             onToggle={() => toggleDropdown("reports")}
+          />
+
+          {/* Forecourt Dropdown */}
+          <ReportsDropdownNav
+            dropdown={forecourtDropdown}
+            pathname={pathname}
+            opened={openedDropdown === "forecourt"}
+            onToggle={() => toggleDropdown("forecourt")}
+            onProtectedClick={(to, label) => { setPinModalTarget({ to, label }); setPinValue(''); setPinError(false); }}
+          />
+
+          {/* Fuel POS Dropdown */}
+          <ReportsDropdownNav
+            dropdown={fuelPosDropdown}
+            pathname={pathname}
+            opened={openedDropdown === "fuelpos"}
+            onToggle={() => toggleDropdown("fuelpos")}
+            onProtectedClick={(to, label) => { setPinModalTarget({ to, label }); setPinValue(''); setPinError(false); }}
           />
 
           {bottomItems.map((item) => (
@@ -449,6 +507,42 @@ export default function SideNav() {
           </UnstyledButton>
         </Group>
       </Box>
+
+      {/* PIN Gate Modal */}
+      <Modal
+        opened={!!pinModalTarget}
+        onClose={() => { setPinModalTarget(null); setPinValue(''); setPinError(false); }}
+        title={
+          <Stack gap={2}>
+            <Text fw={700} size="sm">PIN Required</Text>
+            <Text size="xs" c="dimmed">{pinModalTarget?.label}</Text>
+          </Stack>
+        }
+        size="xs"
+        centered
+        withCloseButton
+      >
+        <Stack gap="md" py="xs">
+          <Text size="sm" ta="center" c="dimmed">Enter your 8-digit PIN to access this section</Text>
+          <Center>
+            <PinInput
+              length={8}
+              type="number"
+              mask
+              size="md"
+              value={pinValue}
+              onChange={v => { setPinValue(v); setPinError(false); }}
+              onComplete={handlePinComplete}
+              error={pinError}
+              autoFocus
+            />
+          </Center>
+          {pinError && (
+            <Text size="xs" c="red" ta="center" fw={500}>Incorrect PIN. Please try again.</Text>
+          )}
+          <Text size="xs" c="dimmed" ta="center">Default PIN: 12345678</Text>
+        </Stack>
+      </Modal>
     </Box>
   );
 }
