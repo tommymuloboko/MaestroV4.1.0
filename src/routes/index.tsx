@@ -18,9 +18,9 @@ import { SetFuelPricesScreen } from '@/features/forecourt/screens/SetFuelPricesS
 import { PriceSchedulerScreen } from '@/features/forecourt/screens/PriceSchedulerScreen';
 import { UnitMasterScreen } from '@/features/forecourt/screens/UnitMasterScreen';
 import { AttendantsScreen } from '@/features/attendants/screens/AttendantsScreen';
-import { DebtorsScreen } from '@/features/debtors/screens/DebtorsScreen';
 import { ReportsScreen } from '@/features/reports/screens/ReportsScreen';
 import { SecurityScreen } from '@/features/security/screens/SecurityScreen';
+import { AdminFunctionsScreen } from '@/features/admin/screens/AdminFunctionsScreen';
 import { GeneralMaestroReportScreen } from '@/features/reports/screens/GeneralMaestroReportScreen';
 import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
 import { RfidTagsScreen } from '@/features/rfidTags/screens/RfidTagsScreen';
@@ -32,6 +32,14 @@ import { TagEnrollmentScreen } from '@/features/enrollment/screens/TagEnrollment
 import { ShiftCashupScreen } from '@/features/shifts/screens/ShiftCashupScreen';
 import { XReadReportScreen } from '@/features/shifts/screens/XReadReportScreen';
 import { DayEndReportScreen } from '@/features/shifts/screens/DayEndReportScreen';
+import { FuelPosAccountsScreen } from '@/features/fuelPos/screens/FuelPosAccountsScreen';
+import { FuelPosFleetScreen } from '@/features/fuelPos/screens/FuelPosFleetScreen';
+import { FuelPosTransactionsScreen } from '@/features/fuelPos/screens/FuelPosTransactionsScreen';
+import { FuelPosStatementsScreen } from '@/features/fuelPos/screens/FuelPosStatementsScreen';
+import { FuelPosInvoicesScreen } from '@/features/fuelPos/screens/FuelPosInvoicesScreen';
+import { FuelPosRulesScreen } from '@/features/fuelPos/screens/FuelPosRulesScreen';
+import { FuelPosReportsScreen } from '@/features/fuelPos/screens/FuelPosReportsScreen';
+import { MonitorOtpOrdersScreen } from '@/features/fuelPos/screens/MonitorOtpOrdersScreen';
 
 export const router = createHashRouter([
   {
@@ -122,10 +130,6 @@ export const router = createHashRouter([
             element: <TagEnrollmentScreen />,
           },
           {
-            path: paths.debtors,
-            element: <DebtorsScreen />,
-          },
-          {
             path: 'management',
             children: [
               { index: true, element: <RfidTagsScreen /> },
@@ -161,8 +165,26 @@ export const router = createHashRouter([
             element: <GeneralMaestroReportScreen />,
           },
           {
+            path: 'fuel-pos',
+            children: [
+              { index: true, element: <FuelPosAccountsScreen /> },
+              { path: 'accounts', element: <FuelPosAccountsScreen /> },
+              { path: 'fleet', element: <FuelPosFleetScreen /> },
+              { path: 'transactions', element: <FuelPosTransactionsScreen /> },
+              { path: 'statements', element: <FuelPosStatementsScreen /> },
+              { path: 'invoices', element: <FuelPosInvoicesScreen /> },
+              { path: 'rules', element: <FuelPosRulesScreen /> },
+              { path: 'reports', element: <FuelPosReportsScreen /> },
+              { path: 'otp-orders', element: <MonitorOtpOrdersScreen /> },
+            ],
+          },
+          {
             path: paths.security,
             element: <SecurityScreen />,
+          },
+          {
+            path: paths.adminFunctions,
+            element: <AdminFunctionsScreen />,
           },
           {
             path: paths.settings,

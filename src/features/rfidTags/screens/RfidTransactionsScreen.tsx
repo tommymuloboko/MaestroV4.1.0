@@ -108,7 +108,7 @@ export function RfidTransactionsScreen() {
   }, [filtered]);
 
   return (
-    <Screen title="PTS Live Transactions">
+    <Screen title="Maestro Live Transactions">
       <Paper shadow="xs" p="md" withBorder pos="relative">
         <LoadingOverlay visible={isLoading} />
         <Stack gap="md">
