@@ -221,7 +221,7 @@ export function EnhancedCashupModal({
                     <Card withBorder>
                         <Grid>
                             <Grid.Col span={6}>
-                                <Text size="sm" c="dimmed">PTS Total</Text>
+                                <Text size="sm" c="dimmed">System Total</Text>
                                 <Text size="lg" fw={600}>R {ptsTotal.toFixed(2)}</Text>
                             </Grid.Col>
                             <Grid.Col span={6}>

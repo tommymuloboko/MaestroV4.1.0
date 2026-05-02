@@ -35,6 +35,7 @@ import {
   IconChartBar,
   IconWifiOff,
   IconAlertTriangle,
+  IconBuildingBank,
 } from "@tabler/icons-react";
 import maestroLogo from "@/assets/logo.svg";
 import { useAuth } from "@/hooks/useAuth";
@@ -54,10 +55,10 @@ const topItems: Item[] = [
 ];
 
 const mainItems: Item[] = [
-  { label: "Shifts", to: paths.stationShifts, icon: IconClock },
-  { label: "Advanced Shifts", to: paths.advancedShifts, icon: IconRocket },
+  { label: "Manage Shifts", to: paths.advancedShifts, icon: IconRocket },
+  { label: "Banking", to: paths.banking, icon: IconBuildingBank },
   { label: "Attendants", to: paths.attendants, icon: IconUserPlus },
-  { label: "Debtors", to: paths.debtors, icon: IconUsers },
+  { label: "Account Holders", to: paths.debtors, icon: IconUsers },
   { label: "Day End Report", to: paths.dayEndReport(new Date().toISOString().split('T')[0]), icon: IconFileAnalytics },
   { label: "General Maestro Reports", to: paths.generalMaestroReport, icon: IconFileAnalytics },
 ];

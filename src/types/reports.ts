@@ -9,7 +9,8 @@ export type ReportType =
   | 'tank-vs-pump'
   | 'exception-offline-sales'
   | 'exception-tank-vs-pump-variance'
-  | 'untagged-transactions';
+  | 'untagged-transactions'
+  | 'z-read';
 
 export interface ReportFilters {
   startDate: string;

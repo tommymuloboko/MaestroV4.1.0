@@ -465,7 +465,7 @@ export class RealApiService implements IApiService {
   }
 
   async getTankTrend(tankId: string): Promise<TankTrendPoint[]> {
-    return api.get<TankTrendPoint[]>(endpoints.tanks.readings(tankId));
+    return api.get<TankTrendPoint[]>(endpoints.tanks.history(tankId));
   }
 
   async getTankAlerts(): Promise<TankAlert[]> {

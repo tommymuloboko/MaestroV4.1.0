@@ -16,6 +16,7 @@ import { TankVsPumpReport } from '../components/TankVsPumpReport';
 import { ExceptionOfflineSalesReport } from '../components/ExceptionOfflineSalesReport';
 import { ExceptionTankVsPumpVarianceReport } from '../components/ExceptionTankVsPumpVarianceReport';
 import { UntaggedTransactionsReport } from '../components/UntaggedTransactionsReport';
+import { ZReadReport } from '../components/ZReadReport';
 import type { ReportType } from '@/types/reports';
 
 const pathToReport: Record<string, ReportType> = {
@@ -30,6 +31,7 @@ const pathToReport: Record<string, ReportType> = {
   '/reports/exception/offline-sales': 'exception-offline-sales',
   '/reports/exception/tank-vs-pump-variance': 'exception-tank-vs-pump-variance',
   '/reports/untagged-transactions': 'untagged-transactions',
+  '/reports/z-read': 'z-read',
 };
 
 const reportToPath: Record<ReportType, string> = {
@@ -44,6 +46,7 @@ const reportToPath: Record<ReportType, string> = {
   'exception-offline-sales': '/reports/exception/offline-sales',
   'exception-tank-vs-pump-variance': '/reports/exception/tank-vs-pump-variance',
   'untagged-transactions': '/reports/untagged-transactions',
+  'z-read': '/reports/z-read',
 };
 
 export function ReportsScreen() {
@@ -92,6 +95,8 @@ export function ReportsScreen() {
         return <ExceptionTankVsPumpVarianceReport />;
       case 'untagged-transactions':
         return <UntaggedTransactionsReport />;
+      case 'z-read':
+        return <ZReadReport />;
       default:
         return null;
     }

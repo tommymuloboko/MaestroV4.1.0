@@ -102,7 +102,7 @@ export function DebtorsScreen() {
         if (!editedDebtor || !selectedId) return;
         try {
             await updateDebtor.mutateAsync({ id: selectedId, data: editedDebtor });
-            notifications.show({ color: 'green', title: 'Saved', message: 'Debtor updated successfully.' });
+            notifications.show({ color: 'green', title: 'Saved', message: 'Account Holder updated successfully.' });
             setHasChanges(false);
         } catch (e) {
             notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Error' });
@@ -130,7 +130,7 @@ export function DebtorsScreen() {
 
     // Delete debtor
     const handleDelete = async (d: Debtor) => {
-        if (!confirm(`Delete debtor "${d.companyName}" (A/C ${d.accountNumber})?`)) return;
+        if (!confirm(`Delete account holder "${d.companyName}" (A/C ${d.accountNumber})?`)) return;
         try {
             await deleteDebtorMut.mutateAsync(d.id);
             notifications.show({ color: 'green', title: 'Deleted', message: `${d.companyName} removed.` });
@@ -154,7 +154,7 @@ export function DebtorsScreen() {
 
     if (isLoading) {
         return (
-            <Screen title="Debtors">
+            <Screen title="Account Holders">
                 <Center h={300}><Loader size="lg" /></Center>
             </Screen>
         );
@@ -162,15 +162,15 @@ export function DebtorsScreen() {
 
     return (
         <Screen
-            title="Debtors"
+            title="Account Holders"
             actions={
                 <Button leftSection={<IconPlus size={16} />} onClick={() => { setNewName(''); setNewAccNo(''); setAddOpen(true); }}>
-                    New Debtor
+                    New Account Holder
                 </Button>
             }
         >
             <Grid gutter="md">
-                {/* ── Left: Debtor List ── */}
+                {/* ── Left: Account Holder List ── */}
                 <Grid.Col span={{ base: 12, md: 4, lg: 3 }}>
                     <Paper p="sm" withBorder radius="md" h="100%">
                         <TextInput
@@ -290,7 +290,7 @@ export function DebtorsScreen() {
                                 <Stack align="center" gap="sm">
                                     <IconUser size={48} color="var(--mantine-color-gray-5)" />
                                     <Text size="lg" c="dimmed">Select a debtor from the list</Text>
-                                    <Text size="sm" c="dimmed">or click "New Debtor" to create one</Text>
+                                    <Text size="sm" c="dimmed">or click "New Account Holder" to create one</Text>
                                 </Stack>
                             </Center>
                         </Paper>
@@ -298,8 +298,8 @@ export function DebtorsScreen() {
                 </Grid.Col>
             </Grid>
 
-            {/* ── New Debtor Modal ── */}
-            <Modal opened={addOpen} onClose={() => setAddOpen(false)} title="New Debtor" centered>
+            {/* ── New Account Holder Modal ── */}
+            <Modal opened={addOpen} onClose={() => setAddOpen(false)} title="New Account Holder" centered>
                 <Stack gap="sm">
                     <TextInput
                         label="Account Number"

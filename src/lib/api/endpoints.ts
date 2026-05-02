@@ -79,6 +79,7 @@ export const endpoints = {
     list: '/pts/tanks',
     get: (id: string) => `/pts/tanks/${id}`,
     readings: (id: string) => `/pts/tanks/${id}/readings`,
+    history: (id: string) => `/pts/tanks/${id}/history`,
     alerts: '/pts/tanks/alerts',
   },
 

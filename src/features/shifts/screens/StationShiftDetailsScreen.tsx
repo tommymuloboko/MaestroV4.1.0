@@ -27,6 +27,8 @@ import { useAttendants } from '@/features/attendants/api/attendants.hooks';
 import { useDebtors } from '@/features/debtors/api/debtors.hooks';
 import { AssignAttendantsModal } from '../components/AssignAttendantsModal';
 import { CashUpModal, type CashUpValues } from '../components/CashUpModal';
+import { ShiftCashUpModal, type ShiftCashUpSubmitValues } from '../components/ShiftCashUpModal';
+import { AttendantBalancingModal, type AttendantBalancingSubmitValues } from '../components/AttendantBalancingModal';
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return '-';
@@ -59,6 +61,8 @@ export function StationShiftDetailsScreen() {
   const [assignOpen, setAssignOpen] = useState(false);
   const [cashupOpen, setCashupOpen] = useState(false);
   const [cashupPumpId, setCashupPumpId] = useState<number | null>(null);
+  const [shiftCashupOpen, setShiftCashupOpen] = useState(false);
+  const [attendantBalancingOpen, setAttendantBalancingOpen] = useState(false);
 
   const shift = shiftData?.shift;
   const isOpen = shift?.status === 'open';
@@ -78,10 +82,42 @@ export function StationShiftDetailsScreen() {
     if (!confirm('Close this shift? PTS transactions will be pulled.')) return;
     try {
       await closeMut.mutateAsync(shiftId);
-      notifications.show({ color: 'green', title: 'Shift Closed', message: 'PTS transactions have been stored.' });
+      notifications.show({ color: 'green', title: 'Shift Closed', message: 'PTS transactions pulled. Please complete the cash-up.' });
+      setShiftCashupOpen(true);
     } catch (e) {
       notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
     }
+  };
+
+  const handleShiftCashUpSubmit = async (values: ShiftCashUpSubmitValues) => {
+    console.info('[ShiftCashUp] Submitted:', values);
+    notifications.show({
+      color: 'green',
+      title: 'Cash-Up Recorded',
+      message: `Net cash: K ${values.net_cash.toFixed(2)}`,
+    });
+    setShiftCashupOpen(false);
+  };
+
+  const handleShiftCashUpDraft = async (values: ShiftCashUpSubmitValues) => {
+    console.info('[ShiftCashUp] Draft saved:', values);
+    notifications.show({
+      color: 'blue',
+      title: 'Draft Saved',
+      message: 'You can now balance individual attendants.',
+    });
+    setShiftCashupOpen(false);
+    setAttendantBalancingOpen(true);
+  };
+
+  const handleAttendantBalancingSubmit = async (values: AttendantBalancingSubmitValues) => {
+    console.info('[AttendantBalancing] Submitted:', values);
+    notifications.show({
+      color: 'green',
+      title: 'Attendant Balances Confirmed',
+      message: `${values.attendants.length} attendant(s) balanced. Variance: K ${values.grand_variance.toFixed(2)}`,
+    });
+    setAttendantBalancingOpen(false);
   };
 
   if (loadingShift || loadingAttendants) {
@@ -162,7 +198,7 @@ export function StationShiftDetailsScreen() {
             Attendants
           </Tabs.Tab>
           <Tabs.Tab value="pts-sales" leftSection={<IconGasStation size={16} />}>
-            PTS Sales
+            System Sales
           </Tabs.Tab>
           <Tabs.Tab value="cashup" leftSection={<IconCash size={16} />}>
             Cash-Up
@@ -203,7 +239,7 @@ export function StationShiftDetailsScreen() {
           </Paper>
         </Tabs.Panel>
 
-        {/* ── PTS Sales Tab ── */}
+        {/* ── System Sales Tab ── */}
         <Tabs.Panel value="pts-sales">
           <Paper p="md" withBorder radius="md">
             {ptsSalesData?.pump_totals && ptsSalesData.pump_totals.length > 0 ? (
@@ -293,7 +329,7 @@ export function StationShiftDetailsScreen() {
               </>
             ) : (
               <Text c="dimmed" size="sm">
-                No PTS sales data available yet.
+                No system sales data available yet.
               </Text>
             )}
           </Paper>
@@ -309,7 +345,7 @@ export function StationShiftDetailsScreen() {
                     <Table.Tr>
                       <Table.Th>Pump</Table.Th>
                       <Table.Th>Attendant</Table.Th>
-                      <Table.Th ta="right">PTS Total</Table.Th>
+                      <Table.Th ta="right">System Total</Table.Th>
                       <Table.Th ta="right">Cash</Table.Th>
                       <Table.Th ta="right">Card</Table.Th>
                       <Table.Th ta="right">Mobile</Table.Th>
@@ -347,7 +383,7 @@ export function StationShiftDetailsScreen() {
                     <Divider my="md" />
                     <Group justify="space-around" wrap="wrap">
                       <Stack gap={2} align="center">
-                        <Text size="xs" c="dimmed">PTS Total</Text>
+                        <Text size="xs" c="dimmed">System Total</Text>
                         <Text fw={700}>{formatCurrency(Number(cashupsData.totals.total_pts))}</Text>
                       </Stack>
                       <Stack gap={2} align="center">
@@ -371,7 +407,7 @@ export function StationShiftDetailsScreen() {
             ) : (
               <Text c="dimmed" size="sm">
                 {isClosed
-                  ? 'No cash-ups submitted yet. Go to PTS Sales tab to cash-up per pump.'
+                  ? 'No cash-ups submitted yet. Go to System Sales tab to cash-up per pump.'
                   : 'Cash-up available after closing the shift.'}
               </Text>
             )}
@@ -385,14 +421,14 @@ export function StationShiftDetailsScreen() {
               <Stack gap="md">
                 <Text fw={600} size="lg">Shift Reconciliation Summary</Text>
                 <Text size="sm" c="dimmed">
-                  View PTS Sales and Cash-Up tabs for detailed breakdowns.
+                  View System Sales and Cash-Up tabs for detailed breakdowns.
                 </Text>
 
                 {cashupsData?.totals && (
                   <Table withTableBorder>
                     <Table.Tbody>
                       <Table.Tr>
-                        <Table.Td fw={600}>Total PTS Sales</Table.Td>
+                        <Table.Td fw={600}>Total System Sales</Table.Td>
                         <Table.Td ta="right">{formatCurrency(Number(cashupsData.totals.total_pts))}</Table.Td>
                       </Table.Tr>
                       <Table.Tr>
@@ -477,6 +513,26 @@ export function StationShiftDetailsScreen() {
             notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
           }
         }}
+      />
+
+      {/* ── Shift Cash-Up Modal (opens after shift close) ── */}
+      <ShiftCashUpModal
+        opened={shiftCashupOpen}
+        onClose={() => setShiftCashupOpen(false)}
+        onSubmit={handleShiftCashUpSubmit}
+        onSaveDraft={handleShiftCashUpDraft}
+        shift={shift ?? null}
+        transactions={ptsSalesData?.transactions ?? []}
+        pumpTotals={ptsSalesData?.pump_totals ?? []}
+      />
+
+      {/* ── Attendant Balancing Modal (opens after draft saved) ── */}
+      <AttendantBalancingModal
+        opened={attendantBalancingOpen}
+        onClose={() => setAttendantBalancingOpen(false)}
+        onSubmit={handleAttendantBalancingSubmit}
+        transactions={ptsSalesData?.transactions ?? []}
+        attendants={attendants ?? []}
       />
     </Screen>
   );

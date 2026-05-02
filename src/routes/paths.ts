@@ -37,8 +37,10 @@ export const paths = {
   managementRfidTransactions: '/management/rfid-transactions',
   advancedShifts: '/advanced-shifts',
   advancedShiftDetails: (id: string) => `/advanced-shifts/${id}`,
+  banking: '/banking',
   tagEnrollment: '/tag-enrollment',
   security: '/security',
   settings: '/settings',
   generalMaestroReport: '/general-maestro-report',
+  reportZRead: '/reports/z-read',
 } as const;

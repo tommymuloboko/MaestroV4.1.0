@@ -27,6 +27,7 @@ import { RfidTagsScreen } from '@/features/rfidTags/screens/RfidTagsScreen';
 import { RfidTransactionsScreen } from '@/features/rfidTags/screens/RfidTransactionsScreen';
 import { AdvancedShiftScreen } from '@/features/advancedShift/screens/AdvancedShiftScreen';
 import { AdvancedShiftDetailsScreen } from '@/features/advancedShift/screens/AdvancedShiftDetailsScreen';
+import { BankingScreen } from '@/features/banking/screens/BankingScreen';
 import { TagEnrollmentScreen } from '@/features/enrollment/screens/TagEnrollmentScreen';
 import { ShiftCashupScreen } from '@/features/shifts/screens/ShiftCashupScreen';
 import { XReadReportScreen } from '@/features/shifts/screens/XReadReportScreen';
@@ -113,6 +114,10 @@ export const router = createHashRouter([
             element: <AdvancedShiftDetailsScreen />,
           },
           {
+            path: paths.banking,
+            element: <BankingScreen />,
+          },
+          {
             path: paths.tagEnrollment,
             element: <TagEnrollmentScreen />,
           },
@@ -141,6 +146,7 @@ export const router = createHashRouter([
               { path: 'debtors-transactions', element: <ReportsScreen /> },
               { path: 'tank-vs-pump', element: <ReportsScreen /> },
               { path: 'untagged-transactions', element: <ReportsScreen /> },
+              { path: 'z-read', element: <ReportsScreen /> },
               {
                 path: 'exception',
                 children: [

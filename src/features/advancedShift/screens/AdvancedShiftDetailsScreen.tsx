@@ -1,24 +1,40 @@
 /**
  * AdvancedShiftDetailsScreen — view live transactions grouped by attendant, cash-up per attendant.
+ * Night shift (start ≥15:30, end ≤07:30): auto Z-Read banner when all attendants are cashed up.
  */
 
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import {
   Badge, Card, Group, Loader, Center, Stack, Table, Text, Tabs, Button,
-  SimpleGrid, Paper,
+  SimpleGrid, Paper, Alert,
 } from '@mantine/core';
+import { IconMoon, IconFileReport } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { Screen } from '@/layouts/Screen';
 import { formatMoney, formatVolume } from '@/lib/utils/money';
+import { getStoredUser, getStoredStationId } from '@/lib/storage/secureStore';
+import { paths } from '@/routes/paths';
 import {
   useRfidShift,
   useShiftTransactions,
   useShiftCashups,
   useCloseRfidShift,
+  useOpenRfidShift,
 } from '../api/rfidShifts.hooks';
 import type { AttendantGroup, ShiftTransaction } from '../api/rfidShifts.api';
 import { CashUpModal } from '../components/CashUpModal';
+
+// ── Night shift: starts ≥15:30, ends ≤07:30 ─────────────────────
+function isNightShiftFn(startIso: string, endIso: string | null): boolean {
+  const start = new Date(startIso);
+  const startMins = start.getHours() * 60 + start.getMinutes();
+  if (startMins < 15 * 60 + 30) return false; // started before 15:30 → not night
+  if (!endIso) return true;                    // still open, qualifies by start time
+  const end = new Date(endIso);
+  const endMins = end.getHours() * 60 + end.getMinutes();
+  return endMins <= 7 * 60 + 30;              // ended at or before 07:30
+}
 
 function fmtDT(iso: string | null): string {
   if (!iso) return '-';
@@ -37,25 +53,62 @@ function statusBadge(status: string) {
 
 export function AdvancedShiftDetailsScreen() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { data: shift, isLoading: shiftLoading } = useRfidShift(id);
   const { data: txData, isLoading: txLoading } = useShiftTransactions(id);
   const { data: cashups } = useShiftCashups(id);
   const closeMut = useCloseRfidShift();
+  const openMut = useOpenRfidShift();
 
   const [cashupTarget, setCashupTarget] = useState<AttendantGroup | null>(null);
+  const [zReadDismissed, setZReadDismissed] = useState(false);
+  const [countdown, setCountdown] = useState(5);
+
+  // ── Derived values (computed before early returns so hooks stay stable) ──
+  const attendants = txData?.attendants ?? [];
+  const cashedUpIds = new Set((cashups ?? []).map(c => c.attendant_id));
+  const allCashedUp = attendants.length > 0 && attendants.every(a => cashedUpIds.has(a.attendant_id));
+  const isNightShift = shift ? isNightShiftFn(shift.start_datetime, shift.end_datetime) : false;
+  const showZReadBanner = isNightShift && allCashedUp && shift?.status === 'closed' && !zReadDismissed;
+
+  // ── Notification fired once when banner first appears ────────────────────
+  useEffect(() => {
+    if (!showZReadBanner) return;
+    notifications.show({
+      id: 'zread-ready',
+      color: 'violet',
+      title: '🌙 Night Shift Complete',
+      message: 'All attendants cashed up. Z-Read report is ready.',
+      autoClose: 6000,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showZReadBanner]);
+
+  // ── Countdown + auto-navigate ─────────────────────────────────────────────
+  useEffect(() => {
+    if (!showZReadBanner) { setCountdown(5); return; }
+    if (countdown <= 0) { navigate(paths.reportZRead); return; }
+    const t = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [showZReadBanner, countdown, navigate]);
 
   if (shiftLoading) return <Center h={300}><Loader size="lg" /></Center>;
   if (!shift) return <Center h={300}><Text c="dimmed">Shift not found</Text></Center>;
 
-  const attendants = txData?.attendants ?? [];
   const allTx = txData?.transactions ?? [];
-  const cashedUpIds = new Set((cashups ?? []).map(c => c.attendant_id));
 
   const handleClose = async () => {
-    if (!confirm('End this shift?')) return;
+    if (!confirm('End this shift? A new shift will be started automatically.')) return;
     try {
       await closeMut.mutateAsync(shift.id);
-      notifications.show({ color: 'green', title: 'Shift Ended', message: 'Shift has been closed.' });
+      notifications.show({ color: 'orange', title: 'Shift Ended', message: 'Shift has been closed. Opening a new shift…' });
+      const user = getStoredUser();
+      const companyId = shift.company_id || user?.companyId || '';
+      const stationId = shift.station_id || user?.stationId || getStoredStationId() || '';
+      if (companyId && stationId) {
+        await openMut.mutateAsync({ company_id: companyId, station_id: stationId });
+        notifications.show({ color: 'green', title: 'New Shift Started', message: 'A new shift has been opened automatically.' });
+      }
     } catch (e) {
       notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Unknown error' });
     }
@@ -81,9 +134,45 @@ export function AdvancedShiftDetailsScreen() {
       {/* Shift info bar */}
       <Group gap="lg" mb="md">
         {statusBadge(shift.status)}
+        {isNightShift && (
+          <Badge color="violet" variant="light" leftSection={<IconMoon size={12} />}>
+            Night Shift
+          </Badge>
+        )}
         <Text size="sm" c="dimmed">Started: {fmtDT(shift.start_datetime)}</Text>
         {shift.end_datetime && <Text size="sm" c="dimmed">Ended: {fmtDT(shift.end_datetime)}</Text>}
       </Group>
+
+      {/* ── Z-Read Banner ── */}
+      {showZReadBanner && (
+        <Alert
+          color="violet"
+          variant="filled"
+          title="🌙 Night Shift Complete — Z-Read Report Ready"
+          icon={<IconFileReport size={20} />}
+          mb="md"
+          withCloseButton
+          onClose={() => { setZReadDismissed(true); setCountdown(5); }}
+        >
+          <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+            <Text size="sm" c="white">
+              All attendants are cashed up. Automatically redirecting to Z-Read report…
+            </Text>
+            <Group gap="sm">
+              <Text size="sm" fw={700} c="white">in {countdown}s</Text>
+              <Button
+                size="xs"
+                color="white"
+                variant="white"
+                c="violet"
+                onClick={() => navigate(paths.reportZRead)}
+              >
+                Go Now
+              </Button>
+            </Group>
+          </Group>
+        </Alert>
+      )}
 
       {/* Summary cards */}
       <SimpleGrid cols={{ base: 2, sm: 4 }} mb="md">
@@ -219,7 +308,7 @@ export function AdvancedShiftDetailsScreen() {
                 <Table.Tr>
                   <Table.Th>Attendant</Table.Th>
                   <Table.Th>Tag</Table.Th>
-                  <Table.Th>PTS Total</Table.Th>
+                  <Table.Th>System Total</Table.Th>
                   <Table.Th>Cash</Table.Th>
                   <Table.Th>Card</Table.Th>
                   <Table.Th>Mobile</Table.Th>

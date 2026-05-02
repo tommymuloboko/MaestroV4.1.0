@@ -539,7 +539,7 @@ export default function DashboardScreen() {
                   <Table.Tr>
                     <Table.Th>Attendant</Table.Th>
                     <Table.Th>Tag</Table.Th>
-                    <Table.Th>PTS Total</Table.Th>
+                    <Table.Th>System Total</Table.Th>
                     <Table.Th>Declared</Table.Th>
                     <Table.Th>Variance</Table.Th>
                     <Table.Th>Time</Table.Th>
@@ -619,7 +619,7 @@ export default function DashboardScreen() {
                   <Text size="sm" fw={600}>{shiftSummary?.totals.attendants_cashed_up ?? '—'}</Text>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">PTS Total</Text>
+                  <Text size="sm" c="dimmed">System Total</Text>
                   <Text size="sm" fw={600}>{shiftSummary ? formatMoney(shiftSummary.totals.pts_total) : '—'}</Text>
                 </Group>
                 <Group justify="space-between">

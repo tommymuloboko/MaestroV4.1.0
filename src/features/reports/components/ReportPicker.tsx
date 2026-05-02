@@ -18,6 +18,7 @@ const reportOptions: { value: ReportType; label: string }[] = [
   { value: 'exception-offline-sales', label: 'Exception: Offline Sales' },
   { value: 'exception-tank-vs-pump-variance', label: 'Exception: Tank vs Pump Variance' },
   { value: 'untagged-transactions', label: 'Untagged Transactions' },
+  { value: 'z-read', label: 'Z-Read Report' },
 ];
 
 export function ReportPicker({ value, onChange }: ReportPickerProps) {
