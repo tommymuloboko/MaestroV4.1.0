@@ -87,6 +87,17 @@ function createWindow() {
     });
   }
 
+  // Forward renderer console messages to terminal in dev (helps diagnose white-screen)
+  if (isDev) {
+    mainWindow.webContents.on('console-message', (_e, level, message, line, sourceId) => {
+      const tag = ['LOG', 'WARN', 'ERROR', 'DEBUG'][level] ?? 'LOG';
+      console.log(`[Renderer ${tag}] ${message} (${sourceId}:${line})`);
+    });
+    mainWindow.webContents.on('did-fail-load', (_e, code, desc) => {
+      console.error(`[Renderer] did-fail-load: ${code} ${desc}`);
+    });
+  }
+
   // Show when content is painted (avoids blank window flash)
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();

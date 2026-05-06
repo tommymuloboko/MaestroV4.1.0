@@ -86,6 +86,8 @@ export const endpoints = {
   // PTS Reports
   ptsReports: {
     pumpTransactions: '/pts/reports/pump-transactions',
+    tankMeasurements: '/pts/reports/tank-measurements',
+    tankDeliveries: '/pts/reports/tank-deliveries',
   },
 
   // Reports — no dedicated endpoints; derived from shifts + transactions

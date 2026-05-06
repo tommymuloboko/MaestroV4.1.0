@@ -72,3 +72,31 @@ export interface TankDeliveryEvent {
   volumeAfter: number;
   volumeDelivered: number;
 }
+
+/** Raw measurement row returned by /pts/reports/tank-measurements */
+export interface PtsTankMeasurement {
+  DateTime: string;
+  Tank: number;
+  FuelGradeId: number;
+  FuelGradeName: string;
+  Status: string;
+  Alarms: string[];
+  ProductHeight: number;
+  WaterHeight: number;
+  Temperature: number;
+  ProductVolume: number;
+  WaterVolume: number;
+  ProductUllage: number;
+  TankFillingPercentage: number;
+}
+
+/** Raw delivery row returned by /pts/reports/tank-deliveries (if the backend exposes it) */
+export interface PtsTankDelivery {
+  Tank: number;
+  FuelGradeName: string;
+  StartDateTime: string;
+  EndDateTime: string;
+  VolumeStart: number;
+  VolumeEnd: number;
+  VolumeDelivered: number;
+}

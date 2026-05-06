@@ -17,6 +17,7 @@ import { ExceptionOfflineSalesReport } from '../components/ExceptionOfflineSales
 import { ExceptionTankVsPumpVarianceReport } from '../components/ExceptionTankVsPumpVarianceReport';
 import { UntaggedTransactionsReport } from '../components/UntaggedTransactionsReport';
 import { ZReadReport } from '../components/ZReadReport';
+import { FuelDeliveryReportView } from '../components/FuelDeliveryReportView';
 import type { ReportType } from '@/types/reports';
 
 const pathToReport: Record<string, ReportType> = {
@@ -25,6 +26,7 @@ const pathToReport: Record<string, ReportType> = {
   '/reports/attendant-performance': 'attendant-performance',
   '/reports/pump-totals': 'pump-totals',
   '/reports/tank-inventory': 'tank-inventory',
+  '/reports/fuel-delivery': 'fuel-delivery',
   '/reports/variance': 'variance-report',
   '/reports/debtors-transactions': 'debtors-transactions',
   '/reports/tank-vs-pump': 'tank-vs-pump',
@@ -40,6 +42,7 @@ const reportToPath: Record<ReportType, string> = {
   'attendant-performance': '/reports/attendant-performance',
   'pump-totals': '/reports/pump-totals',
   'tank-inventory': '/reports/tank-inventory',
+  'fuel-delivery': '/reports/fuel-delivery',
   'variance-report': '/reports/variance',
   'debtors-transactions': '/reports/debtors-transactions',
   'tank-vs-pump': '/reports/tank-vs-pump',
@@ -83,6 +86,8 @@ export function ReportsScreen() {
         return <PumpTotalsReport />;
       case 'tank-inventory':
         return <TankInventoryReport />;
+      case 'fuel-delivery':
+        return <FuelDeliveryReportView />;
       case 'variance-report':
         return <VarianceReport />;
       case 'debtors-transactions':

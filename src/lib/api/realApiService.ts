@@ -13,7 +13,7 @@ import type {
   VerifiedFuelTransaction,
 } from '@/types/fuel';
 import type { Pump } from '@/types/pumps';
-import type { Tank, TankReading, TankAlert, TankTrendPoint, TankStatus } from '@/types/tanks';
+import type { Tank, TankReading, TankAlert, TankTrendPoint, TankStatus, PtsTankMeasurement, PtsTankDelivery } from '@/types/tanks';
 import type { Attendant, AttendantRfidTag } from '@/types/attendants';
 import type { PaginatedResponse } from '@/types/common';
 import type {
@@ -480,6 +480,33 @@ export class RealApiService implements IApiService {
     }
 
     return [];
+  }
+
+  // ── PTS-2 Tank Report Endpoints ────────────────────────────
+
+  async getTankMeasurements(tankId: number, start: string, end: string): Promise<PtsTankMeasurement[]> {
+    const res = await api.get<{ data?: PtsTankMeasurement[] } | PtsTankMeasurement[]>(
+      endpoints.ptsReports.tankMeasurements,
+      { params: { tank: tankId, start, end } },
+    );
+    const rows: PtsTankMeasurement[] = Array.isArray(res)
+      ? res
+      : (res as { data?: PtsTankMeasurement[] }).data ?? [];
+    // Ensure Tank field is populated (some builds omit it)
+    return rows.map((m) => ({ ...m, Tank: m.Tank ?? tankId }));
+  }
+
+  async getTankDeliveries(tankId: number, start: string, end: string): Promise<PtsTankDelivery[]> {
+    try {
+      const res = await api.get<{ data?: PtsTankDelivery[] } | PtsTankDelivery[]>(
+        endpoints.ptsReports.tankDeliveries,
+        { params: { tank: tankId, start, end } },
+      );
+      return Array.isArray(res) ? res : (res as { data?: PtsTankDelivery[] }).data ?? [];
+    } catch {
+      // Endpoint may not exist on older backends — caller falls back to measurement scan
+      return [];
+    }
   }
 
   // ── Reports (derived from shifts + transactions endpoints) ──

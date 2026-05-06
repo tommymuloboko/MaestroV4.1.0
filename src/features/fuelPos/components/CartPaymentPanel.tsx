@@ -1,0 +1,359 @@
+/**
+ * Cart Payment Panel
+ * Displays cart items and payment processing UI
+ */
+
+import { useState } from 'react';
+import { Group, Button, Tabs, Stack, Text, Input, Select, Modal, Badge, NumberInput, Table, Loader, Center } from '@mantine/core';
+import {
+  IconCreditCard, IconCash, IconDeviceMobile, IconArrowsSplit,
+  IconX, IconCheck, IconTrash, IconUser,
+} from '@tabler/icons-react';
+import type { CartTransaction, PaymentMethod } from '../types/pumpsales';
+
+interface CartPaymentPanelProps {
+  /** Cart items to display */
+  items: CartTransaction[];
+  /** Subtotal (before VAT) */
+  subtotal: number;
+  /** VAT amount */
+  vat: number;
+  /** Total to pay */
+  total: number;
+  /** Callback when payment is completed successfully */
+  onPaymentComplete?: (method: PaymentMethod, reference?: string) => void;
+  /** Callback when cart is cancelled */
+  onCancelCart?: () => void;
+  /** Callback to remove item from cart */
+  onRemoveItem?: (itemId: string) => void;
+  /** Is processing payment */
+  isProcessing?: boolean;
+}
+
+const PAYMENT_METHODS = [
+  { value: 'cash' as const, label: 'Cash', icon: IconCash, color: 'green' },
+  { value: 'card' as const, label: 'Card', icon: IconCreditCard, color: 'blue' },
+  { value: 'mobile_money' as const, label: 'Mobile Money', icon: IconDeviceMobile, color: 'violet' },
+  { value: 'split_payment' as const, label: 'Split Payment', icon: IconArrowsSplit, color: 'orange' },
+  { value: 'account_customer' as const, label: 'Account Customer', icon: IconUser, color: 'cyan' },
+];
+
+export function CartPaymentPanel({
+  items,
+  subtotal,
+  vat,
+  total,
+  onPaymentComplete,
+  onCancelCart,
+  onRemoveItem,
+  isProcessing = false,
+}: CartPaymentPanelProps) {
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [reference, setReference] = useState('');
+  const [splitPayments, setSplitPayments] = useState<Array<{ method: PaymentMethod; amount: number }>>([]);
+  const [accountCustomerId, setAccountCustomerId] = useState('');
+  const [showSplitModal, setShowSplitModal] = useState(false);
+  const [tempSplitAmount, setTempSplitAmount] = useState<number>(total);
+  const [tempSplitMethod, setTempSplitMethod] = useState<PaymentMethod>('cash');
+
+  const handlePaymentComplete = () => {
+    if (paymentMethod === 'split_payment' && splitPayments.length > 0) {
+      // Verify split payments add up to total
+      const splitTotal = splitPayments.reduce((sum, p) => sum + p.amount, 0);
+      if (Math.abs(splitTotal - total) > 0.01) {
+        alert(`Split payments total (K ${splitTotal.toFixed(2)}) does not match cart total (K ${total.toFixed(2)})`);
+        return;
+      }
+    }
+
+    const ref = paymentMethod === 'account_customer' ? accountCustomerId : reference;
+    onPaymentComplete?.(paymentMethod, ref);
+  };
+
+  const addSplitPayment = () => {
+    if (!tempSplitAmount || tempSplitAmount <= 0) {
+      alert('Invalid amount');
+      return;
+    }
+
+    const currentSplitTotal = splitPayments.reduce((sum, p) => sum + p.amount, 0);
+    const remaining = total - currentSplitTotal;
+
+    if (tempSplitAmount > remaining + 0.01) {
+      alert(`Amount exceeds remaining balance (K ${remaining.toFixed(2)})`);
+      return;
+    }
+
+    setSplitPayments([...splitPayments, { method: tempSplitMethod, amount: tempSplitAmount }]);
+    setTempSplitAmount(0);
+  };
+
+  const removeSplitPayment = (index: number) => {
+    setSplitPayments(splitPayments.filter((_, i) => i !== index));
+  };
+
+  const splitTotal = splitPayments.reduce((sum, p) => sum + p.amount, 0);
+  const splitRemaining = total - splitTotal;
+  const selectedMethodConfig = PAYMENT_METHODS.find((m) => m.value === paymentMethod);
+
+  return (
+    <Stack gap="md" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      {/* Cart Items */}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+        <Text fw={700} size="sm" mb={10}>
+          Cart Items ({items.length})
+        </Text>
+
+        {items.length === 0 ? (
+          <Center py="xl" style={{ color: '#8993a4' }}>
+            <Text size="sm">Cart is empty</Text>
+          </Center>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
+            {items.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  padding: 10,
+                  background: '#f4f5f7',
+                  border: '1px solid #dfe1e6',
+                  borderRadius: 6,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  <Text fw={600} size="sm">
+                    {item.description}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {item.quantity} transaction(s)
+                  </Text>
+                </div>
+                <div style={{ textAlign: 'right', marginRight: 12 }}>
+                  <Text fw={700} size="sm">
+                    K {item.amount.toFixed(2)}
+                  </Text>
+                  <Badge size="xs" color="blue">
+                    {item.status}
+                  </Badge>
+                </div>
+                <Button
+                  variant="subtle"
+                  color="red"
+                  size="xs"
+                  onClick={() => onRemoveItem?.(item.id)}
+                  disabled={isProcessing}
+                >
+                  <IconTrash size={14} />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Totals */}
+      <div style={{ borderTop: '1px solid #dfe1e6', paddingTop: 12 }}>
+        <Group justify="space-between" mb={4}>
+          <Text size="sm" c="dimmed">
+            Subtotal
+          </Text>
+          <Text fw={600} size="sm">
+            K {subtotal.toFixed(2)}
+          </Text>
+        </Group>
+        <Group justify="space-between" mb={10}>
+          <Text size="sm" c="dimmed">
+            VAT (16%)
+          </Text>
+          <Text fw={600} size="sm">
+            K {vat.toFixed(2)}
+          </Text>
+        </Group>
+        <Group justify="space-between" style={{ borderTop: '1px solid #dfe1e6', paddingTop: 8 }}>
+          <Text fw={700} size="lg">
+            Total Due
+          </Text>
+          <Text fw={800} size="xl" color="#0052cc">
+            K {total.toFixed(2)}
+          </Text>
+        </Group>
+      </div>
+
+      {/* Payment Method Tabs */}
+      {items.length > 0 && (
+        <Tabs value={paymentMethod} onChange={(val) => setPaymentMethod(val as PaymentMethod)}>
+          <Tabs.List>
+            {PAYMENT_METHODS.map((method) => (
+              <Tabs.Tab
+                key={method.value}
+                value={method.value}
+                leftSection={<method.icon size={14} />}
+                label={method.label}
+              />
+            ))}
+          </Tabs.List>
+
+          {/* Cash Tab */}
+          <Tabs.Panel value="cash" pt="md">
+            <Stack gap="sm">
+              <Text size="sm" c="dimmed">
+                No additional details required for cash payment.
+              </Text>
+              <Text size="sm" fw={600}>
+                Amount to collect: <span style={{ color: '#00875a', fontSize: 16 }}>K {total.toFixed(2)}</span>
+              </Text>
+            </Stack>
+          </Tabs.Panel>
+
+          {/* Card Tab */}
+          <Tabs.Panel value="card" pt="md">
+            <Stack gap="sm">
+              <Input
+                label="Card Reference"
+                placeholder="E.g., card last 4 digits or auth code"
+                value={reference}
+                onChange={(e) => setReference(e.currentTarget.value)}
+              />
+              <Text size="sm" fw={600}>
+                Amount to charge: <span style={{ color: '#0052cc', fontSize: 16 }}>K {total.toFixed(2)}</span>
+              </Text>
+            </Stack>
+          </Tabs.Panel>
+
+          {/* Mobile Money Tab */}
+          <Tabs.Panel value="mobile_money" pt="md">
+            <Stack gap="sm">
+              <Input
+                label="Mobile Money Reference"
+                placeholder="E.g., transaction ID or phone number"
+                value={reference}
+                onChange={(e) => setReference(e.currentTarget.value)}
+              />
+              <Text size="sm" fw={600}>
+                Amount to charge: <span style={{ color: '#7950f2', fontSize: 16 }}>K {total.toFixed(2)}</span>
+              </Text>
+            </Stack>
+          </Tabs.Panel>
+
+          {/* Split Payment Tab */}
+          <Tabs.Panel value="split_payment" pt="md">
+            <Stack gap="sm">
+              <Text size="sm" c="dimmed">
+                Split the payment across multiple methods.
+              </Text>
+
+              <Group grow>
+                <Select
+                  label="Method"
+                  placeholder="Select method"
+                  value={tempSplitMethod}
+                  onChange={(val) => setTempSplitMethod(val as PaymentMethod)}
+                  data={PAYMENT_METHODS.filter((m) => m.value !== 'split_payment').map((m) => ({
+                    value: m.value,
+                    label: m.label,
+                  }))}
+                />
+                <NumberInput
+                  label="Amount (K)"
+                  placeholder="0.00"
+                  value={tempSplitAmount || ''}
+                  onChange={setTempSplitAmount}
+                  min={0}
+                  step={0.01}
+                  precision={2}
+                />
+              </Group>
+
+              <Button onClick={addSplitPayment} size="sm" variant="light">
+                Add to Split
+              </Button>
+
+              {splitPayments.length > 0 && (
+                <Stack gap="xs">
+                  <Text size="sm" fw={600}>
+                    Payments:
+                  </Text>
+                  {splitPayments.map((payment, idx) => (
+                    <Group key={idx} justify="space-between" style={{ padding: 8, background: '#f4f5f7', borderRadius: 4 }}>
+                      <div>
+                        <Text size="sm" fw={600}>
+                          {PAYMENT_METHODS.find((m) => m.value === payment.method)?.label}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          K {payment.amount.toFixed(2)}
+                        </Text>
+                      </div>
+                      <Button size="xs" variant="subtle" color="red" onClick={() => removeSplitPayment(idx)}>
+                        <IconX size={14} />
+                      </Button>
+                    </Group>
+                  ))}
+                  <div style={{ padding: 8, background: '#deebff', borderRadius: 4, border: '1px solid #4c9aff' }}>
+                    <Group justify="space-between">
+                      <Text size="sm">
+                        <strong>Total Collected:</strong> K {splitTotal.toFixed(2)}
+                      </Text>
+                      <Text size="sm" fw={700} color={splitRemaining <= 0 ? '#00875a' : '#bf2600'}>
+                        Remaining: K {Math.max(0, splitRemaining).toFixed(2)}
+                      </Text>
+                    </Group>
+                  </div>
+                </Stack>
+              )}
+            </Stack>
+          </Tabs.Panel>
+
+          {/* Account Customer Tab */}
+          <Tabs.Panel value="account_customer" pt="md">
+            <Stack gap="sm">
+              <Input
+                label="Customer Account ID"
+                placeholder="E.g., customer ID or account number"
+                value={accountCustomerId}
+                onChange={(e) => setAccountCustomerId(e.currentTarget.value)}
+              />
+              <Text size="sm" fw={600}>
+                Amount to charge to account: <span style={{ color: '#0891b2', fontSize: 16 }}>K {total.toFixed(2)}</span>
+              </Text>
+            </Stack>
+          </Tabs.Panel>
+        </Tabs>
+      )}
+
+      {/* Action Buttons */}
+      {items.length > 0 && (
+        <Group grow>
+          <Button
+            color="red"
+            variant="light"
+            leftSection={<IconX size={14} />}
+            onClick={onCancelCart}
+            disabled={isProcessing}
+          >
+            Cancel Cart
+          </Button>
+
+          <Button
+            color="green"
+            variant="filled"
+            leftSection={isProcessing ? undefined : <IconCheck size={14} />}
+            onClick={handlePaymentComplete}
+            disabled={
+              isProcessing ||
+              (paymentMethod === 'split_payment' && splitRemaining > 0.01) ||
+              (paymentMethod !== 'cash' && !reference && paymentMethod !== 'split_payment') ||
+              (paymentMethod === 'account_customer' && !accountCustomerId)
+            }
+            style={{ position: 'relative' }}
+          >
+            {isProcessing && <Loader size={14} style={{ marginRight: 8 }} />}
+            Complete Sale
+          </Button>
+        </Group>
+      )}
+    </Stack>
+  );
+}

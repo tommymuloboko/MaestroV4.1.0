@@ -1,10 +1,19 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Center, Group, Loader, NumberInput, SimpleGrid, Text } from '@mantine/core';
-import { Screen } from '@/layouts/Screen';
+import { Box, Center, Group, Loader, Menu, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
+import { IconChevronDown } from '@tabler/icons-react';
+import { useNavigate } from 'react-router-dom';
 import { PumpCard } from '../components/PumpCard';
 import type { Pump, PumpStatus, Nozzle } from '@/types/pumps';
 import { getApiService } from '@/lib/api/apiAdapter';
 import { env } from '@/config/env';
+
+// ─── Legend ─────────────────────────────────────────────────
+const STATUS_LEGEND: { label: string; color: string }[] = [
+  { label: 'IDLE',       color: '#94a3b8' },
+  { label: 'FUELING',    color: '#22c55e' },
+  { label: 'AUTHORIZED', color: '#3b82f6' },
+  { label: 'OFFLINE',    color: '#ef4444' },
+];
 
 // ─── PTS payload types ──────────────────────────────────────
 //
@@ -78,7 +87,8 @@ function resolvePtsStatus(ptsType?: string, resolved?: string): PumpStatus {
     const r = resolved.toLowerCase();
     if (r === 'idle') return 'idle';
     if (r === 'filling' || r.includes('fueling') || r.includes('dispensing')) return 'fueling';
-    if (r === 'authorized' || r.includes('calling')) return 'authorized';
+    if (r.includes('calling') || r.includes('nozzle')) return 'calling';
+    if (r === 'authorized') return 'authorized';
     if (r === 'finished' || r.includes('offline') || r.includes('closed')) return 'offline';
     if (r.includes('error') || r.includes('fault')) return 'error';
   }
@@ -88,7 +98,8 @@ function resolvePtsStatus(ptsType?: string, resolved?: string): PumpStatus {
     const t = ptsType.toLowerCase();
     if (t.includes('idle')) return 'idle';
     if (t.includes('filling') || t.includes('fueling') || t.includes('dispensing')) return 'fueling';
-    if (t.includes('authorized') || t.includes('calling') || t.includes('nozzle')) return 'authorized';
+    if (t.includes('calling') || t.includes('nozzle')) return 'calling';
+    if (t.includes('authorized')) return 'authorized';
     if (t.includes('offline') || t.includes('finished') || t.includes('closed')) return 'offline';
     if (t.includes('error') || t.includes('fault') || t.includes('alarm')) return 'error';
   }
@@ -129,7 +140,7 @@ function buildNozzles(pumpNumber: number, d: PtsPumpData): Nozzle[] {
 }
 
 /** Convert a PTS API pump item → our Pump type */
-export function ptsApiToPump(item: PtsApiPump): Pump {
+function ptsApiToPump(item: PtsApiPump): Pump {
   const d = item.Data;
   const pumpNumber = d?.Pump ?? item.pump ?? item.Id;
   const status = resolvePtsStatus(item.Type, item._resolvedStatus ?? d?._resolvedStatus);
@@ -167,7 +178,10 @@ export function ptsApiToPump(item: PtsApiPump): Pump {
 
 // ─── Component ──────────────────────────────────────────────
 
+const LIMIT_OPTIONS = [4, 6, 8, 10, 12, 16, 20] as const;
+
 export function PumpsScreen() {
+  const navigate = useNavigate();
   const [pumps, setPumps] = useState<Pump[]>([]);
   const [pumpLimit, setPumpLimit] = useState<number | ''>(8);
   const [isLoading, setIsLoading] = useState(true);
@@ -280,57 +294,149 @@ export function PumpsScreen() {
 
   if (isLoading) {
     return (
-      <Screen title="Pumps">
-        <Center h={300}>
-          <Loader size="lg" />
-        </Center>
-      </Screen>
+      <Box
+        style={{
+          background: 'transparent',
+          borderRadius: 12,
+          border: '1px solid rgba(203,213,225,0.6)',
+          minHeight: 300,
+          display: 'grid',
+          placeItems: 'center',
+        }}
+      >
+        <Loader size="lg" color="#3b82f6" />
+      </Box>
     );
   }
 
   return (
-    <Screen title="Pumps">
-      <Group justify="space-between" align="flex-end" mb="md">
-        <NumberInput
-          label="Show pumps"
-          placeholder="All"
-          value={pumpLimit}
-          onChange={(value) => {
-            if (value === '' || value == null) {
-              setPumpLimit('');
-              return;
-            }
+    <Stack gap={0}>
+      {/* ── Panel wrapper ── */}
+      <Box
+        style={{
+          background: 'transparent',
+          borderRadius: 12,
+          border: '1px solid rgba(203,213,225,0.6)',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Header bar */}
+        <Group
+          justify="space-between"
+          align="center"
+          px="md"
+          py="sm"
+          style={{ borderBottom: '1px solid rgba(203,213,225,0.6)' }}
+        >
+          <Text
+            size="xs"
+            fw={800}
+            tt="uppercase"
+            c="#64748b"
+            style={{ letterSpacing: '1.2px' }}
+          >
+            Pump Status
+          </Text>
 
-            const numericValue = typeof value === 'number' ? value : Number(value);
-            if (!Number.isFinite(numericValue)) {
-              setPumpLimit('');
-              return;
-            }
+          {/* Limit selector — styled as screenshot "ALL (8) ▾" chip */}
+          <Menu shadow="md" width={140} position="bottom-end">
+            <Menu.Target>
+              <UnstyledButton
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  background: 'rgba(241,245,249,0.9)',
+                  border: '1px solid rgba(148,163,184,0.5)',
+                  borderRadius: 6,
+                  padding: '4px 10px',
+                  cursor: 'pointer',
+                  transition: 'border-color 0.15s',
+                }}
+              >
+                <Text size="xs" fw={700} c="#475569" style={{ letterSpacing: '0.5px' }}>
+                  {pumpLimit === ''
+                    ? `ALL (${sortedPumps.length})`
+                    : `SHOW (${Math.min(Number(pumpLimit), sortedPumps.length)})`}
+                </Text>
+                <IconChevronDown size={13} color="#475569" />
+              </UnstyledButton>
+            </Menu.Target>
+            <Menu.Dropdown
+              style={{
+                background: '#ffffff',
+                border: '1px solid rgba(203,213,225,0.8)',
+              }}
+            >
+              <Menu.Item
+                onClick={() => setPumpLimit('')}
+                style={{ color: pumpLimit === '' ? '#3b82f6' : '#334155' }}
+              >
+                All ({sortedPumps.length})
+              </Menu.Item>
+              {LIMIT_OPTIONS.map((n) => (
+                <Menu.Item
+                  key={n}
+                  onClick={() => setPumpLimit(n)}
+                  style={{ color: pumpLimit === n ? '#3b82f6' : '#334155' }}
+                >
+                  {n} pumps
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        </Group>
 
-            setPumpLimit(Math.max(1, Math.floor(numericValue)));
-          }}
-          min={1}
-          step={1}
-          allowNegative={false}
-          allowDecimal={false}
-          clampBehavior="none"
-          w={180}
-        />
+        {/* Grid */}
+        <Box p="md">
+          {sortedPumps.length === 0 ? (
+            <Center py="xl">
+              <Text size="sm" c="#475569">No pumps detected</Text>
+            </Center>
+          ) : (
+            <SimpleGrid cols={{ base: 1, xs: 2, sm: 2, md: 2, lg: 4 }} spacing="sm">
+              {visiblePumps.map((pump) => (
+                <PumpCard key={pump.id} pump={pump} />
+              ))}
+            </SimpleGrid>
+          )}
+        </Box>
 
-        <Text size="sm" c="dimmed">
-          Showing {visiblePumps.length} of {sortedPumps.length}
-        </Text>
-      </Group>
-
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
-        {visiblePumps.map((pump) => (
-          <PumpCard key={pump.id} pump={pump} />
-        ))}
-      </SimpleGrid>
-
-      {sortedPumps.length === 0 && (
-        <Text c="dimmed" ta="center" py="xl">No pumps detected</Text>
-      )}
-    </Screen>
+        {/* Status legend */}
+        <Group
+          gap="lg"
+          px="md"
+          py="sm"
+          style={{ borderTop: '1px solid rgba(203,213,225,0.6)' }}
+          wrap="nowrap"
+        >
+          {STATUS_LEGEND.map(({ label, color }) => (
+            <Group key={label} gap={6} wrap="nowrap">
+              <Box
+                style={{
+                  width: 9,
+                  height: 9,
+                  borderRadius: '50%',
+                  background: color,
+                  boxShadow: `0 0 6px ${color}88`,
+                  flexShrink: 0,
+                }}
+              />
+              <Text size="10px" fw={700} c="#94a3b8" style={{ letterSpacing: '0.5px' }}>
+                {label}
+              </Text>
+            </Group>
+          ))}
+          <Text
+            size="xs"
+            c="#94a3b8"
+            ml="auto"
+            style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+          >
+            {visiblePumps.length} / {sortedPumps.length}
+          </Text>
+        </Group>
+      </Box>
+    </Stack>
   );
 }

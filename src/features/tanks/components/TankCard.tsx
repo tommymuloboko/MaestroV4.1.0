@@ -37,6 +37,7 @@ async function fetchTankMeasurements(tankNumber: number): Promise<TankTrendPoint
 interface TankCardProps {
   tank: Tank;
   showDetailsButton?: boolean;
+  showTrend?: boolean;
 }
 
 const statusColors: Record<TankStatus, string> = {
@@ -136,7 +137,7 @@ function AtgTankVisual({
   isOffline: boolean;
   status: TankStatus;
 }) {
-  const pct = clamp(fillPercent, 0, 100);
+  const pct = Math.round(clamp(fillPercent, 0, 100));
   const hasWater = waterMm > 0;
 
   // Visual-only mapping:
@@ -352,12 +353,18 @@ function AtgTankVisual({
   );
 }
 
-export function TankCard({ tank, showDetailsButton = true }: TankCardProps) {
+export function TankCard({ tank, showDetailsButton = true, showTrend = true }: TankCardProps) {
   const navigate = useNavigate();
   const [trendData, setTrendData] = useState<TankTrendPoint[]>([]);
   const [isLoadingTrend, setIsLoadingTrend] = useState(true);
 
   useEffect(() => {
+    if (!showTrend) {
+      setTrendData([]);
+      setIsLoadingTrend(false);
+      return;
+    }
+
     if (tank.atgSource === 'SIMULATOR') {
       setTrendData(buildSimTankTrend(tank));
       setIsLoadingTrend(false);
@@ -376,7 +383,7 @@ export function TankCard({ tank, showDetailsButton = true }: TankCardProps) {
       }
     }
     loadTrend();
-  }, [tank]);
+  }, [showTrend, tank]);
 
   const capacity = toFiniteNumber(tank.capacity);
   const currentVolume = toFiniteNumber(tank.currentVolume);
@@ -496,7 +503,7 @@ export function TankCard({ tank, showDetailsButton = true }: TankCardProps) {
       </Group>
 
       {/* 24h Volume Trend Chart */}
-      {isLoadingTrend ? (
+      {showTrend && (isLoadingTrend ? (
         <Center h={180} mt="md">
           <Loader size="sm" />
         </Center>
@@ -511,7 +518,7 @@ export function TankCard({ tank, showDetailsButton = true }: TankCardProps) {
             height={180}
           />
         </Box>
-      )}
+      ))}
 
       {/* Latest Delivery Info */}
       {latestDelivery && (

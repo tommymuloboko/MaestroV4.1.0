@@ -9,7 +9,7 @@ import type { User, LoginCredentials, AuthTokens } from '@/types/auth';
 import type { Shift, ShiftCloseDeclaration, ShiftVerificationSummary } from '@/types/shifts';
 import type { FuelTransaction, RawFuelTransaction, VerifiedFuelTransaction } from '@/types/fuel';
 import type { Pump } from '@/types/pumps';
-import type { Tank, TankReading, TankAlert, TankTrendPoint } from '@/types/tanks';
+import type { Tank, TankReading, TankAlert, TankTrendPoint, PtsTankMeasurement, PtsTankDelivery } from '@/types/tanks';
 import type { Attendant, AttendantRfidTag } from '@/types/attendants';
 import type { PaginatedResponse } from '@/types/common';
 import type {
@@ -84,6 +84,10 @@ export interface IApiService {
   getTankReadings(tankId: string): Promise<TankReading[]>;
   getTankTrend(tankId: string): Promise<TankTrendPoint[]>;
   getTankAlerts(): Promise<TankAlert[]>;
+  /** Fetch time-series measurements for a tank from the PTS-2 report endpoint */
+  getTankMeasurements(tankId: number, start: string, end: string): Promise<PtsTankMeasurement[]>;
+  /** Fetch pre-computed deliveries from the PTS-2 delivery report endpoint (falls back to empty array if unavailable) */
+  getTankDeliveries(tankId: number, start: string, end: string): Promise<PtsTankDelivery[]>;
 
   // Reports (ALWAYS use verified data)
   getShiftSummaryReport(filters: ReportFiltersDto): Promise<ShiftSummaryReport[]>;

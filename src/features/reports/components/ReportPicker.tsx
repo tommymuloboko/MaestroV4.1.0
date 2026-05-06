@@ -12,6 +12,7 @@ const reportOptions: { value: ReportType; label: string }[] = [
   { value: 'attendant-performance', label: 'Attendant Performance' },
   { value: 'pump-totals', label: 'Pump Totals' },
   { value: 'tank-inventory', label: 'Tank Inventory' },
+  { value: 'fuel-delivery', label: 'Fuel Delivery' },
   { value: 'variance-report', label: 'Variance Report' },
   { value: 'debtors-transactions', label: 'Debtors Transactions' },
   { value: 'tank-vs-pump', label: 'Tank vs Pump' },

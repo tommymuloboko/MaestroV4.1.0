@@ -3,6 +3,7 @@ import { SimpleGrid, Group, Text, Badge, Stack, Loader, Center, ActionIcon } fro
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { TankCard } from '../components/TankCard';
+import { FuelDeliveryReport } from '../components/FuelDeliveryReport';
 import type { Tank } from '@/types/tanks';
 import { getApiService } from '@/lib/api/apiAdapter';
 import { createInitialSimTanks, tickSimTanks } from '@/features/monitoring/simulators/tankSimulator';
@@ -81,11 +82,34 @@ export function TanksScreen() {
             <IconArrowLeft size={20} />
           </ActionIcon>
           <Text fw={700} size="lg">Tanks</Text>
-          <Badge variant="filled" color="brand" size="md" circle>
+          <Badge
+            variant="outline"
+            color="brand"
+            size="lg"
+            circle
+            styles={{
+              root: {
+                backgroundColor: 'transparent',
+                fontSize: 14,
+                fontWeight: 700,
+              },
+            }}
+          >
             {tanks.length}
           </Badge>
           {totalAlarms > 0 && (
-            <Badge variant="filled" color="red" size="md">
+            <Badge
+              variant="outline"
+              color="red"
+              size="lg"
+              styles={{
+                root: {
+                  backgroundColor: 'transparent',
+                  fontSize: 13,
+                  fontWeight: 700,
+                },
+              }}
+            >
               {totalAlarms} Alert{totalAlarms > 1 ? 's' : ''}
             </Badge>
           )}
@@ -108,6 +132,9 @@ export function TanksScreen() {
       {tanks.length === 0 && (
         <Text c="dimmed" ta="center" py="xl">No tanks configured</Text>
       )}
+
+      {/* ── Fuel Delivery Report ── */}
+      {tanks.length > 0 && <FuelDeliveryReport tanks={tanks} />}
     </Stack>
   );
 }

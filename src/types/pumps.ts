@@ -1,4 +1,4 @@
-export type PumpStatus = 'idle' | 'authorized' | 'fueling' | 'offline' | 'error';
+export type PumpStatus = 'idle' | 'calling' | 'authorized' | 'fueling' | 'offline' | 'error';
 
 export interface Pump {
   id: string;

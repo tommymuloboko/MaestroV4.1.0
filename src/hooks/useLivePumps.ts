@@ -9,7 +9,7 @@ import { useWebSocket } from '@/context/WebSocketContext';
 /** When WS is connected, slow the poll way down (safety-net only). */
 const WS_CONNECTED_POLL_MS = 60_000;
 
-const pumpStatuses: PumpStatus[] = ['idle', 'authorized', 'fueling', 'offline', 'error'];
+const pumpStatuses: PumpStatus[] = ['idle', 'calling', 'authorized', 'fueling', 'offline', 'error'];
 
 function isPumpStatus(value: unknown): value is PumpStatus {
   return typeof value === 'string' && pumpStatuses.includes(value as PumpStatus);

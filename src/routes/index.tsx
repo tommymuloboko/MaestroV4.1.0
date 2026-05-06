@@ -41,6 +41,7 @@ import { FuelPosRulesScreen } from '@/features/fuelPos/screens/FuelPosRulesScree
 import { FuelPosReportsScreen } from '@/features/fuelPos/screens/FuelPosReportsScreen';
 import { MonitorOtpOrdersScreen } from '@/features/fuelPos/screens/MonitorOtpOrdersScreen';
 import { PosTerminalScreen } from '@/features/fuelPos/screens/PosTerminalScreen';
+import { FuelDeliveryReportScreen } from '@/features/reports/screens/FuelDeliveryReportScreen';
 
 export const router = createHashRouter([
   {
@@ -57,6 +58,10 @@ export const router = createHashRouter([
     element: <RequireAuth />,
     errorElement: <RouteErrorElement />,
     children: [
+      {
+        path: paths.posTerminal,
+        element: <PosTerminalScreen />,
+      },
       {
         element: <AppShellLayout />,
         errorElement: <RouteErrorElement />,
@@ -147,6 +152,7 @@ export const router = createHashRouter([
               { path: 'attendant-performance', element: <ReportsScreen /> },
               { path: 'pump-totals', element: <ReportsScreen /> },
               { path: 'tank-inventory', element: <ReportsScreen /> },
+              { path: 'fuel-delivery', element: <FuelDeliveryReportScreen /> },
               { path: 'variance', element: <ReportsScreen /> },
               { path: 'debtors-transactions', element: <ReportsScreen /> },
               { path: 'tank-vs-pump', element: <ReportsScreen /> },
@@ -178,10 +184,6 @@ export const router = createHashRouter([
               { path: 'reports', element: <FuelPosReportsScreen /> },
               { path: 'otp-orders', element: <MonitorOtpOrdersScreen /> },
             ],
-          },
-          {
-            path: paths.posTerminal,
-            element: <PosTerminalScreen />,
           },
           {
             path: paths.security,

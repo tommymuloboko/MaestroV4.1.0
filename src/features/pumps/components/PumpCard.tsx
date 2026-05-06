@@ -12,11 +12,12 @@ interface PumpCardProps {
 // ─── Status config ──────────────────────────────────────────
 
 const statusConfig: Record<PumpStatus, { color: string; bg: string; label: string }> = {
-  idle: { color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', label: 'IDLE' },
-  authorized: { color: '#3b82f6', bg: 'rgba(59,130,246,0.12)', label: 'NOZZLE UP' },
-  fueling: { color: '#22c55e', bg: 'rgba(34,197,94,0.12)', label: 'FUELING' },
-  offline: { color: '#475569', bg: 'rgba(71,85,105,0.2)', label: 'OFFLINE' },
-  error: { color: '#ef4444', bg: 'rgba(239,68,68,0.15)', label: 'ERROR' },
+  idle:       { color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', label: 'IDLE' },
+  calling:    { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)',  label: 'CALLING' },
+  authorized: { color: '#3b82f6', bg: 'rgba(59,130,246,0.12)',  label: 'AUTHORIZED' },
+  fueling:    { color: '#22c55e', bg: 'rgba(34,197,94,0.12)',   label: 'FUELING' },
+  offline:    { color: '#475569', bg: 'rgba(71,85,105,0.2)',    label: 'OFFLINE' },
+  error:      { color: '#ef4444', bg: 'rgba(239,68,68,0.15)',   label: 'ERROR' },
 };
 
 function fuelColor(fuelType: string): string {
@@ -41,6 +42,10 @@ export function PumpCard({ pump }: PumpCardProps) {
   const hasTransaction = activeTx != null;
   const activeFuel = activeTx?.fuelType ?? nozzles[0]?.fuelType ?? '—';
   const accent = fuelColor(activeFuel);
+  const displayPumpNumber = Number.isFinite(pump.number)
+    ? String(pump.number)
+    : (pump.name.match(/\d+/)?.[0] ?? pump.name);
+  const nozzleNumber = nozzles[0]?.number ?? '—';
 
   // Fallback defaults for idle pumps
   const displayVolume = hasTransaction ? formatVolume(activeTx.volume) : '0.00';
@@ -54,20 +59,14 @@ export function PumpCard({ pump }: PumpCardProps) {
       p="md"
       style={{
         background: '#ffffff',
-        border: `1px solid ${isFueling ? accent : cfg.color}22`,
-        boxShadow: isFueling
-          ? '0 2px 14px rgba(34,197,94,0.22), 0 1px 3px rgba(0,0,0,0.06)'
-          : isAuthorized
-            ? '0 2px 14px rgba(59,130,246,0.22), 0 1px 3px rgba(0,0,0,0.06)'
-            : isIdle
-              ? '0 2px 12px rgba(148,163,184,0.2), 0 1px 3px rgba(0,0,0,0.06)'
-              : '0 1px 3px rgba(0,0,0,0.06)',
-        opacity: isOffline ? 0.55 : 1,
-        transition: 'all 0.3s ease',
+        border: `1px solid ${cfg.color}33`,
+        boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 2px 10px rgba(0,0,0,0.05)',
+        opacity: isOffline ? 0.65 : 1,
+        transition: 'all 0.2s ease',
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
+        gap: 14,
         overflow: 'hidden',
       }}
     >
@@ -87,11 +86,10 @@ export function PumpCard({ pump }: PumpCardProps) {
         }}
       />
 
-      <Stack gap="lg" style={{ flex: 1 }}>
-        {/* ── Header: Minimalist Pump ID & Status ── */}
+      <Stack gap="md" style={{ flex: 1 }}>
+        {/* Header: large pump number + status */}
         <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Group gap="sm" align="center" wrap="nowrap">
-            {/* Fuel icon — drips when fueling */}
+          <Group gap="xs" align="center" wrap="nowrap">
             <Box
               style={{
                 position: 'relative',
@@ -103,10 +101,9 @@ export function PumpCard({ pump }: PumpCardProps) {
                 overflow: 'visible',
               }}
             >
-              <Box style={{ display: 'flex', opacity: 0.7 }}>
-                <IconGasStation size={28} />
+              <Box style={{ display: 'flex', opacity: 0.88 }}>
+                <IconGasStation size={24} />
               </Box>
-              {/* Fuel drops falling from nozzle */}
               {isFueling && (
                 <>
                   <Box
@@ -150,21 +147,28 @@ export function PumpCard({ pump }: PumpCardProps) {
                 </>
               )}
             </Box>
-            <Text fw={600} size="lg" c="#334155" style={{ letterSpacing: '-0.3px', lineHeight: 1.2 }}>
-              {pump.name}
+            <Text
+              fw={800}
+              size="38px"
+              c={isFueling ? accent : '#334155'}
+              style={{
+                letterSpacing: '-1px',
+                lineHeight: 1,
+              }}
+            >
+              {displayPumpNumber}
             </Text>
           </Group>
 
-          {/* Status badge pill */}
           <Box
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              padding: '3px 10px',
+              padding: '3px 9px',
               borderRadius: 12,
-              background: isFueling ? `${accent}18` : cfg.bg,
-              border: `1px solid ${isFueling ? `${accent}30` : `${cfg.color}20`}`,
+              background: `${cfg.color}12`,
+              border: `1px solid ${cfg.color}33`,
             }}
           >
             {isFueling && (
@@ -208,7 +212,7 @@ export function PumpCard({ pump }: PumpCardProps) {
               fw={700}
               tt="uppercase"
               style={{
-                color: isFueling ? accent : cfg.color,
+                color: cfg.color,
                 letterSpacing: '0.8px',
                 lineHeight: 1,
               }}
@@ -218,72 +222,87 @@ export function PumpCard({ pump }: PumpCardProps) {
           </Box>
         </Group>
 
-        {/* ── Data Display: Clean typography, no boxes ── */}
-        <Stack gap="md">
-          {/* Amount Row */}
-          <Group justify="space-between" align="baseline" wrap="nowrap">
-            <Group gap={6} align="center">
-              <Text size="xs" c="#94a3b8" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>
-                Amount
-              </Text>
-            </Group>
-            <Group gap={4} align="baseline">
-              <Text size="xl" c="#94a3b8" fw={700}>ZMW</Text>
+        <Stack gap="sm">
+          <Group justify="space-between" align="center" wrap="nowrap">
+            <Stack gap={0}>
               <Text
-                fw={600}
-                size="xl"
-                c={isFueling ? accent : '#1e293b'}
-                style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px' }}
+                size="xs"
+                c="dimmed"
+                tt="uppercase"
+                fw={700}
+                style={{ letterSpacing: '0.6px' }}
               >
-                {displayAmount}
+                Fuel
               </Text>
-            </Group>
-          </Group>
-
-          <Box style={{ height: 1, background: '#f1f5f9' }} />
-
-          {/* Volume & Grade Row */}
-          <Group justify="space-between" align="baseline" wrap="nowrap">
-            {/* Volume */}
-            <Group gap="xl" align="baseline" style={{ flex: 1 }}>
-              <Stack gap={0}>
-                <Text size="xs" c="#94a3b8" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>
-                  Volume
-                </Text>
-                <Group gap={4} align="baseline">
-                  <Text
-                    fw={400}
-                    size="lg"
-                    c="#334155"
-                    style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px' }}
-                  >
-                    {displayVolume}
-                  </Text>
-                  <Text size="xs" c="#94a3b8" fw={500}>Lt</Text>
-                </Group>
-              </Stack>
-            </Group>
-
-            {/* Grade Text - Just simple text, no backgrounds */}
-            <Stack gap={0} align="flex-end">
-              <Text size="xs" c="#94a3b8" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>
-                Grade
-              </Text>
-              <Text
-                size="sm"
-                fw={500}
-                c={hasTransaction ? accent : '#64748b'}
-                style={{ letterSpacing: '0.3px' }}
-              >
+              <Text size="sm" fw={600} c={isFueling ? accent : '#1e293b'}>
                 {activeFuel}
               </Text>
             </Stack>
+
+            <Stack gap={0} align="flex-end">
+              <Text
+                size="xs"
+                c="dimmed"
+                tt="uppercase"
+                fw={700}
+                style={{ letterSpacing: '0.6px' }}
+              >
+                Nozzle
+              </Text>
+              <Text size="sm" fw={700} c="#1e293b">
+                {nozzleNumber}
+              </Text>
+            </Stack>
+          </Group>
+
+          <Group grow wrap="nowrap" gap={8}>
+            <Box
+              style={{
+                borderRadius: 8,
+                padding: '8px 10px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+              }}
+            >
+              <Text size="10px" c="dimmed" tt="uppercase" fw={700} style={{ letterSpacing: '0.5px' }}>
+                Volume
+              </Text>
+              <Group gap={4} align="baseline" wrap="nowrap">
+                <Text fw={700} size="lg" c="#1e293b" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {displayVolume}
+                </Text>
+                <Text size="xs" c="dimmed" fw={600}>L</Text>
+              </Group>
+            </Box>
+
+            <Box
+              style={{
+                borderRadius: 8,
+                padding: '8px 10px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+              }}
+            >
+              <Text size="10px" c="dimmed" tt="uppercase" fw={700} style={{ letterSpacing: '0.5px' }}>
+                Amount
+              </Text>
+              <Group gap={4} align="baseline" wrap="nowrap">
+                <Text size="xs" c="dimmed" fw={700}>K</Text>
+                <Text
+                  fw={700}
+                  size="lg"
+                  c={hasTransaction ? '#16a34a' : '#334155'}
+                  style={{ fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {displayAmount}
+                </Text>
+              </Group>
+            </Box>
           </Group>
         </Stack>
       </Stack>
 
-      {/* ── Footer / Actions: Subtle text link ── */}
-      <Box style={{ borderTop: '1px solid #f1f5f9', paddingTop: 12, marginTop: 'auto' }}>
+      <Box style={{ borderTop: '1px solid #e2e8f0', paddingTop: 10, marginTop: 'auto' }}>
         <UnstyledButton
           onClick={() => navigate(paths.pumpTransactions(pump.id))}
           style={{
@@ -296,7 +315,7 @@ export function PumpCard({ pump }: PumpCardProps) {
           }}
           styles={{
             root: {
-              '&:hover': { color: '#0f172a' },
+              '&:hover': { color: '#1e293b' },
             },
           }}
         >
@@ -306,7 +325,7 @@ export function PumpCard({ pump }: PumpCardProps) {
               History
             </Text>
           </Group>
-          <Text size="sm" c="dimmed">→</Text>
+          <Text size="sm" c="#94a3b8">→</Text>
         </UnstyledButton>
       </Box>
 

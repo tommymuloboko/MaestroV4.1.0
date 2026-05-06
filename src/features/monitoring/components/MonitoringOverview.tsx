@@ -318,8 +318,16 @@ export function MonitoringOverview() {
 
       <Grid gutter="md">
         <Grid.Col span={{ base: 12, lg: 8 }}>
-          <Paper p="md" radius="md" withBorder>
-            <Text fw={600} mb="md">
+          <Paper
+            p="lg"
+            radius="md"
+            withBorder
+            style={{
+              background: '#cecece',
+              borderColor: '#b8b8b8',
+            }}
+          >
+            <Text fw={700} size="sm" mb="md" style={{ color: '#334155', letterSpacing: '0.02em', textTransform: 'uppercase' }}>
               Pump Status
             </Text>
             <PumpStatusGrid />

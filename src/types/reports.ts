@@ -4,6 +4,7 @@ export type ReportType =
   | 'attendant-performance'
   | 'pump-totals'
   | 'tank-inventory'
+  | 'fuel-delivery'
   | 'variance-report'
   | 'debtors-transactions'
   | 'tank-vs-pump'

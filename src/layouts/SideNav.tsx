@@ -43,6 +43,7 @@ import {
   IconShield,
   IconKey,
   IconBuildingStore,
+  IconTruckDelivery,
 } from "@tabler/icons-react";
 import maestroLogo from "@/assets/logo.svg";
 import { useAuth } from "@/hooks/useAuth";
@@ -90,6 +91,7 @@ const reportsDropdown: DropdownItem = {
     { label: "Attendant Performance", to: paths.reportAttendantPerformance, icon: IconUserCheck },
     { label: "Pump Totals", to: paths.reportPumpTotals, icon: IconEngine },
     { label: "Tank Inventory", to: paths.reportTankInventory, icon: IconBarrel },
+    { label: "Fuel Delivery", to: paths.reportFuelDelivery, icon: IconTruckDelivery },
     { label: "Variance Report", to: paths.reportVariance, icon: IconScale },
     { label: "Debtors Transactions", to: paths.fuelPosTransactions, icon: IconCash },
     { label: "Tank vs Pump", to: paths.reportTankVsPump, icon: IconChartBar },

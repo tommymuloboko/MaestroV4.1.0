@@ -9,6 +9,7 @@ import type { EChartsOption } from 'echarts';
 import { Screen } from '@/layouts/Screen';
 import { TankAlertsPanel } from '../components/TankAlertsPanel';
 import { TankCard } from '../components/TankCard';
+import { FuelDeliveryReport } from '../components/FuelDeliveryReport';
 import { EChart } from '@/components/charts/EChart';
 import { DateRangePicker } from '@/components/common/DateRangePicker';
 import type { Tank } from '@/types/tanks';
@@ -280,13 +281,16 @@ export function TankDetailsScreen() {
           )}
 
           {/* ── Alerts ── */}
-          <Paper p="md" radius="md" withBorder>
+          <Paper p="md" radius="md" withBorder mb="md">
             <Group justify="space-between" mb="md">
               <Text fw={700}>Alerts</Text>
               <Text size="xs" c="dimmed">Active</Text>
             </Group>
             <TankAlertsPanel tankId={tank.id} />
           </Paper>
+
+          {/* ── Fuel Delivery Report ── */}
+          <FuelDeliveryReport tanks={[tank]} />
         </Grid.Col>
       </Grid>
     </Screen>

@@ -26,6 +26,7 @@ export const paths = {
   reportAttendantPerformance: '/reports/attendant-performance',
   reportPumpTotals: '/reports/pump-totals',
   reportTankInventory: '/reports/tank-inventory',
+  reportFuelDelivery: '/reports/fuel-delivery',
   reportVariance: '/reports/variance',
   reportDebtorsTransactions: '/reports/debtors-transactions',
   reportTankVsPump: '/reports/tank-vs-pump',
