@@ -1,4 +1,5 @@
 import { SimpleGrid, Paper, Text, Badge, Stack, Box } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { IconGasStation } from '@tabler/icons-react';
 import type { PumpStatus } from '@/types/pumps';
 import { useLivePumps } from '@/hooks/useLivePumps';
@@ -22,19 +23,20 @@ const statusAccent: Record<PumpStatus, { bar: string; bg: string; icon: string }
 };
 
 export function PumpStatusGrid() {
+  const { t } = useTranslation();
   const { data: pumps = [], isLoading, isError } = useLivePumps();
   const safePumps = Array.isArray(pumps) ? pumps : [];
 
   if (isLoading) {
-    return <Text size="sm" c="dimmed">Loading pump status...</Text>;
+    return <Text size="sm" c="dimmed">{t('dashboard.loadingPumps')}</Text>;
   }
 
   if (isError) {
-    return <Text size="sm" c="red">Unable to load pump status</Text>;
+    return <Text size="sm" c="red">{t('dashboard.unableToLoadPumps')}</Text>;
   }
 
   if (safePumps.length === 0) {
-    return <Text size="sm" c="dimmed">No pumps available</Text>;
+    return <Text size="sm" c="dimmed">{t('dashboard.noPumpsAvailable')}</Text>;
   }
 
   return (
@@ -64,7 +66,7 @@ export function PumpStatusGrid() {
             <Stack gap={6} align="center" pt={4}>
               <IconGasStation size={22} color={accent.icon} />
               <Text fw={700} size="xs" style={{ color: '#334155' }}>
-                Pump {pumpNumber}
+                {t('dashboard.pump')} {pumpNumber}
               </Text>
               <Badge size="xs" color={badgeColor} variant="light" style={{ textTransform: 'capitalize' }}>
                 {pump.status ?? 'offline'}

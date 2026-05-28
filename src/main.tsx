@@ -19,6 +19,7 @@ import { ConnectivityProvider } from './context/ConnectivityContext'
 import { WebSocketProvider } from './context/WebSocketContext'
 import { DataSourceProvider } from './context/DataSourceContext'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
+import './lib/i18n'
 
 // Prevent default drag/drop behavior (prevents "dragEvent is not defined" error in Electron)
 document.addEventListener('dragover', (e) => e.preventDefault());

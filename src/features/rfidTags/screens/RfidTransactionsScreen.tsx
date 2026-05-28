@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Paper,
   Stack,
@@ -52,6 +53,7 @@ function fmtDateTime(d: Date, time: string) {
 }
 
 export function RfidTransactionsScreen() {
+  const { t } = useTranslation();
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
@@ -108,7 +110,7 @@ export function RfidTransactionsScreen() {
   }, [filtered]);
 
   return (
-    <Screen title="Maestro Live Transactions">
+    <Screen title={t('rfidTransactions.title')}>
       <Paper shadow="xs" p="md" withBorder pos="relative">
         <LoadingOverlay visible={isLoading} />
         <Stack gap="md">
@@ -131,7 +133,7 @@ export function RfidTransactionsScreen() {
               />
             </Group>
             <TextInput
-              placeholder="Search tag, attendant, pump, fuel..."
+              placeholder={t('rfidTransactions.searchPlaceholder')}
               leftSection={<IconSearch size={16} />}
               value={search}
               onChange={(e) => setSearch(e.currentTarget.value)}
@@ -192,24 +194,24 @@ export function RfidTransactionsScreen() {
               value={filter}
               onChange={(v) => setFilter(v as FilterMode)}
               data={[
-                { label: 'All', value: 'all' },
-                { label: 'Tagged', value: 'tagged' },
-                { label: 'Untagged', value: 'untagged' },
+                { label: t('rfidTransactions.all'), value: 'all' },
+                { label: t('rfidTransactions.tagged'), value: 'tagged' },
+                { label: t('rfidTransactions.untagged'), value: 'untagged' },
               ]}
             />
             <SegmentedControl
               value={sortOrder}
               onChange={(v) => setSortOrder(v as SortOrder)}
               data={[
-                { label: 'Newest First', value: 'newest' },
-                { label: 'Oldest First', value: 'oldest' },
+                { label: t('rfidTransactions.newestFirst'), value: 'newest' },
+                { label: t('rfidTransactions.oldestFirst'), value: 'oldest' },
               ]}
             />
           </Group>
 
           {filtered.length === 0 ? (
             <Text c="dimmed" ta="center" py="xl">
-              No transactions found.
+              {t('rfidTransactions.noTransactions')}
             </Text>
           ) : (
             <Table striped highlightOnHover>
@@ -257,7 +259,7 @@ export function RfidTransactionsScreen() {
           )}
 
           <Text size="xs" c="dimmed">
-            Showing {filtered.length} of {transactions.length} transactions · Live from PTS controller
+            {t('rfidTransactions.showingTransactions', { filtered: filtered.length, total: transactions.length })}
           </Text>
         </Stack>
       </Paper>

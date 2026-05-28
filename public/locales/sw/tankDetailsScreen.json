@@ -1,0 +1,25 @@
+{
+  "loading": "Inapakia...",
+  "tank": {
+    "notFoundTitle": "Tangi halijapatikana",
+    "notFound": "Tangi halijapatikana",
+    "levelTrend": "Mwelekeo wa kiwango",
+    "ptsMeasurements": "Vipimo vya PTS",
+    "noMeasurements": "Hakuna vipimo vilivyopatikana kwa kipindi hiki",
+    "measurementLog": "Rekodi ya vipimo",
+    "readings": "vipimo",
+    "datetime": "Tarehe/Muda",
+    "status": "Hali",
+    "volumeL": "Kiasi (L)",
+    "heightMm": "Urefu (mm)",
+    "temp": "Joto",
+    "ullageL": "Ullage (L)",
+    "fillPercent": "% Imejazwa",
+    "alerts": "Arifa",
+    "active": "Hai"
+  },
+  "common": {
+    "period": "Kipindi",
+    "refresh": "Sasisha"
+  }
+}

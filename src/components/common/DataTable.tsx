@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useExportCsv } from '@/hooks/useExportCsv';
 import { usePrint } from '@/hooks/usePrint';
 import { PrintLayout } from '@/components/print/PrintLayout';
+import { useTranslation } from 'react-i18next';
 
 interface Column<T> {
   key: string;
@@ -54,6 +55,7 @@ export function DataTable<T extends object>({
   const { exportToCsv } = useExportCsv<T>();
   const { isPrinting, printById } = usePrint();
   const printRef = useRef<string>(`print-table-${Math.random().toString(36).slice(2, 9)}`);
+  const { t } = useTranslation();
 
   const showToolbar =
     (csvColumns && exportFilename) || printTitle;
@@ -79,7 +81,7 @@ export function DataTable<T extends object>({
   if (data.length === 0) {
     return (
       <Center py="xl">
-        <Text c="dimmed">{emptyMessage}</Text>
+        <Text c="dimmed">{t(emptyMessage, emptyMessage)}</Text>
       </Center>
     );
   }

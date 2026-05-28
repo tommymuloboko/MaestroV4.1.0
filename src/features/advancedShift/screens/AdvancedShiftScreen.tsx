@@ -5,6 +5,7 @@
  */
 
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button, Badge, Group, Modal, Stack, Text, ThemeIcon, Box, Divider, Paper } from '@mantine/core';
 import { IconPlus, IconAlertTriangle, IconX, IconPlayerStop, IconRefresh } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
@@ -27,17 +28,18 @@ function formatDateTime(iso: string | null): string {
   });
 }
 
-function statusBadge(status: string) {
+function statusBadge(status: string, t: (key: string) => string) {
   const map: Record<string, { label: string; color: string }> = {
-    open: { label: 'OPEN', color: 'blue' },
-    closed: { label: 'CLOSED', color: 'orange' },
-    reconciled: { label: 'RECONCILED', color: 'green' },
+    open: { label: t('manageShifts.open'), color: 'blue' },
+    closed: { label: t('manageShifts.closed'), color: 'orange' },
+    reconciled: { label: t('manageShifts.reconciled'), color: 'green' },
   };
   const m = map[status] ?? { label: status.toUpperCase(), color: 'gray' };
   return <Badge color={m.color} variant="light">{m.label}</Badge>;
 }
 
 export function AdvancedShiftScreen() {
+  const { t } = useTranslation();
   const user = getStoredUser();
   const stationId = user?.stationId || getStoredStationId() || '';
   const companyId = user?.companyId || '';
@@ -62,14 +64,14 @@ export function AdvancedShiftScreen() {
     setClosing(shiftToClose.id);
     try {
       await closeMut.mutateAsync(shiftToClose.id);
-      notifications.show({ color: 'orange', title: 'Shift Ended', message: 'The current shift has been closed. Opening a new shift…' });
+      notifications.show({ color: 'orange', title: t('manageShifts.shiftEndedMsg'), message: t('manageShifts.newShiftStartedMsg') });
       setClosingStockShift({
         id:     shiftToClose.id,
         number: `SFT-${new Date(shiftToClose.start_datetime).toLocaleDateString('en-ZM', { year: '2-digit', month: '2-digit', day: '2-digit' }).replace(/\//g, '')}`,
       });
       if (companyId && stationId) {
         await openMut.mutateAsync({ company_id: companyId, station_id: stationId });
-        notifications.show({ color: 'green', title: 'New Shift Started', message: 'A new shift has been opened automatically.' });
+        notifications.show({ color: 'green', title: t('manageShifts.newShiftStarted'), message: t('manageShifts.newShiftStartedMsg') });
       }
     } catch (e) {
       notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Unknown error' });
@@ -82,14 +84,14 @@ export function AdvancedShiftScreen() {
 
   const handleEndAndReopen = () => {
     if (!companyId || !stationId) {
-      notifications.show({ color: 'red', title: 'Missing context', message: 'Could not determine company or station.' });
+      notifications.show({ color: 'red', title: t('manageShifts.missingContext'), message: t('manageShifts.missingContextMsg') });
       return;
     }
     const openShift = shifts?.find(s => s.status === 'open');
     if (!openShift) {
       openMut.mutateAsync({ company_id: companyId, station_id: stationId })
-        .then(() => notifications.show({ color: 'green', title: 'Shift Started', message: 'A new shift has been started.' }))
-        .catch(e => notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Unknown error' }));
+        .then(() => notifications.show({ color: 'green', title: t('manageShifts.shiftStarted'), message: t('manageShifts.newShiftStarted') }))
+        .catch(e => notifications.show({ color: 'red', title: t('manageShifts.failed'), message: e instanceof Error ? e.message : 'Unknown error' }));
       return;
     }
     setConfirmTarget('main');
@@ -103,18 +105,18 @@ export function AdvancedShiftScreen() {
     () => [
       {
         key: 'start',
-        header: 'Started',
+        header: t('manageShifts.started'),
         render: (s: RfidShiftDto) => formatDateTime(s.start_datetime),
       },
       {
         key: 'end',
-        header: 'Ended',
+        header: t('manageShifts.ended'),
         render: (s: RfidShiftDto) => formatDateTime(s.end_datetime),
       },
       {
         key: 'status',
-        header: 'Status',
-        render: (s: RfidShiftDto) => statusBadge(s.status),
+        header: t('common.status'),
+        render: (s: RfidShiftDto) => statusBadge(s.status, t),
       },
       {
         key: 'actions',
@@ -126,7 +128,7 @@ export function AdvancedShiftScreen() {
               variant="subtle"
               onClick={(e) => { e.stopPropagation(); navigate(paths.advancedShiftDetails(s.id)); }}
             >
-              Details
+              {t('manageShifts.details')}
             </Button>
             {s.status === 'open' && (
               <Button
@@ -136,33 +138,33 @@ export function AdvancedShiftScreen() {
                 loading={closing === s.id}
                 onClick={(e) => { e.stopPropagation(); handleClose(s.id); }}
               >
-                End Shift
+                {t('manageShifts.endShift')}
               </Button>
             )}
           </Group>
         ),
       },
     ],
-    [closing, navigate],
+    [closing, navigate, t],
   );
 
   const csvColumns: CsvColumnDef<RfidShiftDto>[] = useMemo(
     () => [
-      { header: 'Started', accessor: (s) => formatDateTime(s.start_datetime) },
-      { header: 'Ended', accessor: (s) => formatDateTime(s.end_datetime) },
-      { header: 'Status', accessor: 'status' },
+      { header: t('manageShifts.started'), accessor: (s) => formatDateTime(s.start_datetime) },
+      { header: t('manageShifts.ended'), accessor: (s) => formatDateTime(s.end_datetime) },
+      { header: t('common.status'), accessor: 'status' },
     ],
-    [],
+    [t],
   );
 
   return (
     <Screen
-      title="Manage Shifts"
+      title={t('manageShifts.title')}
       actions={
         <Group gap="sm">
           <DataSourceToggle />
           <Button leftSection={<IconPlus size={16} />} onClick={handleEndAndReopen} loading={openMut.isPending || closeMut.isPending} style={{ backgroundColor: '#FB7E14', border: 'none' }}>
-            End Shift
+            {t('manageShifts.endShift')}
           </Button>
         </Group>
       }
@@ -173,10 +175,10 @@ export function AdvancedShiftScreen() {
         isLoading={isLoading}
         getRowKey={(s) => s.id}
         onRowClick={(s) => navigate(paths.advancedShiftDetails(s.id))}
-        emptyMessage="No shifts yet. Click 'End Shift' to begin."
+        emptyMessage={t('manageShifts.noShifts')}
         csvColumns={csvColumns}
         exportFilename="advanced-shifts"
-        printTitle="Manage Shifts"
+        printTitle={t('manageShifts.title')}
       />
 
       {closingStockShift && (
@@ -224,10 +226,10 @@ export function AdvancedShiftScreen() {
                 <IconPlayerStop size={36} color="white" />
               </ThemeIcon>
               <Text fw={800} size="xl" ta="center" style={{ color: '#1a1a2e' }}>
-                End Current Shift?
+                {t('manageShifts.endShiftConfirmTitle')}
               </Text>
               <Text size="sm" c="dimmed" ta="center" maw={300}>
-                You are about to end the active shift and automatically open a new one.
+                {t('manageShifts.endShiftConfirmMsg')}
               </Text>
             </Stack>
 
@@ -244,12 +246,12 @@ export function AdvancedShiftScreen() {
               >
                 <Stack gap={4}>
                   <Group justify="space-between">
-                    <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Shift Started</Text>
+                    <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{t('manageShifts.shiftStarted')}</Text>
                     <Text size="sm" fw={600}>{formatDateTime(confirmShift.start_datetime)}</Text>
                   </Group>
                   <Group justify="space-between">
-                    <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Status</Text>
-                    <Badge color="blue" variant="light" size="sm">OPEN</Badge>
+                    <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{t('common.status')}</Text>
+                    <Badge color="blue" variant="light" size="sm">{t('manageShifts.open')}</Badge>
                   </Group>
                 </Stack>
               </Paper>
@@ -258,9 +260,9 @@ export function AdvancedShiftScreen() {
             {/* What will happen */}
             <Stack gap="xs" mb="xl">
               {[
-                { icon: <IconPlayerStop size={14} />, text: 'Current shift will be closed', color: '#e85d04' },
-                { icon: <IconRefresh size={14} />, text: 'A new shift will open automatically', color: '#2f9e44' },
-                { icon: <IconAlertTriangle size={14} />, text: 'Closing stock report will be required', color: '#1971c2' },
+                { icon: <IconPlayerStop size={14} />, text: t('manageShifts.currentShiftWillClose'), color: '#e85d04' },
+                { icon: <IconRefresh size={14} />, text: t('manageShifts.newShiftAutoOpen'), color: '#2f9e44' },
+                { icon: <IconAlertTriangle size={14} />, text: t('manageShifts.closingStockRequired'), color: '#1971c2' },
               ].map((item, i) => (
                 <Group gap="xs" key={i}>
                   <ThemeIcon size={24} radius="xl" color="gray" variant="light" style={{ color: item.color }}>
@@ -280,7 +282,7 @@ export function AdvancedShiftScreen() {
                 onClick={() => setConfirmTarget(null)}
                 disabled={confirmExecuting}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 radius="md"
@@ -289,7 +291,7 @@ export function AdvancedShiftScreen() {
                 style={{ background: 'linear-gradient(135deg, #FB7E14 0%, #e85d04 100%)', border: 'none' }}
                 onClick={() => confirmShift && doEndShift(confirmShift)}
               >
-                Yes, End Shift
+                {t('manageShifts.endShift')}
               </Button>
             </Group>
           </Stack>

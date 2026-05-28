@@ -1,5 +1,6 @@
 import { Modal, Button, Group, Text } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
 
 interface ConfirmDialogProps {
   opened: boolean;
@@ -13,7 +14,6 @@ interface ConfirmDialogProps {
   isLoading?: boolean;
 }
 
-export function ConfirmDialog({
   opened,
   onClose,
   onConfirm,
@@ -24,6 +24,7 @@ export function ConfirmDialog({
   confirmColor = 'red',
   isLoading,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation();
   return (
     <Modal opened={opened} onClose={onClose} title={title} centered>
       <Group gap="sm" mb="md">
@@ -33,10 +34,10 @@ export function ConfirmDialog({
 
       <Group justify="flex-end" gap="sm">
         <Button variant="default" onClick={onClose} disabled={isLoading}>
-          {cancelLabel}
+          {cancelLabel ? t(cancelLabel) : t('dialog.cancel', 'Cancel')}
         </Button>
         <Button color={confirmColor} onClick={onConfirm} loading={isLoading}>
-          {confirmLabel}
+          {confirmLabel ? t(confirmLabel) : t('dialog.confirm', 'Confirm')}
         </Button>
       </Group>
     </Modal>

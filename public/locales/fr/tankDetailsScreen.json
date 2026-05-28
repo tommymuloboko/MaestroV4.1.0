@@ -1,0 +1,25 @@
+{
+  "loading": "Chargement...",
+  "tank": {
+    "notFoundTitle": "Réservoir introuvable",
+    "notFound": "Réservoir introuvable",
+    "levelTrend": "Tendance du niveau",
+    "ptsMeasurements": "Mesures PTS",
+    "noMeasurements": "Aucune mesure trouvée pour cette période",
+    "measurementLog": "Journal des mesures",
+    "readings": "lectures",
+    "datetime": "Date/Heure",
+    "status": "Statut",
+    "volumeL": "Volume (L)",
+    "heightMm": "Hauteur (mm)",
+    "temp": "Température",
+    "ullageL": "Ullage (L)",
+    "fillPercent": "% Rempli",
+    "alerts": "Alertes",
+    "active": "Actif"
+  },
+  "common": {
+    "period": "Période",
+    "refresh": "Rafraîchir"
+  }
+}

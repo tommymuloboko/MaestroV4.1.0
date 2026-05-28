@@ -1,5 +1,6 @@
 import { Stack, Text, Table, Select, Button, Group } from '@mantine/core';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { FuelTransaction } from '@/types/fuel';
 import type { PaymentType } from '@/types/common';
 import { paymentTypeLabels } from '@/config/stationDefaults';
@@ -11,13 +12,14 @@ interface BulkPaymentAllocatorProps {
 }
 
 export function BulkPaymentAllocator({ transactions, onAllocate }: BulkPaymentAllocatorProps) {
+  const { t } = useTranslation();
   const unallocated = transactions.filter((tx) => !tx.paymentType);
   const [allocations, setAllocations] = useState<Record<string, PaymentType | undefined>>({});
 
   if (unallocated.length === 0) {
     return (
       <Text size="sm" c="dimmed" ta="center" py="md">
-        All transactions have payment types allocated
+        {t('shifts.bulkAllocator.allAllocated')}
       </Text>
     );
   }
@@ -25,15 +27,15 @@ export function BulkPaymentAllocator({ transactions, onAllocate }: BulkPaymentAl
   return (
     <Stack gap="md">
       <Text size="sm">
-        {unallocated.length} transaction(s) need payment type allocation
+        {t('shifts.bulkAllocator.needsAllocation', { count: unallocated.length })}
       </Text>
 
       <Table>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Transaction</Table.Th>
-            <Table.Th>Amount</Table.Th>
-            <Table.Th>Payment Type</Table.Th>
+            <Table.Th>{t('common.transaction')}</Table.Th>
+            <Table.Th>{t('common.amount')}</Table.Th>
+            <Table.Th>{t('common.paymentType')}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -43,7 +45,7 @@ export function BulkPaymentAllocator({ transactions, onAllocate }: BulkPaymentAl
               <Table.Td>{formatMoney(tx.amount)}</Table.Td>
               <Table.Td>
                 <Select
-                  placeholder="Select"
+                  placeholder={t('common.select')}
                   size="xs"
                   value={allocations[tx.id] ?? null}
                   onChange={(value) => {
@@ -77,7 +79,7 @@ export function BulkPaymentAllocator({ transactions, onAllocate }: BulkPaymentAl
           }}
           disabled={Object.values(allocations).every((v) => !v)}
         >
-          Apply Allocations
+          {t('shifts.bulkAllocator.apply')}
         </Button>
       </Group>
     </Stack>

@@ -1,5 +1,6 @@
 import { Badge } from '@mantine/core';
 import type { ConnectionStatus } from '@/types/common';
+import { useTranslation } from 'react-i18next';
 
 interface StatusBadgeProps {
   label: string;
@@ -13,14 +14,15 @@ const statusColors: Record<ConnectionStatus, string> = {
   error: 'red',
 };
 
-const statusLabels: Record<ConnectionStatus, string> = {
-  connected: 'Connected',
-  disconnected: 'Offline',
-  connecting: 'Connecting...',
-  error: 'Error',
-};
 
-export function StatusBadge({ label, status }: StatusBadgeProps) {
+
+  const { t } = useTranslation();
+  const statusLabels: Record<ConnectionStatus, string> = {
+    connected: t('status.connected', 'Connected'),
+    disconnected: t('status.offline', 'Offline'),
+    connecting: t('status.connecting', 'Connecting...'),
+    error: t('status.error', 'Error'),
+  };
   return (
     <Badge
       variant="dot"

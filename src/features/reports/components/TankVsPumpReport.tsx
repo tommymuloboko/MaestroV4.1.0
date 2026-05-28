@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Badge, Button, Center, Group, Loader, Paper, SimpleGrid, Table, Text,
 } from '@mantine/core';
@@ -58,6 +59,7 @@ function varianceBadgeColor(v: number): string {
 // ─── Component ───────────────────────────────────────────────
 
 export function TankVsPumpReport() {
+  const { t } = useTranslation();
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
@@ -147,13 +149,13 @@ export function TankVsPumpReport() {
   return (
     <div>
       <Group align="flex-end" gap="xs" mb="md">
-        <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+        <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
         <Button onClick={fetchReport} loading={isLoading} leftSection={<IconRefresh size={16} />} size="sm">
-          Load Report
+          {t('reports.loadReport')}
         </Button>
         {data.length > 0 && (
           <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
-            Export CSV
+            {t('reports.exportCsv')}
           </Button>
         )}
       </Group>
@@ -164,31 +166,31 @@ export function TankVsPumpReport() {
         <Center h={280}><Loader size="lg" /></Center>
       ) : data.length === 0 ? (
         <Center h={200}>
-          <Text c="dimmed">Select a date range and click Load Report</Text>
+          <Text c="dimmed">{t('reports.tankVsPump.selectDateRange')}</Text>
         </Center>
       ) : (
         <>
           <SimpleGrid cols={{ base: 2, sm: 4 }} mb="md">
             <ReportKpiCard
-              label="Tanks Reconciled"
+              label={t('reports.tankVsPump.tanksReconciled')}
               value={summary.tankCount}
               icon={<IconDroplet size={22} />}
               color="blue"
             />
             <ReportKpiCard
-              label="Total Pump Sales"
+              label={t('reports.tankVsPump.totalPumpSales')}
               value={`${summary.totalPumpSales.toLocaleString()} L`}
               icon={<IconGasStation size={22} />}
               color="orange"
             />
             <ReportKpiCard
-              label="Total Deliveries"
+              label={t('reports.tankVsPump.totalDeliveries')}
               value={`${summary.totalDeliveries.toLocaleString()} L`}
               icon={<IconTruck size={22} />}
               color="teal"
             />
             <ReportKpiCard
-              label="Net Variance"
+              label={t('reports.tankVsPump.netVariance')}
               value={`${summary.totalVariance >= 0 ? '+' : ''}${summary.totalVariance.toLocaleString()} L`}
               icon={<IconMath size={22} />}
               color={Math.abs(summary.totalVariance) < 20 ? 'green' : summary.totalVariance > 0 ? 'red' : 'blue'}
@@ -196,24 +198,24 @@ export function TankVsPumpReport() {
           </SimpleGrid>
 
           <Paper withBorder p="md" radius="md" mb="md">
-            <ReportSectionTitle>Expected vs Actual Closing Volume</ReportSectionTitle>
+            <ReportSectionTitle>{t('reports.tankVsPump.expectedVsActual')}</ReportSectionTitle>
             <EChart option={barOption} height={280} />
           </Paper>
 
           <Paper withBorder p="md" radius="md">
-            <ReportSectionTitle>Reconciliation Detail</ReportSectionTitle>
+            <ReportSectionTitle>{t('reports.tankVsPump.reconciliationDetail')}</ReportSectionTitle>
             <Table striped highlightOnHover fz="sm" withTableBorder>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Tank</Table.Th>
-                  <Table.Th>Fuel Grade</Table.Th>
-                  <Table.Th ta="right">Opening (L)</Table.Th>
-                  <Table.Th ta="right">Pump Sales (L)</Table.Th>
-                  <Table.Th ta="right">Deliveries (L)</Table.Th>
-                  <Table.Th ta="right">Expected Closing (L)</Table.Th>
-                  <Table.Th ta="right">Actual Closing (L)</Table.Th>
-                  <Table.Th ta="right">Variance (L)</Table.Th>
-                  <Table.Th ta="right">Txn Count</Table.Th>
+                  <Table.Th>{t('common.fuel')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankVsPump.openingL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankVsPump.pumpSalesL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankVsPump.deliveriesL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankVsPump.expectedClosingL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankVsPump.actualClosingL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankVsPump.varianceL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankVsPump.txnCount')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>

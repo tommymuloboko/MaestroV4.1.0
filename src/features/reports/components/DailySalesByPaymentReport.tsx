@@ -1,4 +1,5 @@
 ﻿import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Table, Text, Loader, Center, Badge, SimpleGrid, Grid, Group, Button,
 } from '@mantine/core';
@@ -43,6 +44,7 @@ function getFuelChartColor(name: string): string {
 }
 
 export function DailySalesByPaymentReport() {
+  const { t } = useTranslation();
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const endOfToday = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
@@ -147,10 +149,10 @@ export function DailySalesByPaymentReport() {
       {/* SCREEN UI */}
       <div className="no-print">
         <Group align="flex-end" gap="xs" mb="xs">
-          <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+          <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           {data && (
             <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
-              Export CSV
+              {t('reports.exportCsv')}
             </Button>
           )}
         </Group>
@@ -163,11 +165,11 @@ export function DailySalesByPaymentReport() {
           <>
             {/* KPI Cards */}
             <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" mt="md" mb="lg">
-              <ReportKpiCard label="Transactions" value={data.totals.transaction_count} icon={<IconReceipt size={22} />} color="blue" />
-              <ReportKpiCard label="Total Volume" value={formatVolume(data.totals.total_volume)} icon={<IconDroplet size={22} />} color="cyan" />
-              <ReportKpiCard label="Total Sales" value={formatMoney(data.totals.total_amount)} icon={<IconCurrencyDollar size={22} />} color="green" />
+              <ReportKpiCard label={t('reports.dailySales.transactions')} value={data.totals.transaction_count} icon={<IconReceipt size={22} />} color="blue" />
+              <ReportKpiCard label={t('reports.dailySales.totalVolume')} value={formatVolume(data.totals.total_volume)} icon={<IconDroplet size={22} />} color="cyan" />
+              <ReportKpiCard label={t('reports.shiftSummary.totalSales')} value={formatMoney(data.totals.total_amount)} icon={<IconCurrencyDollar size={22} />} color="green" />
               <ReportKpiCard
-                label="Tagged / Untagged"
+                label={t('reports.dailySales.taggedUntagged')}
                 value={`${data.totals.tagged_count} / ${data.totals.untagged_count}`}
                 icon={<IconTag size={22} />}
                 color="violet"
@@ -177,25 +179,25 @@ export function DailySalesByPaymentReport() {
             {/* Charts */}
             <Grid gutter="sm" mb="lg">
               <Grid.Col span={{ base: 12, sm: 4 }}>
-                <ReportSectionTitle>Sales by Fuel Grade</ReportSectionTitle>
+                <ReportSectionTitle>{t('reports.dailySales.salesByFuelGrade')}</ReportSectionTitle>
                 <EChart option={pieOption} height={250} />
               </Grid.Col>
               <Grid.Col span={{ base: 12, sm: 8 }}>
-                <ReportSectionTitle>Top Attendants by Sales</ReportSectionTitle>
+                <ReportSectionTitle>{t('reports.dailySales.topAttendantsBySales')}</ReportSectionTitle>
                 <EChart option={attendantBarOption} height={250} />
               </Grid.Col>
             </Grid>
 
             {/* By Fuel Grade */}
-            <ReportSectionTitle>By Fuel Grade</ReportSectionTitle>
+            <ReportSectionTitle>{t('reports.dailySales.byFuelGrade')}</ReportSectionTitle>
             <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm" mb="lg">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Fuel Grade</Table.Th>
-                  <Table.Th ta="right">Price/L</Table.Th>
-                  <Table.Th ta="right">Transactions</Table.Th>
-                  <Table.Th ta="right">Volume</Table.Th>
-                  <Table.Th ta="right">Sales</Table.Th>
+                  <Table.Th>{t('common.fuel')}</Table.Th>
+                  <Table.Th ta="right">{t('common.price')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.dailySales.transactions')}</Table.Th>
+                  <Table.Th ta="right">{t('common.volume')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.shiftSummary.sales')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -218,7 +220,7 @@ export function DailySalesByPaymentReport() {
             <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm" mb="lg">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Pump</Table.Th>
+                  <Table.Th>{t('common.pump')}</Table.Th>
                   <Table.Th ta="right">Transactions</Table.Th>
                   <Table.Th ta="right">Volume</Table.Th>
                   <Table.Th ta="right">Sales</Table.Th>
@@ -237,11 +239,11 @@ export function DailySalesByPaymentReport() {
             </Table>
 
             {/* By Attendant */}
-            <ReportSectionTitle>By Attendant</ReportSectionTitle>
+            <ReportSectionTitle>{t('reports.dailySales.byAttendant')}</ReportSectionTitle>
             <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Attendant</Table.Th>
+                  <Table.Th>{t('reports.shiftSummary.attendant')}</Table.Th>
                   <Table.Th>Tag</Table.Th>
                   <Table.Th ta="right">Transactions</Table.Th>
                   <Table.Th ta="right">Volume</Table.Th>
@@ -269,7 +271,7 @@ export function DailySalesByPaymentReport() {
           </>
         ) : (
           <Text size="sm" c="dimmed" ta="center" py="xl">
-            Select a date range to view sales summary
+            {t('reports.dailySales.selectDateRange')}
           </Text>
         )}
       </div>

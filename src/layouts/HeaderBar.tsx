@@ -8,14 +8,20 @@ import {
   ActionIcon,
   Popover,
   UnstyledButton,
+  Stack,
+  ThemeIcon,
 } from "@mantine/core";
 import {
   IconBell,
   IconMenu2,
+  IconLanguage,
+  IconCheck,
 } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { useStationConfig } from "@/hooks/useStationConfig";
 import BackendStatusIndicator from "@/components/BackendStatusIndicator";
+import { LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/i18n";
 
 type BackofficeHeaderProps = {
   bannerText?: React.ReactNode;
@@ -51,15 +57,20 @@ export default function BackofficeHeader({
 }: BackofficeHeaderProps) {
   const { user: authUser } = useAuth();
   const { stationName: configStationName } = useStationConfig();
+  const { t, i18n } = useTranslation();
 
   const timeText = useClock();
   const showBanner = Boolean(bannerText);
 
   const [userPopoverOpened, setUserPopoverOpened] = React.useState<boolean>(false);
+  const [langPopoverOpened, setLangPopoverOpened] = React.useState<boolean>(false);
+
+  const currentLang = (i18n.language?.slice(0, 2) || "en") as SupportedLanguage;
+  const currentLangOption = LANGUAGE_OPTIONS.find(l => l.value === currentLang) ?? LANGUAGE_OPTIONS[0];
 
   const displayName = React.useMemo<string>(() => {
-    return authUser?.name || authUser?.username || "User";
-  }, [authUser?.name, authUser?.username]);
+    return authUser?.name || authUser?.username || t('header.user', 'User');
+  }, [authUser?.name, authUser?.username, t]);
 
   const roleLabel = React.useMemo<string>(() => {
     const raw = authUser?.role || "";
@@ -170,6 +181,87 @@ export default function BackofficeHeader({
 
         {/* Backend status indicator */}
         <BackendStatusIndicator />
+
+        {/* Language switcher */}
+        <Popover
+          opened={langPopoverOpened}
+          onChange={setLangPopoverOpened}
+          position="bottom-end"
+          withArrow
+          shadow="md"
+          width={200}
+        >
+          <Popover.Target>
+            <ActionIcon
+              variant="subtle"
+              radius="md"
+              size={36}
+              onClick={() => setLangPopoverOpened((o) => !o)}
+              aria-label="Switch language"
+              title={currentLangOption.nativeLabel}
+              styles={{
+                root: {
+                  border: "1px solid var(--grey-200)",
+                  background: "var(--grey-50)",
+                  color: "var(--grey-600)",
+                  "&:hover": { background: "var(--grey-100)" },
+                },
+              }}
+            >
+              <IconLanguage size={18} />
+            </ActionIcon>
+          </Popover.Target>
+
+          <Popover.Dropdown p="xs">
+            <Text size="xs" fw={600} c="dimmed" px={4} pb={6} tt="uppercase" style={{ letterSpacing: 0.5 }}>
+              {t('header.language', 'Language')}
+            </Text>
+            <Stack gap={2}>
+              {LANGUAGE_OPTIONS.map((option) => {
+                const isActive = currentLang === option.value;
+                return (
+                  <UnstyledButton
+                    key={option.value}
+                    onClick={() => {
+                      i18n.changeLanguage(option.value);
+                      setLangPopoverOpened(false);
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "7px 10px",
+                      borderRadius: 6,
+                      background: isActive ? "var(--brand-green-light)" : "transparent",
+                      cursor: "pointer",
+                    }}
+                    className={isActive ? undefined : "nav-item"}
+                  >
+                    <Group gap="sm" justify="space-between" wrap="nowrap">
+                      <Group gap="xs" wrap="nowrap">
+                        <Text size="md" lh={1}>
+                          {option.value === "en" && "🇬🇧"}
+                          {option.value === "fr" && "🇫🇷"}
+                          {option.value === "pt" && "🇧🇷"}
+                          {option.value === "es" && "🇪🇸"}
+                          {option.value === "sw" && "🇰🇪"}
+                        </Text>
+                        <Text size="sm" fw={isActive ? 600 : 400} c={isActive ? "var(--brand-green)" : "var(--grey-700)"}>
+                          {option.nativeLabel}
+                        </Text>
+                      </Group>
+                      {isActive && (
+                        <ThemeIcon size={18} radius="xl" color="green" variant="light">
+                          <IconCheck size={11} />
+                        </ThemeIcon>
+                      )}
+                    </Group>
+                  </UnstyledButton>
+                );
+              })}
+            </Stack>
+          </Popover.Dropdown>
+        </Popover>
+
+        {/* Notifications */}
         <ActionIcon
           variant="subtle"
           radius="md"

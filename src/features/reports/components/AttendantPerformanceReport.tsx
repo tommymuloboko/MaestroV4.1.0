@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Table, Text, Loader, Center, Badge, Group, SimpleGrid, Grid, Button,
 } from '@mantine/core';
@@ -32,6 +33,7 @@ function fmtDateLabel(d: Date) {
 }
 
 export function AttendantPerformanceReport() {
+  const { t } = useTranslation();
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const endOfToday = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
@@ -151,16 +153,16 @@ export function AttendantPerformanceReport() {
       <div className="no-print">
         {/* Filters */}
         <Group align="end" gap="xs" mb="md">
-          <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+          <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           <TimeInput
-            label="From Time"
+            label={t('reports.fromTime')}
             value={startTime}
             onChange={(e) => setStartTime(e.currentTarget.value)}
             leftSection={<IconClock size={16} />}
             w={120}
           />
           <TimeInput
-            label="To Time"
+            label={t('reports.toTime')}
             value={endTime}
             onChange={(e) => setEndTime(e.currentTarget.value)}
             leftSection={<IconClock size={16} />}
@@ -168,7 +170,7 @@ export function AttendantPerformanceReport() {
           />
           {attendants.length > 0 && (
             <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
-              Export CSV
+              {t('reports.exportCsv')}
             </Button>
           )}
         </Group>
@@ -182,25 +184,25 @@ export function AttendantPerformanceReport() {
             {/* KPI Cards */}
             <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" mb="lg">
               <ReportKpiCard
-                label="Attendants"
+                label={t('reports.attendantPerformance.attendants')}
                 value={kpis.count}
                 icon={<IconUsers size={22} />}
                 color="blue"
               />
               <ReportKpiCard
-                label="Transactions"
+                label={t('reports.attendantPerformance.transactions')}
                 value={kpis.totalTxns}
                 icon={<IconReceipt size={22} />}
                 color="orange"
               />
               <ReportKpiCard
-                label="Total Sales"
+                label={t('reports.attendantPerformance.totalSales')}
                 value={formatMoney(kpis.totalSales)}
                 icon={<IconCurrencyDollar size={22} />}
                 color="green"
               />
               <ReportKpiCard
-                label="Total Volume"
+                label={t('reports.attendantPerformance.totalVolume')}
                 value={formatVolume(kpis.totalVolume)}
                 icon={<IconDroplet size={22} />}
                 color="cyan"
@@ -212,22 +214,22 @@ export function AttendantPerformanceReport() {
                 {/* Charts */}
                 <Grid gutter="sm" mb="lg">
                   <Grid.Col span={{ base: 12, sm: 5 }}>
-                    <ReportSectionTitle>Fuel Grade Split</ReportSectionTitle>
+                    <ReportSectionTitle>{t('reports.attendantPerformance.salesByFuelGrade')}</ReportSectionTitle>
                     <EChart option={pieOption} height={260} />
                   </Grid.Col>
                   <Grid.Col span={{ base: 12, sm: 7 }}>
-                    <ReportSectionTitle>Top Attendants by Sales</ReportSectionTitle>
+                    <ReportSectionTitle>{t('reports.attendantPerformance.topAttendants')}</ReportSectionTitle>
                     <EChart option={barOption} height={260} />
                   </Grid.Col>
                 </Grid>
 
                 {/* Table */}
-                <ReportSectionTitle>Attendant Breakdown</ReportSectionTitle>
+                  <ReportSectionTitle>{t('reports.attendantPerformance.attendantBreakdown')}</ReportSectionTitle>
                 <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th w={36}>#</Table.Th>
-                      <Table.Th>Attendant</Table.Th>
+                      <Table.Th>{t('reports.shiftSummary.attendant')}</Table.Th>
                       <Table.Th>Tag</Table.Th>
                       <Table.Th ta="right">Txns</Table.Th>
                       <Table.Th ta="right">Total Sales</Table.Th>

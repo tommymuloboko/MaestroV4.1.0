@@ -12,6 +12,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Modal, Stack, Text, Group, Paper, Table, NumberInput,
   Button, ActionIcon, Divider, Badge, ScrollArea, TextInput,
@@ -128,6 +129,7 @@ export function ShiftCashUpModal({
   pumpTotals,
   isLoading,
 }: ShiftCashUpModalProps) {
+  const { t } = useTranslation();
   // ── Closing Stock ──
   const [atgDiesel, setAtgDiesel] = useState<number>(0);
   const [atgPetrol, setAtgPetrol] = useState<number>(0);
@@ -205,7 +207,7 @@ export function ShiftCashUpModal({
   const handleSubmit = async () => {
     const incomplete = expenses.filter((e) => !e.description.trim());
     if (incomplete.length > 0) {
-      notifications.show({ color: 'red', title: 'Incomplete expenses', message: 'Each expense must have a description.' });
+      notifications.show({ color: 'red', title: t('shifts.cashUp.incompleteExpenses'), message: t('shifts.cashUp.incompleteExpensesMsg') });
       return;
     }
     setSubmitting(true);
@@ -219,7 +221,7 @@ export function ShiftCashUpModal({
   const handleSaveDraft = async () => {
     const incomplete = expenses.filter((e) => !e.description.trim());
     if (incomplete.length > 0) {
-      notifications.show({ color: 'red', title: 'Incomplete expenses', message: 'Each expense must have a description.' });
+      notifications.show({ color: 'red', title: t('shifts.cashUp.incompleteExpenses'), message: t('shifts.cashUp.incompleteExpensesMsg') });
       return;
     }
     setSavingDraft(true);
@@ -239,7 +241,7 @@ export function ShiftCashUpModal({
       onClose={onClose}
       title={
         <Stack gap={2}>
-          <Text fw={800} size="lg">Shift Cash-Up</Text>
+          <Text fw={800} size="lg">{t('shifts.cashUp.title')}</Text>
           {shift && (
             <Text size="xs" c="dimmed">
               {fmtDate(shift.start_datetime)} — {shift.end_datetime ? fmtDate(shift.end_datetime) : 'ongoing'}
@@ -255,21 +257,21 @@ export function ShiftCashUpModal({
 
         {/* ══ 1. FUEL SALES ══════════════════════════════════════ */}
         <Paper withBorder radius="md" p="md">
-          <SectionHeader number={1} title="Fuel Sales — PTS-2" icon={<IconGasStation size={16} color="var(--mantine-color-blue-6)" />} />
+          <SectionHeader number={1} title={t('shifts.cashUp.fuelSales')} icon={<IconGasStation size={16} color="var(--mantine-color-blue-6)" />} />
           <Table withTableBorder withColumnBorders fz="sm">
             <Table.Thead bg="var(--mantine-color-blue-0)">
               <Table.Tr>
-                <Table.Th>Product</Table.Th>
-                <Table.Th ta="right">Litres</Table.Th>
-                <Table.Th ta="right">Tx No</Table.Th>
-                <Table.Th ta="right">Amount</Table.Th>
+                <Table.Th>{t('common.product')}</Table.Th>
+                <Table.Th ta="right">{t('common.litres')}</Table.Th>
+                <Table.Th ta="right">{t('common.txNo')}</Table.Th>
+                <Table.Th ta="right">{t('common.amount')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {fuelRows.length === 0 ? (
                 <Table.Tr>
                   <Table.Td colSpan={4} ta="center" c="dimmed" py="sm">
-                    No PTS transactions found for this shift
+                    {t('shifts.cashUp.noPtsTransactions')}
                   </Table.Td>
                 </Table.Tr>
               ) : (
@@ -285,7 +287,7 @@ export function ShiftCashUpModal({
             </Table.Tbody>
             <Table.Tfoot bg="var(--mantine-color-blue-1)">
               <Table.Tr>
-                <Table.Td fw={800}>TOTAL</Table.Td>
+                <Table.Td fw={800}>{t('common.total')}</Table.Td>
                 <Table.Td ta="right" fw={700}>{totalPtsLitres.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</Table.Td>
                 <Table.Td ta="right" fw={700}>{totalPtsTxCount}</Table.Td>
                 <Table.Td ta="right" fw={800} c="blue">{fmt(totalPtsSales)}</Table.Td>
@@ -307,11 +309,11 @@ export function ShiftCashUpModal({
 
         {/* ══ 2. CLOSING STOCK (ATG) ═════════════════════════════ */}
         <Paper withBorder radius="md" p="md">
-          <SectionHeader number={2} title="Closing Stock — ATG" icon={<IconChartBar size={16} color="var(--mantine-color-teal-6)" />} />
+          <SectionHeader number={2} title={t('shifts.cashUp.closingStock')} icon={<IconChartBar size={16} color="var(--mantine-color-teal-6)" />} />
           <Group grow gap="md">
             <NumberInput
-              label="Diesel Closing Stock"
-              description="Enter ATG dipstick reading"
+              label={t('shifts.cashUp.dieselClosingStock')}
+              description={t('shifts.cashUp.atgDescription')}
               placeholder="0.00"
               suffix=" L"
               decimalScale={2}
@@ -320,8 +322,8 @@ export function ShiftCashUpModal({
               onChange={(v) => setAtgDiesel(Number(v) || 0)}
             />
             <NumberInput
-              label="Petrol Closing Stock"
-              description="Enter ATG dipstick reading"
+              label={t('shifts.cashUp.petrolClosingStock')}
+              description={t('shifts.cashUp.atgDescription')}
               placeholder="0.00"
               suffix=" L"
               decimalScale={2}
@@ -334,12 +336,12 @@ export function ShiftCashUpModal({
 
         {/* ══ 3. PAYMENT BREAKDOWN ═══════════════════════════════ */}
         <Paper withBorder radius="md" p="md">
-          <SectionHeader number={3} title="Payment Breakdown" icon={<IconCreditCard size={16} color="var(--mantine-color-violet-6)" />} />
+          <SectionHeader number={3} title={t('shifts.cashUp.paymentBreakdown')} icon={<IconCreditCard size={16} color="var(--mantine-color-violet-6)" />} />
           <Table withTableBorder withColumnBorders fz="sm">
             <Table.Thead bg="var(--mantine-color-violet-0)">
               <Table.Tr>
-                <Table.Th>Payment Method</Table.Th>
-                <Table.Th ta="right" w={260}>Amount</Table.Th>
+                <Table.Th>{t('common.paymentMethod')}</Table.Th>
+                <Table.Th ta="right" w={260}>{t('common.amount')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -348,7 +350,7 @@ export function ShiftCashUpModal({
                 <Table.Td>
                   <Group gap={8}>
                     <IconDeviceMobile size={15} color="var(--mantine-color-orange-6)" />
-                    <Text size="sm">Mobile Money</Text>
+                    <Text size="sm">{t('common.mobileMoney')}</Text>
                   </Group>
                 </Table.Td>
                 <Table.Td>
@@ -370,7 +372,7 @@ export function ShiftCashUpModal({
                 <Table.Td>
                   <Group gap={8}>
                     <IconCreditCard size={15} color="var(--mantine-color-blue-6)" />
-                    <Text size="sm">Card (POS)</Text>
+                    <Text size="sm">{t('shifts.cashUp.cardPos')}</Text>
                   </Group>
                 </Table.Td>
                 <Table.Td>
@@ -392,7 +394,7 @@ export function ShiftCashUpModal({
                 <Table.Td>
                   <Group gap={8}>
                     <IconBuildingStore size={15} color="var(--mantine-color-grape-6)" />
-                    <Text size="sm">Account / Credit</Text>
+                    <Text size="sm">{t('shifts.cashUp.accountCredit')}</Text>
                   </Group>
                 </Table.Td>
                 <Table.Td>
@@ -415,8 +417,8 @@ export function ShiftCashUpModal({
                   <Group gap={8}>
                     <IconCash size={15} color="var(--mantine-color-green-7)" />
                     <Stack gap={0}>
-                      <Text size="sm" fw={600}>Cash</Text>
-                      <Text size="xs" c="dimmed">Total Sales − Mobile − Card − Account</Text>
+                      <Text size="sm" fw={600}>{t('common.cash')}</Text>
+                      <Text size="xs" c="dimmed">{t('shifts.cashUp.cashFormula')}</Text>
                     </Stack>
                   </Group>
                 </Table.Td>
@@ -428,7 +430,7 @@ export function ShiftCashUpModal({
 
             <Table.Tfoot bg="var(--mantine-color-violet-1)">
               <Table.Tr>
-                <Table.Td fw={800}>TOTAL SALES</Table.Td>
+                <Table.Td fw={800}>{t('shifts.cashUp.totalSales')}</Table.Td>
                 <Table.Td ta="right" fw={800} c="violet">
                   <Text size="sm" fw={800}>{fmt(declaredTotal)}</Text>
                   {Math.abs(declaredTotal - totalPtsSales) > 0.005 && (
@@ -445,7 +447,7 @@ export function ShiftCashUpModal({
         {/* ══ 4. PAYOUTS / EXPENSES ══════════════════════════════ */}
         <Paper withBorder radius="md" p="md">
           <Group justify="space-between" mb="xs">
-            <SectionHeader number={4} title="Payouts / Expenses" icon={<IconReceipt size={16} color="var(--mantine-color-red-6)" />} />
+            <SectionHeader number={4} title={t('shifts.cashUp.payoutsExpenses')} icon={<IconReceipt size={16} color="var(--mantine-color-red-6)" />} />
             <Button
               size="xs"
               variant="light"
@@ -453,20 +455,20 @@ export function ShiftCashUpModal({
               leftSection={<IconPlus size={14} />}
               onClick={addExpense}
             >
-              Add Expense
+              {t('shifts.cashUp.addExpense')}
             </Button>
           </Group>
 
           {expenses.length === 0 ? (
             <Text size="sm" c="dimmed" ta="center" py="sm">
-              No expenses recorded — click "Add Expense" to log a payout
+              {t('shifts.cashUp.noExpenses')}
             </Text>
           ) : (
             <Table withTableBorder withColumnBorders fz="sm">
               <Table.Thead bg="var(--mantine-color-red-0)">
                 <Table.Tr>
-                  <Table.Th>Description</Table.Th>
-                  <Table.Th ta="right" w={200}>Amount</Table.Th>
+                  <Table.Th>{t('common.description')}</Table.Th>
+                  <Table.Th ta="right" w={200}>{t('common.amount')}</Table.Th>
                   <Table.Th w={40} />
                 </Table.Tr>
               </Table.Thead>
@@ -475,7 +477,7 @@ export function ShiftCashUpModal({
                   <Table.Tr key={exp.key} style={{ background: stripe(i) }}>
                     <Table.Td>
                       <TextInput
-                        placeholder="e.g. Electricity, Stationary…"
+                        placeholder={t('shifts.cashUp.expensePlaceholder')}
                         value={exp.description}
                         onChange={(e) => updateExpense(exp.key, { description: e.currentTarget.value })}
                         size="xs"
@@ -503,7 +505,7 @@ export function ShiftCashUpModal({
               </Table.Tbody>
               <Table.Tfoot bg="var(--mantine-color-red-1)">
                 <Table.Tr>
-                  <Table.Td fw={700}>Total Payouts</Table.Td>
+                  <Table.Td fw={700}>{t('shifts.cashUp.totalPayouts')}</Table.Td>
                   <Table.Td ta="right" fw={700} c="red">{fmt(totalExpenses)}</Table.Td>
                   <Table.Td />
                 </Table.Tr>
@@ -519,16 +521,16 @@ export function ShiftCashUpModal({
           p="md"
           style={{ borderColor: 'var(--mantine-color-green-4)', background: 'var(--mantine-color-green-0)' }}
         >
-          <SectionHeader number={5} title="Net Cash Position" icon={<IconCash size={16} color="var(--mantine-color-green-7)" />} />
+          <SectionHeader number={5} title={t('shifts.cashUp.netCashPosition')} icon={<IconCash size={16} color="var(--mantine-color-green-7)" />} />
           <Box maw={380} ml="auto">
             <Table fz="sm">
               <Table.Tbody>
                 <Table.Tr>
-                  <Table.Td c="dimmed">Cash Sales</Table.Td>
+                  <Table.Td c="dimmed">{t('shifts.cashUp.cashSales')}</Table.Td>
                   <Table.Td ta="right" fw={600}>{fmt(cashDeclared)}</Table.Td>
                 </Table.Tr>
                 <Table.Tr>
-                  <Table.Td c="dimmed">Less: Payouts</Table.Td>
+                  <Table.Td c="dimmed">{t('shifts.cashUp.lessPayouts')}</Table.Td>
                   <Table.Td ta="right" fw={600} c="red">− {fmt(totalExpenses)}</Table.Td>
                 </Table.Tr>
                 <Table.Tr>
@@ -537,7 +539,7 @@ export function ShiftCashUpModal({
                   </Table.Td>
                 </Table.Tr>
                 <Table.Tr>
-                  <Table.Td fw={800} fz="md">NET CASH TO BANK</Table.Td>
+                  <Table.Td fw={800} fz="md">{t('shifts.cashUp.netCashToBank')}</Table.Td>
                   <Table.Td ta="right" fw={800} fz="md" c={netCash >= 0 ? 'green' : 'red'}>
                     {fmt(netCash)}
                   </Table.Td>
@@ -550,7 +552,7 @@ export function ShiftCashUpModal({
         {/* ── Actions ──────────────────────────────────────────── */}
         <Group justify="space-between" gap="sm" pt="xs">
           <Button variant="default" onClick={onClose} disabled={submitting || savingDraft || isLoading}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Group gap="sm">
             {onSaveDraft && (
@@ -562,7 +564,7 @@ export function ShiftCashUpModal({
                 disabled={submitting || isLoading}
                 onClick={handleSaveDraft}
               >
-                Save as Draft &amp; Balance Attendants
+                {t('shifts.cashUp.saveDraft')}
               </Button>
             )}
             <Button
@@ -572,7 +574,7 @@ export function ShiftCashUpModal({
               disabled={savingDraft}
               onClick={handleSubmit}
             >
-              Submit Cash-Up
+              {t('shifts.cashUp.submit')}
             </Button>
           </Group>
         </Group>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { EChart } from '@/components/charts/EChart';
 import type { EChartsOption } from 'echarts';
 
@@ -18,6 +19,7 @@ interface VerifiedPaymentPieChartProps {
 }
 
 export function SalesTrendChart({ labels, values, loading }: SalesTrendChartProps) {
+  const { t } = useTranslation();
   const hasData = values.some((value) => value > 0);
 
   const option: EChartsOption = {
@@ -58,7 +60,7 @@ export function SalesTrendChart({ labels, values, loading }: SalesTrendChartProp
             left: 'center',
             top: 'middle',
             style: {
-              text: 'No sales data for selected range',
+              text: t('dashboard.noSalesData'),
               fill: '#64748b',
               fontSize: 13,
             },
@@ -71,6 +73,7 @@ export function SalesTrendChart({ labels, values, loading }: SalesTrendChartProp
 }
 
 export function VerifiedPaymentPieChart({ data, loading }: VerifiedPaymentPieChartProps) {
+  const { t } = useTranslation();
   const hasData = data.some((item) => item.value > 0);
 
   const option: EChartsOption = {
@@ -101,7 +104,7 @@ export function VerifiedPaymentPieChart({ data, loading }: VerifiedPaymentPieCha
             left: 'center',
             top: 'middle',
             style: {
-              text: 'No verified transactions',
+              text: t('dashboard.noVerifiedTransactions'),
               fill: '#64748b',
               fontSize: 13,
             },

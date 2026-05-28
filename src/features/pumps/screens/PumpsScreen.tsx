@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Box, Center, Group, Loader, Menu, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
-import { IconChevronDown } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+import { Badge, Box, Center, Group, Loader, Menu, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
+import { IconChevronDown, IconGasStation } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { PumpCard } from '../components/PumpCard';
 import type { Pump, PumpStatus, Nozzle } from '@/types/pumps';
@@ -8,12 +9,11 @@ import { getApiService } from '@/lib/api/apiAdapter';
 import { env } from '@/config/env';
 
 // ─── Legend ─────────────────────────────────────────────────
-const STATUS_LEGEND: { label: string; color: string }[] = [
-  { label: 'IDLE',       color: '#94a3b8' },
-  { label: 'FUELING',    color: '#22c55e' },
-  { label: 'AUTHORIZED', color: '#3b82f6' },
-  { label: 'OFFLINE',    color: '#ef4444' },
-];
+const STATUS_LEGEND_KEYS = ['idle', 'fueling', 'authorized', 'offline'];
+const STATUS_LEGEND_COLORS: Record<string, string> = {
+  idle: '#94a3b8', fueling: '#22c55e', authorized: '#3b82f6', offline: '#ef4444',
+};
+
 
 // ─── PTS payload types ──────────────────────────────────────
 //
@@ -181,6 +181,7 @@ function ptsApiToPump(item: PtsApiPump): Pump {
 const LIMIT_OPTIONS = [4, 6, 8, 10, 12, 16, 20] as const;
 
 export function PumpsScreen() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [pumps, setPumps] = useState<Pump[]>([]);
   const [pumpLimit, setPumpLimit] = useState<number | ''>(8);
@@ -328,15 +329,29 @@ export function PumpsScreen() {
           py="sm"
           style={{ borderBottom: '1px solid rgba(203,213,225,0.6)' }}
         >
-          <Text
-            size="xs"
-            fw={800}
-            tt="uppercase"
-            c="#64748b"
-            style={{ letterSpacing: '1.2px' }}
-          >
-            Pump Status
-          </Text>
+          <Group gap="sm" wrap="nowrap">
+            <Text
+              size="xs"
+              fw={800}
+              tt="uppercase"
+              c="#64748b"
+              style={{ letterSpacing: '1.2px' }}
+            >
+              {t('pumps.pumpStatus')}
+            </Text>
+            {!isLoading && (
+              <Badge
+                leftSection={<IconGasStation size={11} />}
+                color="blue"
+                variant="light"
+                size="sm"
+                radius="sm"
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
+                {sortedPumps.length} configured in PTS-2
+              </Badge>
+            )}
+          </Group>
 
           {/* Limit selector — styled as screenshot "ALL (8) ▾" chip */}
           <Menu shadow="md" width={140} position="bottom-end">
@@ -356,8 +371,8 @@ export function PumpsScreen() {
               >
                 <Text size="xs" fw={700} c="#475569" style={{ letterSpacing: '0.5px' }}>
                   {pumpLimit === ''
-                    ? `ALL (${sortedPumps.length})`
-                    : `SHOW (${Math.min(Number(pumpLimit), sortedPumps.length)})`}
+                    ? `${t('pumps.all')} (${sortedPumps.length})`
+                    : `${t('pumps.show')} (${Math.min(Number(pumpLimit), sortedPumps.length)})`}
                 </Text>
                 <IconChevronDown size={13} color="#475569" />
               </UnstyledButton>
@@ -372,7 +387,7 @@ export function PumpsScreen() {
                 onClick={() => setPumpLimit('')}
                 style={{ color: pumpLimit === '' ? '#3b82f6' : '#334155' }}
               >
-                All ({sortedPumps.length})
+                {t('pumps.all')} ({sortedPumps.length})
               </Menu.Item>
               {LIMIT_OPTIONS.map((n) => (
                 <Menu.Item
@@ -380,7 +395,7 @@ export function PumpsScreen() {
                   onClick={() => setPumpLimit(n)}
                   style={{ color: pumpLimit === n ? '#3b82f6' : '#334155' }}
                 >
-                  {n} pumps
+                  {n} {t('pumps.pumps')}
                 </Menu.Item>
               ))}
             </Menu.Dropdown>
@@ -391,7 +406,7 @@ export function PumpsScreen() {
         <Box p="md">
           {sortedPumps.length === 0 ? (
             <Center py="xl">
-              <Text size="sm" c="#475569">No pumps detected</Text>
+              <Text size="sm" c="#475569">{t('pumps.noPumps')}</Text>
             </Center>
           ) : (
             <SimpleGrid cols={{ base: 1, xs: 2, sm: 2, md: 2, lg: 4 }} spacing="sm">
@@ -410,20 +425,20 @@ export function PumpsScreen() {
           style={{ borderTop: '1px solid rgba(203,213,225,0.6)' }}
           wrap="nowrap"
         >
-          {STATUS_LEGEND.map(({ label, color }) => (
-            <Group key={label} gap={6} wrap="nowrap">
+          {STATUS_LEGEND_KEYS.map((key) => (
+            <Group key={key} gap={6} wrap="nowrap">
               <Box
                 style={{
                   width: 9,
                   height: 9,
                   borderRadius: '50%',
-                  background: color,
-                  boxShadow: `0 0 6px ${color}88`,
+                  background: STATUS_LEGEND_COLORS[key],
+                  boxShadow: `0 0 6px ${STATUS_LEGEND_COLORS[key]}88`,
                   flexShrink: 0,
                 }}
               />
               <Text size="10px" fw={700} c="#94a3b8" style={{ letterSpacing: '0.5px' }}>
-                {label}
+                {t(`pumps.status.${key}`).toUpperCase()}
               </Text>
             </Group>
           ))}

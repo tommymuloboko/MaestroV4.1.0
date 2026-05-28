@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Paper, Group, Button } from '@mantine/core';
 import { IconPrinter } from '@tabler/icons-react';
@@ -53,6 +54,7 @@ const reportToPath: Record<ReportType, string> = {
 };
 
 export function ReportsScreen() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { isPrinting, printById } = usePrint();
@@ -109,7 +111,7 @@ export function ReportsScreen() {
 
   return (
     <Screen
-      title="Reports"
+      title={t('nav.reports')}
       actions={
         <Group gap="sm">
           <Button
@@ -118,7 +120,7 @@ export function ReportsScreen() {
             onClick={() => printById('report-content')}
             loading={isPrinting}
           >
-            Print
+            {t('common.print')}
           </Button>
         </Group>
       }

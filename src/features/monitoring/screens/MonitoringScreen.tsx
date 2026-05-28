@@ -3,14 +3,16 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { IconEye, IconGasStation, IconBarrel } from '@tabler/icons-react';
 import { Screen } from '@/layouts/Screen';
 import { paths } from '@/routes/paths';
+import { useTranslation } from 'react-i18next';
 
 const tabs = [
-  { value: paths.monitoring, label: 'Overview', icon: IconEye },
-  { value: paths.monitoringPumps, label: 'Pumps', icon: IconGasStation },
-  { value: paths.monitoringTanks, label: 'Tanks', icon: IconBarrel },
+  { value: paths.monitoring, labelKey: 'monitoring.overview', icon: IconEye },
+  { value: paths.monitoringPumps, labelKey: 'monitoring.pumps', icon: IconGasStation },
+  { value: paths.monitoringTanks, labelKey: 'monitoring.tanks', icon: IconBarrel },
 ];
 
 export function MonitoringScreen() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -20,7 +22,7 @@ export function MonitoringScreen() {
   )?.value ?? paths.monitoring;
 
   return (
-    <Screen title="Monitoring">
+    <Screen title={t('monitoring.title', 'Monitoring')}>
       <Tabs
         value={activeTab}
         onChange={(value) => {
@@ -30,7 +32,7 @@ export function MonitoringScreen() {
         <Tabs.List mb="md">
           {tabs.map((tab) => (
             <Tabs.Tab key={tab.value} value={tab.value} leftSection={<tab.icon size={16} />}>
-              {tab.label}
+              {t(tab.labelKey)}
             </Tabs.Tab>
           ))}
         </Tabs.List>

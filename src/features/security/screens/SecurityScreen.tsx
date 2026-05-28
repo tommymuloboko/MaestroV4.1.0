@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Paper, Text, Title, Stack, Group, ThemeIcon, SimpleGrid } from '@mantine/core';
 import {
   IconShieldCheck,
@@ -43,8 +44,9 @@ function SecurityCard({ icon: Icon, title, description, color }: SecurityCardPro
 }
 
 export function SecurityScreen() {
+  const { t } = useTranslation();
   return (
-    <Screen title="Security & Compliance" showBack={false}>
+    <Screen title={t('security.title')} showBack={false}>
       <Stack gap="lg">
         <Paper p="lg" radius="md" withBorder bg="var(--brand-green-light)">
           <Group gap="md">
@@ -52,9 +54,9 @@ export function SecurityScreen() {
               <IconShieldCheck size={28} stroke={1.5} />
             </ThemeIcon>
             <Stack gap={4}>
-              <Title order={4}>System Security Status</Title>
+              <Title order={4}>{t('security.systemSecurityStatus')}</Title>
               <Text size="sm" c="dimmed">
-                All security protocols are active and up to date.
+                {t('security.allProtocolsActive')}
               </Text>
             </Stack>
           </Group>
@@ -63,38 +65,38 @@ export function SecurityScreen() {
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
           <SecurityCard
             icon={IconLock}
-            title="Access Control"
-            description="Manage user roles, permissions, and authentication settings."
+            title={t('security.accessControl')}
+            description={t('security.accessControlDesc')}
             color="blue"
           />
           <SecurityCard
             icon={IconUserCheck}
-            title="User Audit"
-            description="Review user activity logs and session history."
+            title={t('security.userAudit')}
+            description={t('security.userAuditDesc')}
             color="green"
           />
           <SecurityCard
             icon={IconFileAnalytics}
-            title="Compliance Reports"
-            description="Generate compliance reports for regulatory requirements."
+            title={t('security.complianceReports')}
+            description={t('security.complianceReportsDesc')}
             color="orange"
           />
           <SecurityCard
             icon={IconAlertTriangle}
-            title="Security Alerts"
-            description="View and manage security incidents and alerts."
+            title={t('security.securityAlerts')}
+            description={t('security.securityAlertsDesc')}
             color="red"
           />
           <SecurityCard
             icon={IconHistory}
-            title="Transaction Logs"
-            description="Access detailed transaction audit trails."
+            title={t('security.transactionLogs')}
+            description={t('security.transactionLogsDesc')}
             color="grape"
           />
           <SecurityCard
             icon={IconShieldCheck}
-            title="Data Protection"
-            description="Configure data encryption and backup policies."
+            title={t('security.dataProtection')}
+            description={t('security.dataProtectionDesc')}
             color="teal"
           />
         </SimpleGrid>

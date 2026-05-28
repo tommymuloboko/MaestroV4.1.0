@@ -1,4 +1,6 @@
+
 import { Paper, Badge, Text, Group, Avatar } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 
 interface TaskCardProps {
   title: string;
@@ -11,7 +13,7 @@ interface TaskCardProps {
   assignee?: string;
 }
 
-export function TaskCard({ title, description, badge, date, assignee }: TaskCardProps) {
+  const { t } = useTranslation();
   return (
     <Paper p="md" radius="md" withBorder bg="white">
       <Badge 
@@ -20,15 +22,15 @@ export function TaskCard({ title, description, badge, date, assignee }: TaskCard
         color={badge.color}
         mb="sm"
       >
-        {badge.label}
+        {t(badge.label, badge.label)}
       </Badge>
       
       <Text fw={600} size="sm" mb={4}>
-        {title}
+        {t(title, title)}
       </Text>
       
       <Text size="xs" c="dimmed" lineClamp={2} mb="md">
-        {description}
+        {t(description, description)}
       </Text>
       
       <Group justify="space-between" align="center">
@@ -41,7 +43,7 @@ export function TaskCard({ title, description, badge, date, assignee }: TaskCard
               {assignee.charAt(0).toUpperCase()}
             </Avatar>
             <Text size="xs" c="dimmed">
-              {assignee}
+              {t(assignee, assignee)}
             </Text>
           </Group>
         )}

@@ -1,5 +1,6 @@
 import { Modal, Stack, Button, Textarea, Text } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { useTranslation } from 'react-i18next';
 
 interface EndShiftModalProps {
   opened: boolean;
@@ -13,6 +14,7 @@ export interface EndShiftValues {
 }
 
 export function EndShiftModal({ opened, onClose, onSubmit, isLoading }: EndShiftModalProps) {
+  const { t } = useTranslation();
   const form = useForm<EndShiftValues>({
     initialValues: {
       notes: '',
@@ -20,21 +22,21 @@ export function EndShiftModal({ opened, onClose, onSubmit, isLoading }: EndShift
   });
 
   return (
-    <Modal opened={opened} onClose={onClose} title="End Shift" centered radius="lg">
+    <Modal opened={opened} onClose={onClose} title={t('shifts.endShift')} centered radius="lg">
       <form onSubmit={form.onSubmit(onSubmit)}>
         <Stack gap="md">
           <Text size="sm" c="dimmed">
-            Ending a shift will lock pump operations for the attendant and mark the shift as pending verification.
+            {t('shifts.endShiftModal.description')}
           </Text>
 
           <Textarea
-            label="Notes (optional)"
-            placeholder="Any notes about this shift..."
+            label={t('shifts.endShiftModal.notesLabel')}
+            placeholder={t('shifts.endShiftModal.notesPlaceholder')}
             {...form.getInputProps('notes')}
           />
 
           <Button type="submit" fullWidth loading={isLoading}>
-            End Shift
+            {t('shifts.endShift')}
           </Button>
         </Stack>
       </form>

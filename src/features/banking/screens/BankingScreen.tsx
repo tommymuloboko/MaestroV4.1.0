@@ -6,6 +6,7 @@
  */
 
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Paper, Text, Group, Stack, Button, TextInput, Select, Divider,
   SimpleGrid, Badge, Table, NumberInput, Stepper, ScrollArea,
@@ -191,6 +192,7 @@ function depositStatusColor(s: string) {
 const PRINT_ID = 'banking-cash-count-print';
 
 export function BankingScreen() {
+  const { t } = useTranslation();
   const [activeStep, setActiveStep] = useState(0);
   const [selectedShift, setSelectedShift] = useState<BankedShift | null>(null);
   const [denomCounts, setDenomCounts] = useState<DenomCounts>({});
@@ -248,15 +250,15 @@ export function BankingScreen() {
     setActiveStep(2);
     notifications.show({
       color: 'teal',
-      title: 'Cash Count Saved',
-      message: `Grand total of ${formatMoney(grandTotal)} recorded for ${selectedShift.shift_number}.`,
+      title: t('banking.cashCountSaved'),
+      message: t('banking.cashCountSavedMsg', { amount: formatMoney(grandTotal), shift: selectedShift.shift_number }),
     });
   };
 
   // ── Step 3: submit banking deposit ───────────────────────────────────────
   const handleSubmitDeposit = () => {
     if (!bank || !depositor || !bankRef) {
-      notifications.show({ color: 'red', title: 'Validation', message: 'Please fill in all fields.' });
+      notifications.show({ color: 'red', title: t('banking.validationError'), message: t('banking.fillAllFields') });
       return;
     }
     if (!selectedShift) return;
@@ -277,8 +279,8 @@ export function BankingScreen() {
     notifications.show({
       color: 'green',
       icon: <IconCheck size={16} />,
-      title: 'Deposit Prepared',
-      message: `${formatMoney(record.amount)} for ${record.shift_number} queued for ${bank}.`,
+      title: t('banking.depositPrepared'),
+      message: t('banking.depositPreparedMsg', { amount: formatMoney(record.amount), shift: record.shift_number, bank }),
     });
     // Reset back to step 0
     setActiveStep(0);
@@ -293,14 +295,14 @@ export function BankingScreen() {
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <Screen title="Banking — Cash Preparation">
+    <Screen title={t('banking.title')}>
       {/* Stepper */}
       <Stepper active={activeStep} mb="lg" size="sm">
-        <Stepper.Step label="Select Shift" description="Choose a completed shift" />
-        <Stepper.Step label="Count Cash" description="Count denominations" />
-        <Stepper.Step label="Prepare Deposit" description="Record bank deposit" />
+        <Stepper.Step label={t('banking.stepSelectShift')} description={t('banking.stepSelectShiftDesc')} />
+        <Stepper.Step label={t('banking.stepCountCash')} description={t('banking.stepCountCashDesc')} />
+        <Stepper.Step label={t('banking.stepPrepareDeposit')} description={t('banking.stepPrepareDepositDesc')} />
         <Stepper.Completed>
-          <Text ta="center" c="green" fw={600}>Deposit recorded successfully.</Text>
+          <Text ta="center" c="green" fw={600}>{t('banking.depositRecorded')}</Text>
         </Stepper.Completed>
       </Stepper>
 
@@ -308,25 +310,25 @@ export function BankingScreen() {
       {activeStep === 0 && (
         <Stack gap="md">
           <Text size="sm" c="dimmed">
-            Select a completed shift below to begin the cash banking process.
+            {t('banking.selectShiftIntro')}
           </Text>
           <Paper withBorder radius="md">
             <ScrollArea>
               <Table striped highlightOnHover withTableBorder withColumnBorders fz="sm" style={{ cursor: 'pointer' }}>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Shift #</Table.Th>
-                    <Table.Th>Start</Table.Th>
-                    <Table.Th>End</Table.Th>
-                    <Table.Th>Manager</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Total Sales</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Card</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Mobile Money</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Account</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Expected Cash</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Cash Counted</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Variance</Table.Th>
-                    <Table.Th>Status</Table.Th>
+                    <Table.Th>{t('banking.colShift')}</Table.Th>
+                    <Table.Th>{t('banking.colStart')}</Table.Th>
+                    <Table.Th>{t('banking.colEnd')}</Table.Th>
+                    <Table.Th>{t('banking.colManager')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colTotalSales')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colCard')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colMobileMoney')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colAccount')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colExpectedCash')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colCashCounted')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colVariance')}</Table.Th>
+                    <Table.Th>{t('banking.colStatus')}</Table.Th>
                     <Table.Th />
                   </Table.Tr>
                 </Table.Thead>
@@ -359,7 +361,7 @@ export function BankingScreen() {
                         </Badge>
                       </Table.Td>
                       <Table.Td>
-                        <Tooltip label="Count Cash for Banking">
+                        <Tooltip label={t('banking.countCashTooltip')}>
                           <Button
                             size="xs"
                             variant="light"
@@ -367,7 +369,7 @@ export function BankingScreen() {
                             leftSection={<IconCash size={13} />}
                             onClick={() => handleSelectShift(shift)}
                           >
-                            Select
+                            {t('banking.select')}
                           </Button>
                         </Tooltip>
                       </Table.Td>
@@ -381,18 +383,18 @@ export function BankingScreen() {
           {/* Deposits history */}
           {deposits.length > 0 && (
             <>
-              <Divider label="Recent Deposit Records" labelPosition="center" mt="md" />
+              <Divider label={t('banking.recentDeposits')} labelPosition="center" mt="md" />
               <Paper withBorder radius="md">
                 <Table striped fz="sm">
                   <Table.Thead>
                     <Table.Tr>
-                      <Table.Th>Shift #</Table.Th>
-                      <Table.Th>Shift Date</Table.Th>
-                      <Table.Th>Reference</Table.Th>
-                      <Table.Th>Bank</Table.Th>
-                      <Table.Th>Deposited By</Table.Th>
-                      <Table.Th style={{ textAlign: 'right' }}>Amount</Table.Th>
-                      <Table.Th>Status</Table.Th>
+                      <Table.Th>{t('banking.colShift')}</Table.Th>
+                      <Table.Th>{t('banking.colShiftDate')}</Table.Th>
+                      <Table.Th>{t('banking.colReference')}</Table.Th>
+                      <Table.Th>{t('banking.colBank')}</Table.Th>
+                      <Table.Th>{t('banking.colDepositedBy')}</Table.Th>
+                      <Table.Th style={{ textAlign: 'right' }}>{t('banking.colAmount')}</Table.Th>
+                      <Table.Th>{t('banking.colStatus')}</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -426,34 +428,34 @@ export function BankingScreen() {
             <ActionIcon variant="subtle" onClick={() => setActiveStep(0)}>
               <IconChevronLeft size={18} />
             </ActionIcon>
-            <Text fw={700} size="lg">{selectedShift.shift_number} — Cash Count</Text>
+            <Text fw={700} size="lg">{selectedShift.shift_number} — {t('banking.stepCountCash')}</Text>
           </Group>
 
           {/* Shift summary bar */}
           <Paper withBorder p="sm" radius="md" bg="var(--mantine-color-gray-0)">
             <SimpleGrid cols={{ base: 2, sm: 4, md: 6 }}>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Start</Text>
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{t('banking.colStart')}</Text>
                 <Text size="xs" fw={600}>{fmtDT(selectedShift.start_datetime)}</Text>
               </Stack>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>End</Text>
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{t('banking.colEnd')}</Text>
                 <Text size="xs" fw={600}>{fmtDT(selectedShift.end_datetime)}</Text>
               </Stack>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Manager</Text>
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{t('banking.colManager')}</Text>
                 <Text size="xs" fw={600}>{selectedShift.manager_name}</Text>
               </Stack>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Total Sales</Text>
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{t('banking.colTotalSales')}</Text>
                 <Text size="xs" fw={700}>{formatMoney(selectedShift.total_sales)}</Text>
               </Stack>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Expected Cash</Text>
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{t('banking.colExpectedCash')}</Text>
                 <Text size="xs" fw={700} c="blue">{formatMoney(selectedShift.expected_cash)}</Text>
               </Stack>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Status</Text>
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{t('banking.colStatus')}</Text>
                 <Badge color={selectedShift.status === 'reconciled' ? 'blue' : 'orange'} variant="light" size="sm" tt="capitalize">
                   {selectedShift.status}
                 </Badge>
@@ -465,17 +467,17 @@ export function BankingScreen() {
           <Paper withBorder radius="md" p="md">
             <Group mb="sm" gap="xs">
               <IconCalculator size={18} color="var(--mantine-color-teal-6)" />
-              <Text fw={700} size="sm">CASH COUNT TABLE (ZMW)</Text>
+              <Text fw={700} size="sm">{t('banking.cashCountTitle')}</Text>
             </Group>
             <Divider mb="sm" />
             <ScrollArea>
               <Table striped highlightOnHover withTableBorder withColumnBorders fz="sm">
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Denomination</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Value (ZMW)</Table.Th>
-                    <Table.Th style={{ textAlign: 'center', width: 140 }}>Counted Qty</Table.Th>
-                    <Table.Th style={{ textAlign: 'right' }}>Total (ZMW)</Table.Th>
+                    <Table.Th>{t('banking.colDenomination')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colValue')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'center', width: 140 }}>{t('banking.colCountedQty')}</Table.Th>
+                    <Table.Th style={{ textAlign: 'right' }}>{t('banking.colTotal')}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -504,7 +506,7 @@ export function BankingScreen() {
                   {/* Subtotal – Notes */}
                   <Table.Tr>
                     <Table.Td colSpan={3}>
-                      <Text fw={700} size="sm">Subtotal – Notes</Text>
+                      <Text fw={700} size="sm">{t('banking.subtotalNotes')}</Text>
                     </Table.Td>
                     <Table.Td style={{ textAlign: 'right' }}>
                       <Text fw={700} size="sm">{subtotalNotes.toFixed(2)}</Text>
@@ -514,7 +516,7 @@ export function BankingScreen() {
                   {/* Grand Total */}
                   <Table.Tr style={{ background: 'var(--mantine-color-teal-light)' }}>
                     <Table.Td colSpan={3}>
-                      <Text fw={700} size="sm" c="teal">Grand Total (Cash Counted)</Text>
+                      <Text fw={700} size="sm" c="teal">{t('banking.grandTotal')}</Text>
                     </Table.Td>
                     <Table.Td style={{ textAlign: 'right' }}>
                       <Text fw={800} size="sm" c="teal">{formatMoney(grandTotal)}</Text>
@@ -529,15 +531,15 @@ export function BankingScreen() {
               <Group justify="space-between">
                 <Group gap="xs">
                   {cashVariance !== 0 && <IconAlertTriangle size={16} />}
-                  <Text size="sm" fw={600}>Variance vs Expected Cash</Text>
+                  <Text size="sm" fw={600}>{t('banking.varianceLabel')}</Text>
                 </Group>
                 <Text fw={800} size="sm" c={varianceColor(cashVariance)}>
                   {cashVariance >= 0 ? '+' : ''}{formatMoney(cashVariance)}
                 </Text>
               </Group>
               <Group justify="space-between" mt={4}>
-                <Text size="xs" c="dimmed">Expected: {formatMoney(selectedShift.expected_cash)}</Text>
-                <Text size="xs" c="dimmed">Counted: {formatMoney(grandTotal)}</Text>
+                <Text size="xs" c="dimmed">{t('banking.expected')}: {formatMoney(selectedShift.expected_cash)}</Text>
+                <Text size="xs" c="dimmed">{t('banking.counted')}: {formatMoney(grandTotal)}</Text>
               </Group>
             </Paper>
           </Paper>
@@ -632,8 +634,8 @@ export function BankingScreen() {
           </div>
 
           <Group justify="flex-end" gap="sm">
-            <Button variant="subtle" onClick={() => setDenomCounts({})}>Reset</Button>
-            <Button variant="default" onClick={() => setActiveStep(0)}>Back</Button>
+            <Button variant="subtle" onClick={() => setDenomCounts({})}>{t('banking.reset')}</Button>
+            <Button variant="default" onClick={() => setActiveStep(0)}>{t('common.back')}</Button>
             <Button
               variant="light"
               color="gray"
@@ -642,7 +644,7 @@ export function BankingScreen() {
               disabled={grandTotal === 0}
               onClick={() => printById(PRINT_ID)}
             >
-              Print Cash Count
+              {t('banking.printCashCount')}
             </Button>
             <Button
               color="teal"
@@ -650,7 +652,7 @@ export function BankingScreen() {
               onClick={handleSaveCashCount}
               disabled={grandTotal === 0}
             >
-              Save &amp; Continue to Banking
+              {t('banking.saveContinue')}
             </Button>
           </Group>
         </Stack>
@@ -663,30 +665,30 @@ export function BankingScreen() {
             <ActionIcon variant="subtle" onClick={() => setActiveStep(1)}>
               <IconChevronLeft size={18} />
             </ActionIcon>
-            <Text fw={700} size="lg">Prepare Bank Deposit — {selectedShift.shift_number}</Text>
+            <Text fw={700} size="lg">{t('banking.prepareDeposit')} — {selectedShift.shift_number}</Text>
           </Group>
 
           {/* Summary banner */}
           <Alert
             color="teal"
             icon={<IconBuildingBank size={16} />}
-            title="Cash Count Complete"
+            title={t('banking.cashCountComplete')}
           >
             <Group gap="xl">
               <Stack gap={0}>
-                <Text size="xs" c="dimmed">Shift</Text>
+                <Text size="xs" c="dimmed">{t('banking.colShift')}</Text>
                 <Text fw={700} size="sm">{selectedShift.shift_number}</Text>
               </Stack>
               <Stack gap={0}>
-                <Text size="xs" c="dimmed">Shift Date</Text>
+                <Text size="xs" c="dimmed">{t('banking.colShiftDate')}</Text>
                 <Text fw={700} size="sm">{fmtDate(selectedShift.start_datetime)}</Text>
               </Stack>
               <Stack gap={0}>
-                <Text size="xs" c="dimmed">Manager</Text>
+                <Text size="xs" c="dimmed">{t('banking.colManager')}</Text>
                 <Text fw={700} size="sm">{selectedShift.manager_name}</Text>
               </Stack>
               <Stack gap={0}>
-                <Text size="xs" c="dimmed">Cash to Deposit</Text>
+                <Text size="xs" c="dimmed">{t('banking.cashToDeposit')}</Text>
                 <Text fw={800} size="md" c="teal">{formatMoney(grandTotal)}</Text>
               </Stack>
             </Group>
@@ -694,18 +696,18 @@ export function BankingScreen() {
 
           {/* Banking form */}
           <Paper withBorder p="md" radius="md">
-            <Text fw={700} mb="sm">Bank Deposit Details</Text>
+            <Text fw={700} mb="sm">{t('banking.bankDepositDetails')}</Text>
             <Divider mb="md" />
             <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md">
               <TextInput
-                label="Deposit Reference"
-                description="Auto-generated from shift number and date"
+                label={t('banking.depositReference')}
+                description={t('banking.depositReferenceDesc')}
                 value={bankRef}
                 onChange={e => setBankRef(e.currentTarget.value)}
                 fw={600}
               />
               <NumberInput
-                label="Amount to Deposit (ZMW)"
+                label={t('banking.amountToDeposit')}
                 value={grandTotal}
                 decimalScale={2}
                 fixedDecimalScale
@@ -713,29 +715,29 @@ export function BankingScreen() {
                 styles={{ input: { fontWeight: 700, color: 'var(--mantine-color-teal-7)' } }}
               />
               <Select
-                label="Bank"
-                placeholder="Select bank"
+                label={t('banking.colBank')}
+                placeholder={t('banking.selectBank')}
                 data={BANKS}
                 value={bank}
                 onChange={setBank}
               />
               <TextInput
-                label="Deposited By"
-                placeholder="Name of person depositing"
+                label={t('banking.colDepositedBy')}
+                placeholder={t('banking.depositorPlaceholder')}
                 value={depositor}
                 onChange={e => setDepositor(e.currentTarget.value)}
               />
             </SimpleGrid>
 
             {/* Shift breakdown recap */}
-            <Divider label="Shift Sales Breakdown" labelPosition="left" mb="sm" />
+            <Divider label={t('banking.salesBreakdown')} labelPosition="left" mb="sm" />
             <SimpleGrid cols={{ base: 2, sm: 5 }} mb="md">
               {[
-                { label: 'Total Sales',    value: selectedShift.total_sales },
-                { label: 'Card',           value: selectedShift.card_sales },
-                { label: 'Mobile Money',   value: selectedShift.mobile_money },
-                { label: 'Account',        value: selectedShift.account_sales },
-                { label: 'Expected Cash',  value: selectedShift.expected_cash },
+                { label: t('banking.colTotalSales'),   value: selectedShift.total_sales },
+                { label: t('banking.colCard'),          value: selectedShift.card_sales },
+                { label: t('banking.colMobileMoney'),  value: selectedShift.mobile_money },
+                { label: t('banking.colAccount'),      value: selectedShift.account_sales },
+                { label: t('banking.colExpectedCash'), value: selectedShift.expected_cash },
               ].map(item => (
                 <Paper key={item.label} withBorder p="xs" radius="sm">
                   <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{item.label}</Text>
@@ -745,13 +747,13 @@ export function BankingScreen() {
             </SimpleGrid>
 
             <Group justify="flex-end" gap="sm">
-              <Button variant="default" onClick={() => setActiveStep(1)}>Back to Count</Button>
+              <Button variant="default" onClick={() => setActiveStep(1)}>{t('banking.backToCount')}</Button>
               <Button
                 color="blue"
                 leftSection={<IconBuildingBank size={16} />}
                 onClick={handleSubmitDeposit}
               >
-                Confirm &amp; Record Deposit
+                {t('banking.confirmDeposit')}
               </Button>
             </Group>
           </Paper>

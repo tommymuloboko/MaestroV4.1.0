@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import {
   Grid, Paper, Text, Loader, Center, Group, Button, Badge,
@@ -48,6 +49,7 @@ function fmtDate(d: Date, endOfDay = false) {
 // ─── Screen ──────────────────────────────────────────────────
 
 export function TankDetailsScreen() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const [tank, setTank] = useState<Tank | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -170,7 +172,7 @@ export function TankDetailsScreen() {
 
   if (isLoading) {
     return (
-      <Screen title="Loading...">
+      <Screen title={t('loading')}>
         <Center h={300}>
           <Loader size="lg" />
         </Center>
@@ -179,7 +181,7 @@ export function TankDetailsScreen() {
   }
 
   if (!tank) {
-    return <Screen title="Tank Not Found"><Text>Tank not found</Text></Screen>;
+    return <Screen title={t('tank.notFoundTitle')}><Text>{t('tank.notFound')}</Text></Screen>;
   }
 
   return (
@@ -198,14 +200,14 @@ export function TankDetailsScreen() {
                   <IconDroplet size={16} />
                 </ThemeIcon>
                 <Stack gap={0}>
-                  <Text fw={700} size="sm">Level Trend</Text>
-                  <Text size="xs" c="dimmed">PTS measurements</Text>
+                  <Text fw={700} size="sm">{t('tank.levelTrend')}</Text>
+                  <Text size="xs" c="dimmed">{t('tank.ptsMeasurements')}</Text>
                 </Stack>
               </Group>
             </Group>
 
             <Group align="flex-end" gap="xs" mb="md">
-              <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+              <DateRangePicker value={dateRange} onChange={setDateRange} label={t('common.period')} />
               <Button
                 size="sm"
                 variant="light"
@@ -213,7 +215,7 @@ export function TankDetailsScreen() {
                 onClick={() => fetchMeasurements(tank.number)}
                 loading={measLoading}
               >
-                Refresh
+                {t('common.refresh')}
               </Button>
             </Group>
 
@@ -223,7 +225,7 @@ export function TankDetailsScreen() {
               <Center h={200}><Loader size="md" /></Center>
             ) : measurements.length === 0 ? (
               <Center h={160}>
-                <Text c="dimmed" size="sm">No measurements found for this period</Text>
+                <Text c="dimmed" size="sm">{t('tank.noMeasurements')}</Text>
               </Center>
             ) : (
               <EChart option={trendOption} height={260} />
@@ -234,23 +236,23 @@ export function TankDetailsScreen() {
           {measurements.length > 0 && (
             <Paper p="md" radius="md" withBorder mb="md">
               <Group justify="space-between" mb="sm">
-                <Text fw={700} size="sm">Measurement Log</Text>
-                <Badge variant="light" color="blue">{measurements.length} readings</Badge>
+                <Text fw={700} size="sm">{t('tank.measurementLog')}</Text>
+                <Badge variant="light" color="blue">{measurements.length} {t('tank.readings')}</Badge>
               </Group>
               <Table striped highlightOnHover fz="xs" withTableBorder>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>DateTime</Table.Th>
-                    <Table.Th>Status</Table.Th>
-                    <Table.Th ta="right">Volume (L)</Table.Th>
-                    <Table.Th ta="right">Height (mm)</Table.Th>
+                    <Table.Th>{t('tank.datetime')}</Table.Th>
+                    <Table.Th>{t('tank.status')}</Table.Th>
+                    <Table.Th ta="right">{t('tank.volumeL')}</Table.Th>
+                    <Table.Th ta="right">{t('tank.heightMm')}</Table.Th>
                     <Table.Th ta="right">
                       <Group gap={2} justify="flex-end">
-                        <IconTemperature size={11} />Temp
+                        <IconTemperature size={11} />{t('tank.temp')}
                       </Group>
                     </Table.Th>
-                    <Table.Th ta="right">Ullage (L)</Table.Th>
-                    <Table.Th ta="right">Fill %</Table.Th>
+                    <Table.Th ta="right">{t('tank.ullageL')}</Table.Th>
+                    <Table.Th ta="right">{t('tank.fillPercent')}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -283,8 +285,8 @@ export function TankDetailsScreen() {
           {/* ── Alerts ── */}
           <Paper p="md" radius="md" withBorder mb="md">
             <Group justify="space-between" mb="md">
-              <Text fw={700}>Alerts</Text>
-              <Text size="xs" c="dimmed">Active</Text>
+              <Text fw={700}>{t('tank.alerts')}</Text>
+              <Text size="xs" c="dimmed">{t('tank.active')}</Text>
             </Group>
             <TankAlertsPanel tankId={tank.id} />
           </Paper>

@@ -1,23 +1,25 @@
 import { Stack, Group, Text, Badge, ThemeIcon } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { IconAlertTriangle, IconDroplet, IconGasStation } from '@tabler/icons-react';
 import { formatRelative } from '@/lib/utils/dates';
 import { useDashboardAlerts } from '../api/dashboard.hooks';
 
 export function AlertsWidget() {
+  const { t } = useTranslation();
   const { data: alerts = [], isLoading, isError } = useDashboardAlerts();
 
   if (isLoading) {
-    return <Text size="sm" c="dimmed" ta="center" py="md">Loading alerts...</Text>;
+    return <Text size="sm" c="dimmed" ta="center" py="md">{t('dashboard.loadingAlerts')}</Text>;
   }
 
   if (isError) {
-    return <Text size="sm" c="red" ta="center" py="md">Unable to load alerts</Text>;
+    return <Text size="sm" c="red" ta="center" py="md">{t('dashboard.unableToLoadAlerts')}</Text>;
   }
 
   if (alerts.length === 0) {
     return (
       <Text size="sm" c="dimmed" ta="center" py="md">
-        No active alerts
+        {t('dashboard.noActiveAlerts')}
       </Text>
     );
   }

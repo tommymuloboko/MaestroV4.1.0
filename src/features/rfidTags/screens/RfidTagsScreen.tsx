@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Paper,
   Stack,
@@ -41,6 +42,7 @@ import type { RfidTagDto } from '../api/rfidTags.api';
 type FilterMode = 'all' | 'active' | 'inactive' | 'assigned' | 'unassigned';
 
 export function RfidTagsScreen() {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<FilterMode>('all');
   const [search, setSearch] = useState('');
 
@@ -186,10 +188,10 @@ export function RfidTagsScreen() {
 
   return (
     <Screen
-      title="RFID Tags"
+      title={t('rfidTags.title')}
       actions={
         <Button leftSection={<IconPlus size={16} />} onClick={openRegister}>
-          Register Tag
+          {t('rfidTags.registerTag')}
         </Button>
       }
     >
@@ -203,15 +205,15 @@ export function RfidTagsScreen() {
               value={filter}
               onChange={(v) => setFilter(v as FilterMode)}
               data={[
-                { label: 'All', value: 'all' },
-                { label: 'Active', value: 'active' },
-                { label: 'Inactive', value: 'inactive' },
-                { label: 'Assigned', value: 'assigned' },
-                { label: 'Unassigned', value: 'unassigned' },
+                { label: t('rfidTags.all'), value: 'all' },
+                { label: t('rfidTags.active'), value: 'active' },
+                { label: t('rfidTags.inactive'), value: 'inactive' },
+                { label: t('rfidTags.assigned'), value: 'assigned' },
+                { label: t('rfidTags.unassigned'), value: 'unassigned' },
               ]}
             />
             <TextInput
-              placeholder="Search tags..."
+              placeholder={t('rfidTags.searchPlaceholder')}
               leftSection={<IconSearch size={16} />}
               value={search}
               onChange={(e) => setSearch(e.currentTarget.value)}
@@ -223,13 +225,13 @@ export function RfidTagsScreen() {
           <Table striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Tag Number</Table.Th>
-                <Table.Th>Label</Table.Th>
-                <Table.Th>Status</Table.Th>
-                <Table.Th>Assigned To</Table.Th>
-                <Table.Th>Assigned At</Table.Th>
-                <Table.Th>Registered</Table.Th>
-                <Table.Th w={60}>Actions</Table.Th>
+                <Table.Th>{t('rfidTags.tagNumber')}</Table.Th>
+                <Table.Th>{t('rfidTags.label')}</Table.Th>
+                <Table.Th>{t('common.status')}</Table.Th>
+                <Table.Th>{t('rfidTags.assignedTo')}</Table.Th>
+                <Table.Th>{t('rfidTags.assignedAt')}</Table.Th>
+                <Table.Th>{t('rfidTags.registered')}</Table.Th>
+                <Table.Th w={60}>{t('common.actions')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -237,7 +239,7 @@ export function RfidTagsScreen() {
                 <Table.Tr>
                   <Table.Td colSpan={7}>
                     <Text ta="center" c="dimmed" py="xl">
-                      {isLoading ? 'Loading...' : 'No RFID tags found'}
+                      {isLoading ? t('common.loading') : t('rfidTags.noTagsFound')}
                     </Text>
                   </Table.Td>
                 </Table.Tr>
@@ -253,14 +255,14 @@ export function RfidTagsScreen() {
                     <Table.Td>{tag.label || '—'}</Table.Td>
                     <Table.Td>
                       <Badge color={tag.is_active ? 'green' : 'red'} variant="light" size="sm">
-                        {tag.is_active ? 'Active' : 'Inactive'}
+                        {tag.is_active ? t('rfidTags.active') : t('rfidTags.inactive')}
                       </Badge>
                     </Table.Td>
                     <Table.Td>
                       {tag.attendant_name ? (
                         <Text size="sm">{tag.attendant_name}</Text>
                       ) : (
-                        <Text size="sm" c="dimmed">Unassigned</Text>
+                        <Text size="sm" c="dimmed">{t('rfidTags.unassigned')}</Text>
                       )}
                     </Table.Td>
                     <Table.Td>
@@ -286,7 +288,7 @@ export function RfidTagsScreen() {
                               leftSection={<IconUserPlus size={14} />}
                               onClick={() => openAssignModal(tag)}
                             >
-                              {tag.attendant_id ? 'Reassign' : 'Assign to Attendant'}
+                              {tag.attendant_id ? t('rfidTags.reassign') : t('rfidTags.assignToAttendant')}
                             </Menu.Item>
                           )}
                           {tag.attendant_id && (
@@ -295,7 +297,7 @@ export function RfidTagsScreen() {
                               color="orange"
                               onClick={() => handleUnassign(tag)}
                             >
-                              Unassign
+                              {t('rfidTags.unassign')}
                             </Menu.Item>
                           )}
                           <Menu.Item
@@ -303,7 +305,7 @@ export function RfidTagsScreen() {
                             color={tag.is_active ? 'red' : 'green'}
                             onClick={() => openStatusModal(tag)}
                           >
-                            {tag.is_active ? 'Deactivate' : 'Reactivate'}
+                            {tag.is_active ? t('rfidTags.deactivate') : t('rfidTags.reactivate')}
                           </Menu.Item>
                         </Menu.Dropdown>
                       </Menu>
@@ -315,46 +317,46 @@ export function RfidTagsScreen() {
           </Table>
 
           <Text size="xs" c="dimmed">
-            Showing {filteredTags.length} tag{filteredTags.length !== 1 ? 's' : ''}
+            {t('rfidTags.showingCount', { count: filteredTags.length })}
           </Text>
         </Stack>
       </Paper>
 
       {/* ─── Register Modal ──────────────────────────────────── */}
-      <Modal opened={registerOpened} onClose={closeRegister} title="Register RFID Tag" centered>
+      <Modal opened={registerOpened} onClose={closeRegister} title={t('rfidTags.registerModal.title')} centered>
         <Stack gap="md">
           <TextInput
-            label="Tag Number"
-            description="Hex UID from the RFID card (e.g. 4A00E005)"
-            placeholder="Enter tag number"
+            label={t('rfidTags.tagNumber')}
+            description={t('rfidTags.registerModal.tagNumberDesc')}
+            placeholder={t('rfidTags.registerModal.tagNumberPlaceholder')}
             value={tagNumber}
             onChange={(e) => setTagNumber(e.currentTarget.value)}
             required
           />
           <TextInput
-            label="Label"
-            description="Friendly name (e.g. Blue Card #12)"
-            placeholder="Optional label"
+            label={t('rfidTags.label')}
+            description={t('rfidTags.registerModal.labelDesc')}
+            placeholder={t('rfidTags.registerModal.labelPlaceholder')}
             value={tagLabel}
             onChange={(e) => setTagLabel(e.currentTarget.value)}
           />
           <Textarea
-            label="Notes"
-            placeholder="Optional notes"
+            label={t('common.notes')}
+            placeholder={t('rfidTags.registerModal.notesPlaceholder')}
             value={tagNotes}
             onChange={(e) => setTagNotes(e.currentTarget.value)}
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={closeRegister}>Cancel</Button>
+            <Button variant="default" onClick={closeRegister}>{t('common.cancel')}</Button>
             <Button onClick={handleRegister} loading={registerTag.isPending}>
-              Register
+              {t('rfidTags.registerModal.register')}
             </Button>
           </Group>
         </Stack>
       </Modal>
 
       {/* ─── Assign Modal ────────────────────────────────────── */}
-      <Modal opened={assignOpened} onClose={closeAssign} title="Assign Tag to Attendant" centered>
+      <Modal opened={assignOpened} onClose={closeAssign} title={t('rfidTags.assignModal.title')} centered>
         <Stack gap="md">
           <Text size="sm" c="dimmed">
             Tag: <Text span fw={600} ff="monospace">{selectedTag?.tag_number}</Text>
@@ -362,12 +364,12 @@ export function RfidTagsScreen() {
           </Text>
           {selectedTag?.attendant_name && (
             <Text size="sm" c="orange">
-              Currently assigned to: {selectedTag.attendant_name}. Assigning to a new attendant will replace the current assignment.
+              {t('rfidTags.assignModal.currentlyAssigned', { name: selectedTag.attendant_name })}
             </Text>
           )}
           <Select
-            label="Attendant"
-            placeholder="Select attendant"
+            label={t('common.attendant')}
+            placeholder={t('rfidTags.assignModal.selectAttendant')}
             data={attendantOptions}
             value={attendantId}
             onChange={setAttendantId}
@@ -375,9 +377,9 @@ export function RfidTagsScreen() {
             required
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={closeAssign}>Cancel</Button>
+            <Button variant="default" onClick={closeAssign}>{t('common.cancel')}</Button>
             <Button onClick={handleAssign} loading={assignTag.isPending} disabled={!attendantId}>
-              Assign
+              {t('rfidTags.assignModal.assign')}
             </Button>
           </Group>
         </Stack>
@@ -387,29 +389,29 @@ export function RfidTagsScreen() {
       <Modal
         opened={statusOpened}
         onClose={closeStatus}
-        title={selectedTag?.is_active ? 'Deactivate Tag' : 'Reactivate Tag'}
+        title={selectedTag?.is_active ? t('rfidTags.statusModal.deactivateTitle') : t('rfidTags.statusModal.reactivateTitle')}
         centered
       >
         <Stack gap="md">
           <Text size="sm">
             {selectedTag?.is_active
-              ? `Deactivating tag ${selectedTag?.tag_number} will prevent it from being used for scanning.`
-              : `Reactivating tag ${selectedTag?.tag_number} will allow it to be used again.`}
+              ? t('rfidTags.statusModal.deactivateMsg', { tag: selectedTag?.tag_number })
+              : t('rfidTags.statusModal.reactivateMsg', { tag: selectedTag?.tag_number })}
           </Text>
           <TextInput
-            label="Reason"
-            placeholder={selectedTag?.is_active ? 'e.g. lost, stolen, damaged' : 'e.g. recovered, replaced'}
+            label={t('rfidTags.statusModal.reason')}
+            placeholder={t('rfidTags.statusModal.reasonPlaceholder')}
             value={statusReason}
             onChange={(e) => setStatusReason(e.currentTarget.value)}
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={closeStatus}>Cancel</Button>
+            <Button variant="default" onClick={closeStatus}>{t('common.cancel')}</Button>
             <Button
               color={selectedTag?.is_active ? 'red' : 'green'}
               onClick={handleStatusToggle}
               loading={updateStatus.isPending}
             >
-              {selectedTag?.is_active ? 'Deactivate' : 'Reactivate'}
+              {selectedTag?.is_active ? t('rfidTags.deactivate') : t('rfidTags.reactivate')}
             </Button>
           </Group>
         </Stack>

@@ -8,6 +8,7 @@
 
 import type { ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Paper, Stack, Group, Text, Button, Divider, Badge, Alert,
   Title, Table, SimpleGrid, Box,
@@ -56,7 +57,7 @@ function fmtShortDate(dateStr: string): string {
 
 // ─── Shift summary mini-table ─────────────────────────────────────────────────
 
-function ShiftSummaryPanel({ xread, label, icon }: { xread: XReadReport; label: string; icon: ReactNode }) {
+function ShiftSummaryPanel({ xread, label, icon, t }: { xread: XReadReport; label: string; icon: ReactNode; t: (key: string) => string }) {
   const c = xread.cashup;
   return (
     <Paper withBorder radius="md" p="md">
@@ -67,21 +68,21 @@ function ShiftSummaryPanel({ xread, label, icon }: { xread: XReadReport; label: 
       </Group>
       <Table>
         <Table.Tbody>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Opening Float</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.openingCashFloat)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Cash Sales</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.cashSales)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Card Sales</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.cardSales)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Mobile Money</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.mobileMoney)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Credit Sales</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.creditSales)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Lubricant Sales</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.lubricantSales)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Shop Sales</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.shopSales)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.openingFloat')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.openingCashFloat)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.cashSales')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.cashSales)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.cardSales')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.cardSales)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.mobileMoney')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.mobileMoney)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.creditSales')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.creditSales)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.lubricantSales')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.lubricantSales)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.shopSales')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.shopSales)}</Text></Table.Td></Table.Tr>
           <Table.Tr><Table.Td colSpan={2}><Divider my={2} /></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" fw={700}>Total Sales</Text></Table.Td><Table.Td ta="right"><Text size="xs" fw={700}>{fmt(xread.totalSales)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Cash Paid Outs</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.cashPaidOuts)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" fw={700}>Expected Cash</Text></Table.Td><Table.Td ta="right"><Text size="xs" fw={700}>{fmt(xread.expectedCash)}</Text></Table.Td></Table.Tr>
-          <Table.Tr><Table.Td><Text size="xs" c="dimmed">Actual Cash</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.actualCashCounted)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" fw={700}>{t('dayEndReport.totalSales')}</Text></Table.Td><Table.Td ta="right"><Text size="xs" fw={700}>{fmt(xread.totalSales)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.cashPaidOuts')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.cashPaidOuts)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" fw={700}>{t('dayEndReport.expectedCash')}</Text></Table.Td><Table.Td ta="right"><Text size="xs" fw={700}>{fmt(xread.expectedCash)}</Text></Table.Td></Table.Tr>
+          <Table.Tr><Table.Td><Text size="xs" c="dimmed">{t('dayEndReport.actualCash')}</Text></Table.Td><Table.Td ta="right"><Text size="xs">{fmt(c.actualCashCounted)}</Text></Table.Td></Table.Tr>
           <Table.Tr><Table.Td colSpan={2}><Divider my={2} /></Table.Td></Table.Tr>
           <Table.Tr>
-            <Table.Td><Text size="xs" fw={700}>Variance</Text></Table.Td>
+            <Table.Td><Text size="xs" fw={700}>{t('dayEndReport.variance')}</Text></Table.Td>
             <Table.Td ta="right">
               <Text size="xs" fw={700} c={xread.cashVariance < 0 ? 'red' : xread.cashVariance > 0 ? 'orange' : 'green'}>
                 {fmt(xread.cashVariance)}
@@ -90,11 +91,11 @@ function ShiftSummaryPanel({ xread, label, icon }: { xread: XReadReport; label: 
           </Table.Tr>
           <Table.Tr><Table.Td colSpan={2}><Divider my={2} /></Table.Td></Table.Tr>
           <Table.Tr>
-            <Table.Td><Text size="xs" c="blue">⛽ Petrol Used</Text></Table.Td>
+            <Table.Td><Text size="xs" c="blue">⛽ {t('dayEndReport.petrolUsed')}</Text></Table.Td>
             <Table.Td ta="right"><Text size="xs">{xread.petrolUsed.toLocaleString()} L</Text></Table.Td>
           </Table.Tr>
           <Table.Tr>
-            <Table.Td><Text size="xs" c="orange">🛢 Diesel Used</Text></Table.Td>
+            <Table.Td><Text size="xs" c="orange">🛢 {t('dayEndReport.dieselUsed')}</Text></Table.Td>
             <Table.Td ta="right"><Text size="xs">{xread.dieselUsed.toLocaleString()} L</Text></Table.Td>
           </Table.Tr>
         </Table.Tbody>
@@ -106,6 +107,7 @@ function ShiftSummaryPanel({ xread, label, icon }: { xread: XReadReport; label: 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export function DayEndReportScreen() {
+  const { t } = useTranslation();
   const { date = '' } = useParams<{ date: string }>();
   const navigate = useNavigate();
 
@@ -113,12 +115,12 @@ export function DayEndReportScreen() {
 
   if (!report) {
     return (
-      <Screen title="Day End Report (Z-Read)">
-        <Alert color="orange" title="No Day End Report">
-          No Day End Report found for {date || 'today'}. It will be generated automatically after the Night Shift is submitted.
+      <Screen title={t('dayEndReport.title')}>
+        <Alert color="orange" title={t('dayEndReport.noDayEnd')}>
+          {t('dayEndReport.noDayEndMsg', { date: date || 'today' })}
         </Alert>
         <Button mt="md" variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={() => navigate(paths.stationShifts)}>
-          Back to Shifts
+          {t('dayEndReport.backToShifts')}
         </Button>
       </Screen>
     );
@@ -129,14 +131,14 @@ export function DayEndReportScreen() {
 
   return (
     <Screen
-      title="Day End Report — Z-Read"
+      title={t('dayEndReport.zReadTitle')}
       actions={
         <Group gap="sm">
           <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={() => navigate(paths.stationShifts)}>
-            Back
+            {t('dayEndReport.backToShifts')}
           </Button>
           <Button leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>
-            Print Z-Read
+            {t('dayEndReport.printZRead')}
           </Button>
         </Group>
       }
@@ -147,9 +149,9 @@ export function DayEndReportScreen() {
         <Paper withBorder radius="md" p="md" bg="dark.7">
           <Group justify="space-between" align="center" wrap="wrap">
             <Stack gap={2}>
-              <Title order={3} c="white">Z-READ — DAY END REPORT</Title>
+              <Title order={3} c="white">{t('dayEndReport.zReadTitle')}</Title>
               <Text size="sm" c="gray.4">{fmtShortDate(report.date)}</Text>
-              <Text size="xs" c="gray.5">Generated: {fmtDate(report.generatedAt)}</Text>
+              <Text size="xs" c="gray.5">{t('dayEndReport.generated')}: {fmtDate(report.generatedAt)}</Text>
             </Stack>
             <Badge size="xl" color="violet" leftSection={<IconBuildingStore size={14} />}>
               Z-READ
@@ -162,39 +164,41 @@ export function DayEndReportScreen() {
           {report.dayShift ? (
             <ShiftSummaryPanel
               xread={report.dayShift}
-              label="Day Shift"
+              label={t('dayEndReport.dayShift')}
               icon={<IconSun size={18} color="var(--mantine-color-yellow-6)" />}
+              t={t}
             />
           ) : (
             <Paper withBorder radius="md" p="md">
               <Group gap="xs" mb="sm">
                 <IconSun size={18} color="var(--mantine-color-yellow-6)" />
-                <Title order={5}>Day Shift</Title>
+                <Title order={5}>{t('dayEndReport.dayShift')}</Title>
               </Group>
-              <Text size="sm" c="dimmed">No day shift X-Read found for today.</Text>
+              <Text size="sm" c="dimmed">{t('dayEndReport.noDayShift')}</Text>
             </Paper>
           )}
 
           {report.nightShift ? (
             <ShiftSummaryPanel
               xread={report.nightShift}
-              label="Night Shift"
+              label={t('dayEndReport.nightShift')}
               icon={<IconMoon size={18} color="var(--mantine-color-indigo-6)" />}
+              t={t}
             />
           ) : (
             <Paper withBorder radius="md" p="md">
               <Group gap="xs" mb="sm">
                 <IconMoon size={18} color="var(--mantine-color-indigo-6)" />
-                <Title order={5}>Night Shift</Title>
+                <Title order={5}>{t('dayEndReport.nightShift')}</Title>
               </Group>
-              <Text size="sm" c="dimmed">No night shift X-Read found for today.</Text>
+              <Text size="sm" c="dimmed">{t('dayEndReport.noNightShift')}</Text>
             </Paper>
           )}
         </SimpleGrid>
 
         {/* ── Combined Totals ── */}
         <Paper withBorder radius="md" p="md" style={{ borderColor: 'var(--mantine-color-violet-6)', borderWidth: 2 }}>
-          <Title order={4} mb="md">Combined Day Totals</Title>
+          <Title order={4} mb="md">{t('dayEndReport.combinedTotals')}</Title>
           <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md" mb="md">
             <CombinedKpi label="Total Sales" value={fmt(comb.totalSales)} color="blue" />
             <CombinedKpi label="Cash Sales" value={fmt(comb.cashSales)} color="teal" />
@@ -208,20 +212,20 @@ export function DayEndReportScreen() {
 
           <Table>
             <Table.Tbody>
-              <Table.Tr><Table.Td><Text size="sm" c="dimmed">Cash Sales</Text></Table.Td><Table.Td ta="right">{fmt(comb.cashSales)}</Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" c="dimmed">Card Sales</Text></Table.Td><Table.Td ta="right">{fmt(comb.cardSales)}</Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" c="dimmed">Mobile Money</Text></Table.Td><Table.Td ta="right">{fmt(comb.mobileMoney)}</Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" c="dimmed">Credit Sales</Text></Table.Td><Table.Td ta="right">{fmt(comb.creditSales)}</Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" c="dimmed">Lubricant Sales</Text></Table.Td><Table.Td ta="right">{fmt(comb.lubricantSales)}</Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" c="dimmed">Shop Sales</Text></Table.Td><Table.Td ta="right">{fmt(comb.shopSales)}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" c="dimmed">{t('dayEndReport.cashSales')}</Text></Table.Td><Table.Td ta="right">{fmt(comb.cashSales)}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" c="dimmed">{t('dayEndReport.cardSales')}</Text></Table.Td><Table.Td ta="right">{fmt(comb.cardSales)}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" c="dimmed">{t('dayEndReport.mobileMoney')}</Text></Table.Td><Table.Td ta="right">{fmt(comb.mobileMoney)}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" c="dimmed">{t('dayEndReport.creditSales')}</Text></Table.Td><Table.Td ta="right">{fmt(comb.creditSales)}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" c="dimmed">{t('dayEndReport.lubricantSales')}</Text></Table.Td><Table.Td ta="right">{fmt(comb.lubricantSales)}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" c="dimmed">{t('dayEndReport.shopSales')}</Text></Table.Td><Table.Td ta="right">{fmt(comb.shopSales)}</Table.Td></Table.Tr>
               <Table.Tr><Table.Td colSpan={2}><Divider my={4} /></Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" fw={700}>Total Sales</Text></Table.Td><Table.Td ta="right"><Text fw={700}>{fmt(comb.totalSales)}</Text></Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" c="dimmed">Cash Paid Outs</Text></Table.Td><Table.Td ta="right">{fmt(comb.cashPaidOuts)}</Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" fw={700}>Expected Cash</Text></Table.Td><Table.Td ta="right"><Text fw={700}>{fmt(comb.expectedCash)}</Text></Table.Td></Table.Tr>
-              <Table.Tr><Table.Td><Text size="sm" c="dimmed">Actual Cash Counted</Text></Table.Td><Table.Td ta="right">{fmt(comb.actualCash)}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" fw={700}>{t('dayEndReport.totalSales')}</Text></Table.Td><Table.Td ta="right"><Text fw={700}>{fmt(comb.totalSales)}</Text></Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" c="dimmed">{t('dayEndReport.cashPaidOuts')}</Text></Table.Td><Table.Td ta="right">{fmt(comb.cashPaidOuts)}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" fw={700}>{t('dayEndReport.expectedCash')}</Text></Table.Td><Table.Td ta="right"><Text fw={700}>{fmt(comb.expectedCash)}</Text></Table.Td></Table.Tr>
+              <Table.Tr><Table.Td><Text size="sm" c="dimmed">{t('dayEndReport.actualCash')}</Text></Table.Td><Table.Td ta="right">{fmt(comb.actualCash)}</Table.Td></Table.Tr>
               <Table.Tr><Table.Td colSpan={2}><Divider my={4} /></Table.Td></Table.Tr>
               <Table.Tr>
-                <Table.Td><Text size="sm" fw={700}>Overall Variance</Text></Table.Td>
+                <Table.Td><Text size="sm" fw={700}>{t('dayEndReport.variance')}</Text></Table.Td>
                 <Table.Td ta="right">
                   <Text fw={700} c={overallVariance < 0 ? 'red' : overallVariance > 0 ? 'orange' : 'green'}>
                     {fmt(overallVariance)}
@@ -230,11 +234,11 @@ export function DayEndReportScreen() {
               </Table.Tr>
               <Table.Tr><Table.Td colSpan={2}><Divider my={4} /></Table.Td></Table.Tr>
               <Table.Tr>
-                <Table.Td><Text size="sm" c="blue">⛽ Total Petrol Used</Text></Table.Td>
+                <Table.Td><Text size="sm" c="blue">⛽ {t('dayEndReport.petrolUsed')}</Text></Table.Td>
                 <Table.Td ta="right"><Text fw={600}>{comb.petrolUsed.toLocaleString()} L</Text></Table.Td>
               </Table.Tr>
               <Table.Tr>
-                <Table.Td><Text size="sm" c="orange">🛢 Total Diesel Used</Text></Table.Td>
+                <Table.Td><Text size="sm" c="orange">🛢 {t('dayEndReport.dieselUsed')}</Text></Table.Td>
                 <Table.Td ta="right"><Text fw={600}>{comb.dieselUsed.toLocaleString()} L</Text></Table.Td>
               </Table.Tr>
             </Table.Tbody>

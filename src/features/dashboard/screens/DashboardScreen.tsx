@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Badge,
   Divider,
@@ -68,6 +69,7 @@ interface PumpPerformanceRow {
 }
 
 export default function DashboardScreen() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { data, isLoading, isError, error } = useDashboardSummary();
   const {
@@ -301,11 +303,12 @@ export default function DashboardScreen() {
 
   // ─── Loading / Error states ───────────────────────────────
 
+
   if (isLoading) {
     return (
       <Group justify="center" pt={80}>
         <Loader size="lg" />
-        <Text c="dimmed">Loading dashboard…</Text>
+        <Text c="dimmed">{t('dashboard.loadingDashboard', 'Loading dashboard…')}</Text>
       </Group>
     );
   }
@@ -314,10 +317,10 @@ export default function DashboardScreen() {
     return (
       <Paper p="lg" radius="md" withBorder style={{ borderColor: '#ef4444' }}>
         <Text c="red" fw={600}>
-          Failed to load dashboard
+          {t('dashboard.failedToLoad', 'Failed to load dashboard')}
         </Text>
         <Text size="sm" c="dimmed">
-          {error instanceof Error ? error.message : 'Unknown error'}
+          {error instanceof Error ? error.message : t('common.unknownError', 'Unknown error')}
         </Text>
       </Paper>
     );
@@ -330,10 +333,10 @@ export default function DashboardScreen() {
       {/* Header */}
       <div>
         <Text fw={700} size="xl">
-          Dashboard
+          {t('dashboard.title', 'Dashboard')}
         </Text>
         <Text size="sm" c="dimmed">
-          Live operations overview — refreshes every 30 s
+          {t('dashboard.liveOverview', 'Live operations overview — refreshes every 30 s')}
         </Text>
       </div>
 
@@ -355,24 +358,23 @@ export default function DashboardScreen() {
               </ThemeIcon>
               <div>
                 <Text fw={700} size="sm">
-                  Shift In Progress
+                  {t('dashboard.shiftInProgress', 'Shift In Progress')}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  Started {fmtDateTime(summary.open_shift.start_datetime)} · Running{' '}
-                  {fmtDuration(summary.open_shift.duration_minutes)}
+                  {t('dashboard.started', 'Started')} {fmtDateTime(summary.open_shift.start_datetime)} · {t('dashboard.running', 'Running')} {fmtDuration(summary.open_shift.duration_minutes)}
                 </Text>
               </div>
             </Group>
             <Group gap="lg">
               <div>
                 <Text size="xs" c="dimmed" fw={600}>
-                  Attendants
+                  {t('dashboard.attendants', 'Attendants')}
                 </Text>
                 <Text fw={700}>{summary.open_shift.attendant_count}</Text>
               </div>
               {summary.open_shift.attendants.map((a) => (
                 <Badge key={a.attendant_id} variant="light" color="green" size="lg">
-                  {a.full_name} — Pump {a.pump_id}
+                  {a.full_name} — {t('common.pump', 'Pump')} {a.pump_id}
                 </Badge>
               ))}
             </Group>
@@ -393,7 +395,7 @@ export default function DashboardScreen() {
           <Group gap="xs">
             <IconAlertTriangle size={18} color="#ef4444" />
             <Text size="sm" fw={600} c="red.7">
-              No shift currently open
+              {t('dashboard.noShiftOpen', 'No shift currently open')}
             </Text>
           </Group>
         </Paper>
@@ -403,16 +405,16 @@ export default function DashboardScreen() {
       <Grid gutter="md">
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
-            label="Today's Declared"
+            label={t('dashboard.todaysDeclared', "Today's Declared")}
             value={formatMoney(summary.cashup_today.declared_total)}
             icon={IconChartLine}
             color="teal"
-            helper={`${summary.cashup_today.count} cash-ups`}
+            helper={t('dashboard.cashupsCount', { count: summary.cashup_today.count, defaultValue: '{{count}} cash-ups' })}
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
-            label="Active Pumps"
+            label={t('dashboard.activePumps', 'Active Pumps')}
             value={`${activePumpMeta.active} / ${activePumpMeta.total}`}
             icon={IconGasStation}
             color="blue"
@@ -420,33 +422,33 @@ export default function DashboardScreen() {
         </Grid.Col>
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
-            label="Attendants"
-            value={`${summary.attendants.on_shift} on shift`}
+            label={t('dashboard.attendants', 'Attendants')}
+            value={t('dashboard.onShift', { count: summary.attendants.on_shift, defaultValue: '{{count}} on shift' }, { count: summary.attendants.on_shift })}
             icon={IconUsersGroup}
             color="orange"
-            helper={`${summary.attendants.total} total · ${summary.attendants.active} active`}
+            helper={t('dashboard.attendantsHelper', { total: summary.attendants.total, active: summary.attendants.active, defaultValue: '{{total}} total · {{active}} active' })}
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
-            label="Variance"
+            label={t('dashboard.variance', 'Variance')}
             value={formatMoney(Math.abs(summary.cashup_today.variance))}
             icon={IconAlertTriangle}
             color={summary.cashup_today.variance < 0 ? 'red' : 'teal'}
-            helper={summary.cashup_today.variance < 0 ? 'Under-declared' : summary.cashup_today.variance > 0 ? 'Over-declared' : 'No variance'}
+            helper={summary.cashup_today.variance < 0 ? t('dashboard.underDeclared', 'Under-declared') : summary.cashup_today.variance > 0 ? t('dashboard.overDeclared', 'Over-declared') : t('dashboard.noVariance', 'No variance')}
           />
         </Grid.Col>
       </Grid>
 
       {/* Quick actions */}
-      <DashboardQuickActions actions={quickActions} centered />
+      <DashboardQuickActions actions={quickActions.map(a => ({ ...a, label: t(`dashboard.quickAction.${a.id}`, a.label) }))} centered />
 
       {/* Charts row: Cashup Breakdown + Shifts Attendance */}
       <Grid gutter="md">
         <Grid.Col span={{ base: 12, lg: 5 }}>
           <Paper p="md" radius="md" withBorder>
             <Text fw={600} mb="sm">
-              Shift Cash-Up Breakdown
+              {t('dashboard.shiftCashupBreakdown', 'Shift Cash-Up Breakdown')}
             </Text>
             <EChart option={cashupPieOption} loading={isShiftSummaryLoading} height={280} />
           </Paper>
@@ -454,7 +456,7 @@ export default function DashboardScreen() {
         <Grid.Col span={{ base: 12, lg: 7 }}>
           <Paper p="md" radius="md" withBorder>
             <Text fw={600} mb="sm">
-              Recent Shifts — Attendant Count
+              {t('dashboard.recentShiftsAttendantCount', 'Recent Shifts — Attendant Count')}
             </Text>
             <EChart option={shiftsBarOption} loading={isLoading} height={280} />
           </Paper>
@@ -465,9 +467,9 @@ export default function DashboardScreen() {
         <Grid.Col span={12}>
           <Paper p="md" radius="md" withBorder>
             <Group justify="space-between" mb="sm" align="center">
-              <Text fw={600}>Pump Performance - Sales by Pump (Today)</Text>
+              <Text fw={600}>{t('dashboard.pumpPerformanceTitle', 'Pump Performance - Sales by Pump (Today)')}</Text>
               <Text size="xs" c="dimmed">
-                Source: /pts/reports/pump-transactions (pump=0)
+                {t('dashboard.pumpPerformanceSource', 'Source: /pts/reports/pump-transactions (pump=0)')}
               </Text>
             </Group>
             <EChart option={pumpPerformanceBarOption} loading={isPumpPerformanceLoading} height={320} />
@@ -475,7 +477,7 @@ export default function DashboardScreen() {
               <Text size="xs" c="red" mt="xs">
                 {pumpPerformanceError instanceof Error
                   ? pumpPerformanceError.message
-                  : 'Failed to load pump performance data'}
+                  : t('dashboard.failedToLoadPumpPerformance', 'Failed to load pump performance data')}
               </Text>
             )}
           </Paper>
@@ -488,7 +490,7 @@ export default function DashboardScreen() {
           <Paper p="md" radius="md" withBorder>
             <Group gap="xs" mb={4}>
               <IconCash size={18} color="#22c55e" />
-              <Text size="xs" c="dimmed" fw={600}>Cash</Text>
+              <Text size="xs" c="dimmed" fw={600}>{t('dashboard.cash', 'Cash')}</Text>
             </Group>
             <Text fw={700} size="lg">{formatMoney(summary.cashup_today.cash)}</Text>
           </Paper>
@@ -497,7 +499,7 @@ export default function DashboardScreen() {
           <Paper p="md" radius="md" withBorder>
             <Group gap="xs" mb={4}>
               <IconCreditCard size={18} color="#3b82f6" />
-              <Text size="xs" c="dimmed" fw={600}>Card</Text>
+              <Text size="xs" c="dimmed" fw={600}>{t('dashboard.card', 'Card')}</Text>
             </Group>
             <Text fw={700} size="lg">{formatMoney(summary.cashup_today.card)}</Text>
           </Paper>
@@ -506,7 +508,7 @@ export default function DashboardScreen() {
           <Paper p="md" radius="md" withBorder>
             <Group gap="xs" mb={4}>
               <IconDeviceMobile size={18} color="#a855f7" />
-              <Text size="xs" c="dimmed" fw={600}>Mobile</Text>
+              <Text size="xs" c="dimmed" fw={600}>{t('dashboard.mobile', 'Mobile')}</Text>
             </Group>
             <Text fw={700} size="lg">{formatMoney(summary.cashup_today.mobile)}</Text>
           </Paper>
@@ -515,7 +517,7 @@ export default function DashboardScreen() {
           <Paper p="md" radius="md" withBorder>
             <Group gap="xs" mb={4}>
               <IconUsers size={18} color="#f97316" />
-              <Text size="xs" c="dimmed" fw={600}>Debtor</Text>
+              <Text size="xs" c="dimmed" fw={600}>{t('dashboard.debtor', 'Debtor')}</Text>
             </Group>
             <Text fw={700} size="lg">{formatMoney(summary.cashup_today.debtor)}</Text>
           </Paper>
@@ -527,22 +529,22 @@ export default function DashboardScreen() {
         <Grid.Col span={{ base: 12, lg: 8 }}>
           <Paper p="md" radius="md" withBorder>
             <Text fw={600} mb="sm">
-              Shift Cash-Ups
+              {t('dashboard.shiftCashups', 'Shift Cash-Ups')}
             </Text>
             {!activeShift ? (
               <Text size="sm" c="dimmed" ta="center" py="md">
-                No active advanced shift found
+                {t('dashboard.noActiveAdvancedShift', 'No active advanced shift found')}
               </Text>
             ) : (
               <Table horizontalSpacing="sm" verticalSpacing="xs" striped>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Attendant</Table.Th>
-                    <Table.Th>Tag</Table.Th>
-                    <Table.Th>System Total</Table.Th>
-                    <Table.Th>Declared</Table.Th>
-                    <Table.Th>Variance</Table.Th>
-                    <Table.Th>Time</Table.Th>
+                    <Table.Th>{t('dashboard.attendant', 'Attendant')}</Table.Th>
+                    <Table.Th>{t('dashboard.tag', 'Tag')}</Table.Th>
+                    <Table.Th>{t('dashboard.systemTotal', 'System Total')}</Table.Th>
+                    <Table.Th>{t('dashboard.declared', 'Declared')}</Table.Th>
+                    <Table.Th>{t('dashboard.variance', 'Variance')}</Table.Th>
+                    <Table.Th>{t('dashboard.time', 'Time')}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -550,7 +552,7 @@ export default function DashboardScreen() {
                     <Table.Tr>
                       <Table.Td colSpan={6}>
                         <Text size="sm" c="dimmed" ta="center" py="sm">
-                          No cash-ups submitted for this shift yet
+                          {t('dashboard.noCashupsForShift', 'No cash-ups submitted for this shift yet')}
                         </Text>
                       </Table.Td>
                     </Table.Tr>
@@ -558,7 +560,7 @@ export default function DashboardScreen() {
                   {(shiftSummary?.cashups ?? []).map((c) => (
                     <Table.Tr key={c.id}>
                       <Table.Td>
-                        <Text size="sm">{c.attendant_name ?? 'Unknown'}</Text>
+                        <Text size="sm">{c.attendant_name ?? t('dashboard.unknown', 'Unknown')}</Text>
                       </Table.Td>
                       <Table.Td>
                         <Text size="sm" c="dimmed">{c.tag_number ?? '—'}</Text>
@@ -592,12 +594,12 @@ export default function DashboardScreen() {
           <Stack gap="md">
             <Paper p="md" radius="md" withBorder>
               <Text fw={600} mb="sm">
-                Overview
+                {t('dashboard.overview', 'Overview')}
               </Text>
               <Stack gap="xs">
                 {/* Advanced shift stats */}
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Shift Status</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.shiftStatus', 'Shift Status')}</Text>
                   {activeShift ? (
                     <Badge
                       variant="light"
@@ -607,27 +609,27 @@ export default function DashboardScreen() {
                       {activeShift.status}
                     </Badge>
                   ) : (
-                    <Text size="sm" c="dimmed">None</Text>
+                    <Text size="sm" c="dimmed">{t('dashboard.none', 'None')}</Text>
                   )}
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Started</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.started', 'Started')}</Text>
                   <Text size="sm" fw={600}>{fmtDateTime(activeShift?.start_datetime ?? null)}</Text>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Attendants Cashed Up</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.attendantsCashedUp', 'Attendants Cashed Up')}</Text>
                   <Text size="sm" fw={600}>{shiftSummary?.totals.attendants_cashed_up ?? '—'}</Text>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">System Total</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.systemTotal', 'System Total')}</Text>
                   <Text size="sm" fw={600}>{shiftSummary ? formatMoney(shiftSummary.totals.pts_total) : '—'}</Text>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Declared Total</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.declaredTotal', 'Declared Total')}</Text>
                   <Text size="sm" fw={600}>{shiftSummary ? formatMoney(shiftSummary.totals.declared_total) : '—'}</Text>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Shift Variance</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.shiftVariance', 'Shift Variance')}</Text>
                   <Text
                     size="sm"
                     fw={600}
@@ -643,28 +645,28 @@ export default function DashboardScreen() {
 
                 {/* Station-level stats (from dashboard summary) */}
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Debtors</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.debtors', 'Debtors')}</Text>
                   <Text size="sm" fw={600}>{summary.debtors.total}</Text>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Outstanding Debt</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.outstandingDebt', 'Outstanding Debt')}</Text>
                   <Text size="sm" fw={600} c={summary.debtors.total_outstanding > 0 ? 'orange' : undefined}>
                     {formatMoney(summary.debtors.total_outstanding)}
                   </Text>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Vehicles</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.vehicles', 'Vehicles')}</Text>
                   <Group gap={4}>
                     <IconCar size={14} />
                     <Text size="sm" fw={600}>{summary.vehicles}</Text>
                   </Group>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Drivers</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.drivers', 'Drivers')}</Text>
                   <Text size="sm" fw={600}>{summary.drivers}</Text>
                 </Group>
                 <Group justify="space-between">
-                  <Text size="sm" c="dimmed">Price Changes Today</Text>
+                  <Text size="sm" c="dimmed">{t('dashboard.priceChangesToday', 'Price Changes Today')}</Text>
                   <Text size="sm" fw={600}>{summary.price_changes_today}</Text>
                 </Group>
               </Stack>
@@ -673,7 +675,7 @@ export default function DashboardScreen() {
             {/* Recent Shifts mini-list */}
             <Paper p="md" radius="md" withBorder>
               <Text fw={600} mb="sm">
-                Recent Shifts
+                {t('dashboard.recentShifts', 'Recent Shifts')}
               </Text>
               <Stack gap="xs">
                 {summary.recent_shifts.map((s) => (
@@ -681,7 +683,7 @@ export default function DashboardScreen() {
                     <div>
                       <Text size="sm">{fmtDateTime(s.start_datetime)}</Text>
                       <Text size="xs" c="dimmed">
-                        {s.attendant_count} attendant{s.attendant_count !== 1 ? 's' : ''}
+                        {t('dashboard.attendantCount', { count: s.attendant_count, defaultValue: '{{count}} attendant' + (s.attendant_count !== 1 ? 's' : '') })}
                       </Text>
                     </div>
                     <Badge
@@ -695,7 +697,7 @@ export default function DashboardScreen() {
                 ))}
                 {summary.recent_shifts.length === 0 && (
                   <Text size="sm" c="dimmed">
-                    No shifts yet
+                    {t('dashboard.noShiftsYet', 'No shifts yet')}
                   </Text>
                 )}
               </Stack>

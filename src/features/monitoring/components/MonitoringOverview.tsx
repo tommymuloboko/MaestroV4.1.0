@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge, Grid, Group, Paper, Text } from '@mantine/core';
 import { IconAlertTriangle, IconChartLine, IconClockPlay, IconDroplet, IconGasStation } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
@@ -47,6 +48,7 @@ function getStatusBadgeColor(status: string): string {
 }
 
 export function MonitoringOverview() {
+  const { t } = useTranslation();
   const { apiStatus, wsStatus } = useConnectivity();
   const { data: summary } = useDashboardSummary();
   const { data: alerts = [] } = useDashboardAlerts();
@@ -182,7 +184,7 @@ export function MonitoringOverview() {
                 left: 'center',
                 top: 'middle',
                 style: {
-                  text: 'No pump transactions found for today',
+                  text: t('monitoring.noPumpTransactions', 'No pump transactions found for today'),
                   fill: '#64748b',
                   fontSize: 13,
                 },
@@ -194,7 +196,7 @@ export function MonitoringOverview() {
                 left: 'center',
                 top: '35%',
                 style: {
-                  text: 'Total Sales',
+                  text: t('monitoring.totalSales', 'Total Sales'),
                   fill: '#64748b',
                   fontSize: 12,
                 },
@@ -218,7 +220,7 @@ export function MonitoringOverview() {
     <>
       <Paper p="md" radius="md" withBorder mb="md">
         <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-          <Text fw={600}>Live Monitoring Snapshot</Text>
+          <Text fw={600}>{t('monitoring.liveSnapshot', 'Live Monitoring Snapshot')}</Text>
           <Group gap="xs" wrap="wrap">
             <Badge color={getStatusBadgeColor(apiStatus)} variant="light">
               API: {apiStatus}
@@ -238,41 +240,41 @@ export function MonitoringOverview() {
       <Grid mb="md" gutter="md">
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
-            label="Active Pumps"
+            label={t('monitoring.activePumps', 'Active Pumps')}
             value={`${activePumps} / ${safePumps.length}`}
             icon={IconGasStation}
             color="blue"
-            helper={`${fuelingPumps} fueling now`}
+            helper={t('monitoring.fuelingNow', { count: fuelingPumps, defaultValue: '{{count}} fueling now' })}
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
-            label="Open Shifts"
+            label={t('monitoring.openShifts', 'Open Shifts')}
             value={String(openShifts)}
             icon={IconClockPlay}
             color="teal"
-            helper={`${attendantsOnShift} attendants on shift`}
+            helper={t('monitoring.attendantsOnShift', { count: attendantsOnShift, defaultValue: '{{count}} attendants on shift' })}
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
-            label="Tank Alerts"
+            label={t('monitoring.tankAlerts', 'Tank Alerts')}
             value={String(alerts.length)}
             icon={IconAlertTriangle}
             color={alerts.length > 0 ? 'red' : 'teal'}
-            helper={`${criticalAlerts} critical`}
+            helper={t('monitoring.criticalAlerts', { count: criticalAlerts, defaultValue: '{{count}} critical' })}
           />
         </Grid.Col>
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
-            label="Today's Volume"
+            label={t('monitoring.todaysVolume', "Today's Volume")}
             value={`${totals.volume.toLocaleString('en-US', {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })} L`}
             icon={IconDroplet}
             color="orange"
-            helper={`${totals.count} transactions`}
+            helper={t('monitoring.transactions', { count: totals.count, defaultValue: '{{count}} transactions' })}
           />
         </Grid.Col>
       </Grid>
@@ -289,18 +291,18 @@ export function MonitoringOverview() {
             }}
           >
             <Text fw={600} mb="sm">
-              Pump Performance - Sales Share by Pump (Today)
+              {t('monitoring.pumpPerformanceTitle', 'Pump Performance - Sales Share by Pump (Today)')}
             </Text>
             <EChart option={pumpPerformanceOption} loading={isPumpPerformanceLoading} height={300} />
             {!isPumpPerformanceLoading && (
               <Group justify="space-between" mt="sm" gap="xs" wrap="wrap">
                 <Text size="sm" c="dimmed">
-                  Total sales: {formatMoney(totals.amount)}
+                  {t('monitoring.totalSalesLabel', 'Total sales')}: {formatMoney(totals.amount)}
                 </Text>
                 <Group gap={6}>
                   <IconChartLine size={14} />
                   <Text size="sm" c="dimmed">
-                    {pumpPerformanceRows.length} pumps with transactions
+                    {t('monitoring.pumpsWithTransactions', { count: pumpPerformanceRows.length, defaultValue: '{{count}} pumps with transactions' })}
                   </Text>
                 </Group>
               </Group>
@@ -309,7 +311,7 @@ export function MonitoringOverview() {
               <Text size="xs" c="red" mt="xs">
                 {pumpPerformanceError instanceof Error
                   ? pumpPerformanceError.message
-                  : 'Failed to load pump performance data'}
+                  : t('monitoring.failedToLoadPumpPerformance', 'Failed to load pump performance data')}
               </Text>
             )}
           </Paper>
@@ -328,7 +330,7 @@ export function MonitoringOverview() {
             }}
           >
             <Text fw={700} size="sm" mb="md" style={{ color: '#334155', letterSpacing: '0.02em', textTransform: 'uppercase' }}>
-              Pump Status
+              {t('monitoring.pumpStatus', 'Pump Status')}
             </Text>
             <PumpStatusGrid />
           </Paper>
@@ -337,7 +339,7 @@ export function MonitoringOverview() {
         <Grid.Col span={{ base: 12, lg: 4 }}>
           <Paper p="md" radius="md" withBorder>
             <Text fw={600} mb="md">
-              Active Alerts
+              {t('monitoring.activeAlerts', 'Active Alerts')}
             </Text>
             <AlertsWidget />
           </Paper>

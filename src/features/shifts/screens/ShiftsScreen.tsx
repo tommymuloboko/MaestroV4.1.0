@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button, Badge, Loader, Center, Group, Text } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
@@ -31,6 +32,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function ShiftsScreen() {
+  const { t } = useTranslation();
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -52,7 +54,7 @@ export function ShiftsScreen() {
       console.error('Failed to load shifts:', error);
       notifications.show({
         color: 'red',
-        title: 'Failed to load shifts',
+        title: t('shifts.failedToLoad'),
         message: getErrorMessage(error),
       });
       setShifts([]);
@@ -69,27 +71,27 @@ export function ShiftsScreen() {
     () => [
       {
         key: 'attendant',
-        header: 'Attendant',
+        header: t('shifts.attendant'),
         render: (shift: Shift) => shift.attendant_name ?? shift.attendant_no ?? 'Unknown',
       },
       {
         key: 'tag',
-        header: 'Tag',
+        header: t('shifts.tag'),
         render: (shift: Shift) => shift.tag_number,
       },
       {
         key: 'startTime',
-        header: 'Start',
+        header: t('shifts.start'),
         render: (shift: Shift) => formatDateTime(shift.started_at),
       },
       {
         key: 'endTime',
-        header: 'End',
+        header: t('shifts.end'),
         render: (shift: Shift) => (shift.ended_at ? formatDateTime(shift.ended_at) : '-'),
       },
       {
         key: 'status',
-        header: 'Status',
+        header: t('shifts.status'),
         render: (shift: Shift) => {
           const meta = toUiStatus(shift);
           return (
@@ -112,7 +114,7 @@ export function ShiftsScreen() {
                 navigate(paths.shiftDetails(shift.id));
               }}
             >
-              Details
+              {t('common.details')}
             </Button>
             {shift.is_open ? (
               <Button
@@ -125,7 +127,7 @@ export function ShiftsScreen() {
                   setEndShiftOpened(true);
                 }}
               >
-                End
+                {t('shifts.end')}
               </Button>
             ) : null}
             {shift.is_ended && !shift.is_verified && !shift.is_open ? (
@@ -140,7 +142,7 @@ export function ShiftsScreen() {
                   setCloseDeclarationOpened(true);
                 }}
               >
-                Declare
+                {t('shifts.declare')}
               </Button>
             ) : null}
           </Group>
@@ -152,18 +154,18 @@ export function ShiftsScreen() {
 
   const csvColumns: CsvColumnDef<Shift>[] = useMemo(
     () => [
-      { header: 'Attendant', accessor: (s) => s.attendant_name ?? s.attendant_no ?? 'Unknown' },
-      { header: 'Tag', accessor: 'tag_number' },
-      { header: 'Start', accessor: (s) => formatDateTime(s.started_at) },
-      { header: 'End', accessor: (s) => (s.ended_at ? formatDateTime(s.ended_at) : '-') },
-      { header: 'Status', accessor: (s) => toUiStatus(s).label },
+      { header: t('shifts.attendant'), accessor: (s) => s.attendant_name ?? s.attendant_no ?? 'Unknown' },
+      { header: t('shifts.tag'), accessor: 'tag_number' },
+      { header: t('shifts.start'), accessor: (s) => formatDateTime(s.started_at) },
+      { header: t('shifts.end'), accessor: (s) => (s.ended_at ? formatDateTime(s.ended_at) : '-') },
+      { header: t('shifts.status'), accessor: (s) => toUiStatus(s).label },
     ],
     [],
   );
 
   if (isLoading) {
     return (
-      <Screen title="Shifts">
+      <Screen title={t('shifts.title')}>
         <Center h={300}>
           <Loader size="lg" />
         </Center>
@@ -173,21 +175,21 @@ export function ShiftsScreen() {
 
   return (
     <Screen
-      title="Shifts"
+      title={t('shifts.title')}
       actions={
         <Button leftSection={<IconPlus size={16} />} onClick={() => setStartShiftOpened(true)}>
-          Start Shift
+          {t('shifts.startShift')}
         </Button>
       }
     >
       <FiltersBar
-        searchPlaceholder="Search by attendant/tag..."
+        searchPlaceholder={t('shifts.searchPlaceholder')}
         filters={[]}
       />
 
       {shifts.length === 0 ? (
         <Text size="sm" c="dimmed" py="md">
-          No shifts found. Start a new shift to see it here.
+          {t('shifts.noShiftsFound')}
         </Text>
       ) : null}
 
@@ -196,7 +198,7 @@ export function ShiftsScreen() {
         columns={columns}
         isLoading={isLoading}
         getRowKey={(shift) => shift.id}
-        emptyMessage="No shifts found"
+        emptyMessage={t('shifts.noShiftsFound')}
         onRowClick={(shift) => navigate(paths.shiftDetails(shift.id))}
         csvColumns={csvColumns}
         exportFilename="attendant-shifts"
@@ -215,8 +217,8 @@ export function ShiftsScreen() {
           if (!company_id || !station_id || !opened_by_user_id) {
             notifications.show({
               color: 'red',
-              title: 'Missing context',
-              message: 'Could not determine company, station, or user from your session. Please log in again.',
+              title: t('shifts.missingContext'),
+              message: t('shifts.missingContextMsg'),
             });
             return;
           }
@@ -237,8 +239,8 @@ export function ShiftsScreen() {
 
             notifications.show({
               color: 'green',
-              title: 'Shift started',
-              message: 'A new shift was started successfully.',
+              title: t('shifts.shiftStarted'),
+              message: t('shifts.shiftStartedMsg'),
             });
 
             setStartShiftOpened(false);
@@ -246,7 +248,7 @@ export function ShiftsScreen() {
           } catch (error: unknown) {
             notifications.show({
               color: 'red',
-              title: 'Failed to start shift',
+              title: t('shifts.failedToStart'),
               message: getErrorMessage(error),
             });
           }
@@ -266,8 +268,8 @@ export function ShiftsScreen() {
           if (!ended_by_user_id) {
             notifications.show({
               color: 'red',
-              title: 'Missing user',
-              message: 'Could not determine user from your session. Please log in again.',
+              title: t('shifts.missingUser'),
+              message: t('shifts.missingUserMsg'),
             });
             return;
           }
@@ -276,8 +278,8 @@ export function ShiftsScreen() {
             await attendantShiftsApi.endShift(selectedShift.id, { ended_by_user_id, notes });
             notifications.show({
               color: 'green',
-              title: 'Shift ended',
-              message: 'Now submit the close-out declaration.',
+              title: t('shifts.shiftEnded'),
+              message: t('shifts.shiftEndedMsg'),
             });
             // Store shift info for close-declaration, then open that modal
             setDeclarationShiftId(selectedShift.id);
@@ -288,7 +290,7 @@ export function ShiftsScreen() {
           } catch (error: unknown) {
             notifications.show({
               color: 'red',
-              title: 'Failed to end shift',
+              title: t('shifts.failedToEnd'),
               message: getErrorMessage(error),
             });
           }
@@ -309,8 +311,8 @@ export function ShiftsScreen() {
             await attendantShiftsApi.submitCloseDeclaration(declarationShiftId, values);
             notifications.show({
               color: 'green',
-              title: 'Declaration submitted',
-              message: 'Close-out declaration recorded successfully.',
+              title: t('shifts.declarationSubmitted'),
+              message: t('shifts.declarationSubmittedMsg'),
             });
             setCloseDeclarationOpened(false);
             setDeclarationShiftId(null);
@@ -318,7 +320,7 @@ export function ShiftsScreen() {
           } catch (error: unknown) {
             notifications.show({
               color: 'red',
-              title: 'Failed to submit declaration',
+              title: t('shifts.failedToSubmitDeclaration'),
               message: getErrorMessage(error),
             });
           }

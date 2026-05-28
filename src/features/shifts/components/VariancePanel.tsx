@@ -1,5 +1,6 @@
 import { Stack, Group, Text, Paper, ThemeIcon } from '@mantine/core';
 import { IconArrowUp, IconArrowDown, IconMinus } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
 import { formatMoney } from '@/lib/utils/money';
 import type { VerificationResult, CloseDeclaration } from '../types/attendantShifts';
 
@@ -10,6 +11,7 @@ interface VariancePanelProps {
 }
 
 export function VariancePanel({ transactionTotal = 0, declaration, verification }: VariancePanelProps) {
+  const { t } = useTranslation();
   const computed = Number(verification?.computed_total ?? transactionTotal ?? 0);
   const declared = Number(verification?.declared_total ?? declaration?.declared_total ?? 0);
   const counted = Number(verification?.verified_total ?? 0);
@@ -21,7 +23,7 @@ export function VariancePanel({ transactionTotal = 0, declaration, verification 
   if (!hasAny) {
     return (
       <Text size="sm" c="dimmed" ta="center" py="md">
-        Variance data not available
+        {t('shifts.variancePanel.noData')}
       </Text>
     );
   }
@@ -41,24 +43,24 @@ export function VariancePanel({ transactionTotal = 0, declaration, verification 
   return (
     <Stack gap="md">
       <Paper p="sm" bg="gray.0" radius="md">
-        <Text size="xs" c="dimmed" mb="xs">Computed (Expected)</Text>
+        <Text size="xs" c="dimmed" mb="xs">{t('shifts.variancePanel.computed')}</Text>
         <Text size="lg" fw={600}>{formatMoney(computed)}</Text>
       </Paper>
 
       <Paper p="sm" bg="gray.0" radius="md">
-        <Text size="xs" c="dimmed" mb="xs">Declared</Text>
+        <Text size="xs" c="dimmed" mb="xs">{t('shifts.variancePanel.declared')}</Text>
         <Text size="lg" fw={600}>{formatMoney(declared)}</Text>
       </Paper>
 
       <Paper p="sm" bg="gray.0" radius="md">
-        <Text size="xs" c="dimmed" mb="xs">Verified</Text>
+        <Text size="xs" c="dimmed" mb="xs">{t('shifts.variancePanel.verified')}</Text>
         <Text size="lg" fw={600}>{formatMoney(counted)}</Text>
       </Paper>
 
       <Paper p="sm" radius="md" bg={`${getVarianceColor()}.0`}>
         <Group justify="space-between" align="center">
           <div>
-            <Text size="xs" c="dimmed" mb="xs">Variance</Text>
+            <Text size="xs" c="dimmed" mb="xs">{t('shifts.variancePanel.variance')}</Text>
             <Text size="xl" fw={700} c={getVarianceColor()}>
               {formatMoney(variance)}
             </Text>

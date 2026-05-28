@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Badge, Card, Group, Loader, Center, Stack, Table, Text, Tabs, Button,
   SimpleGrid, Paper, Alert,
@@ -41,17 +42,18 @@ function fmtDT(iso: string | null): string {
   return new Date(iso).toLocaleString('en-ZM', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function statusBadge(status: string) {
+function statusBadge(status: string, t: (key: string) => string) {
   const map: Record<string, { label: string; color: string }> = {
-    open: { label: 'OPEN', color: 'blue' },
-    closed: { label: 'CLOSED', color: 'orange' },
-    reconciled: { label: 'RECONCILED', color: 'green' },
+    open: { label: t('manageShifts.open'), color: 'blue' },
+    closed: { label: t('manageShifts.closed'), color: 'orange' },
+    reconciled: { label: t('manageShifts.reconciled'), color: 'green' },
   };
   const m = map[status] ?? { label: status.toUpperCase(), color: 'gray' };
   return <Badge color={m.color} variant="light" size="lg">{m.label}</Badge>;
 }
 
 export function AdvancedShiftDetailsScreen() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: shift, isLoading: shiftLoading } = useRfidShift(id);
@@ -77,8 +79,8 @@ export function AdvancedShiftDetailsScreen() {
     notifications.show({
       id: 'zread-ready',
       color: 'violet',
-      title: '🌙 Night Shift Complete',
-      message: 'All attendants cashed up. Z-Read report is ready.',
+      title: t('manageShifts.nightShiftComplete'),
+      message: t('manageShifts.nightShiftCompleteMsg'),
       autoClose: 6000,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -93,7 +95,7 @@ export function AdvancedShiftDetailsScreen() {
   }, [showZReadBanner, countdown, navigate]);
 
   if (shiftLoading) return <Center h={300}><Loader size="lg" /></Center>;
-  if (!shift) return <Center h={300}><Text c="dimmed">Shift not found</Text></Center>;
+  if (!shift) return <Center h={300}><Text c="dimmed">{t('manageShifts.shiftNotFound')}</Text></Center>;
 
   const allTx = txData?.transactions ?? [];
 
@@ -101,16 +103,16 @@ export function AdvancedShiftDetailsScreen() {
     if (!confirm('End this shift? A new shift will be started automatically.')) return;
     try {
       await closeMut.mutateAsync(shift.id);
-      notifications.show({ color: 'orange', title: 'Shift Ended', message: 'Shift has been closed. Opening a new shift…' });
+      notifications.show({ color: 'orange', title: t('manageShifts.shiftEndedMsg'), message: t('manageShifts.newShiftStartedMsg') });
       const user = getStoredUser();
       const companyId = shift.company_id || user?.companyId || '';
       const stationId = shift.station_id || user?.stationId || getStoredStationId() || '';
       if (companyId && stationId) {
         await openMut.mutateAsync({ company_id: companyId, station_id: stationId });
-        notifications.show({ color: 'green', title: 'New Shift Started', message: 'A new shift has been opened automatically.' });
+        notifications.show({ color: 'green', title: t('manageShifts.newShiftStarted'), message: t('manageShifts.newShiftStartedMsg') });
       }
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Unknown error' });
+      notifications.show({ color: 'red', title: t('manageShifts.failed'), message: e instanceof Error ? e.message : 'Unknown error' });
     }
   };
 
@@ -122,21 +124,21 @@ export function AdvancedShiftDetailsScreen() {
 
   return (
     <Screen
-      title={`Advanced Shift`}
+      title={t('manageShifts.title')}
       actions={
         shift.status === 'open' ? (
           <Button color="orange" variant="light" onClick={handleClose} loading={closeMut.isPending}>
-            End Shift
+            {t('manageShifts.endShift')}
           </Button>
         ) : undefined
       }
     >
       {/* Shift info bar */}
       <Group gap="lg" mb="md">
-        {statusBadge(shift.status)}
+        {statusBadge(shift.status, t)}
         {isNightShift && (
           <Badge color="violet" variant="light" leftSection={<IconMoon size={12} />}>
-            Night Shift
+            {t('manageShifts.nightShift')}
           </Badge>
         )}
         <Text size="sm" c="dimmed">Started: {fmtDT(shift.start_datetime)}</Text>
@@ -148,7 +150,7 @@ export function AdvancedShiftDetailsScreen() {
         <Alert
           color="violet"
           variant="filled"
-          title="🌙 Night Shift Complete — Z-Read Report Ready"
+          title={t('manageShifts.zReadRedirecting')}
           icon={<IconFileReport size={20} />}
           mb="md"
           withCloseButton
@@ -156,10 +158,10 @@ export function AdvancedShiftDetailsScreen() {
         >
           <Group justify="space-between" align="center" wrap="wrap" gap="sm">
             <Text size="sm" c="white">
-              All attendants are cashed up. Automatically redirecting to Z-Read report…
+              {t('manageShifts.nightShiftCompleteMsg')}
             </Text>
             <Group gap="sm">
-              <Text size="sm" fw={700} c="white">in {countdown}s</Text>
+              <Text size="sm" fw={700} c="white">{t('manageShifts.goNow', { n: countdown })}</Text>
               <Button
                 size="xs"
                 color="white"
@@ -167,7 +169,7 @@ export function AdvancedShiftDetailsScreen() {
                 c="violet"
                 onClick={() => navigate(paths.reportZRead)}
               >
-                Go Now
+                {t('manageShifts.goNow')}
               </Button>
             </Group>
           </Group>
@@ -177,28 +179,28 @@ export function AdvancedShiftDetailsScreen() {
       {/* Summary cards */}
       <SimpleGrid cols={{ base: 2, sm: 4 }} mb="md">
         <Paper withBorder p="md" radius="md">
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>Transactions</Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>{t('manageShifts.transactions')}</Text>
           <Text size="xl" fw={700}>{allTx.length}</Text>
         </Paper>
         <Paper withBorder p="md" radius="md">
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>Total Sales</Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>{t('manageShifts.totalSales')}</Text>
           <Text size="xl" fw={700}>{formatMoney(totalAmount)}</Text>
         </Paper>
         <Paper withBorder p="md" radius="md">
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>Total Volume</Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>{t('manageShifts.totalVolume')}</Text>
           <Text size="xl" fw={700}>{formatVolume(totalVolume)}</Text>
         </Paper>
         <Paper withBorder p="md" radius="md">
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>Tagged / Untagged</Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>{t('manageShifts.taggedUntagged')}</Text>
           <Text size="xl" fw={700}>{taggedCount} / {untaggedCount}</Text>
         </Paper>
       </SimpleGrid>
 
       <Tabs defaultValue="attendants">
         <Tabs.List>
-          <Tabs.Tab value="attendants">By Attendant ({attendants.length})</Tabs.Tab>
-          <Tabs.Tab value="transactions">All Transactions ({allTx.length})</Tabs.Tab>
-          {(cashups ?? []).length > 0 && <Tabs.Tab value="cashup">Cash-Up Summary</Tabs.Tab>}
+          <Tabs.Tab value="attendants">{t('manageShifts.byAttendant', { n: attendants.length })}</Tabs.Tab>
+          <Tabs.Tab value="transactions">{t('manageShifts.allTransactions', { n: allTx.length })}</Tabs.Tab>
+          {(cashups ?? []).length > 0 && <Tabs.Tab value="cashup">{t('manageShifts.cashUpSummary')}</Tabs.Tab>}
         </Tabs.List>
 
         {/* ─── BY ATTENDANT TAB ─── */}
@@ -206,7 +208,7 @@ export function AdvancedShiftDetailsScreen() {
           {txLoading ? (
             <Center h={200}><Loader /></Center>
           ) : attendants.length === 0 ? (
-            <Text c="dimmed" ta="center" py="xl">No transactions yet. They will appear here as attendants dispense fuel.</Text>
+            <Text c="dimmed" ta="center" py="xl">{t('manageShifts.noTransactions')}</Text>
           ) : (
             <Stack gap="md">
               {attendants.map((att) => {
@@ -217,12 +219,12 @@ export function AdvancedShiftDetailsScreen() {
                     <Group justify="space-between" mb="xs">
                       <Group gap="sm">
                         <Text fw={600} size="lg">
-                          {att.attendant_name ?? <Text span c="dimmed">UNTAGGED</Text>}
+                          {att.attendant_name ?? <Text span c="dimmed">{t('manageShifts.untagged')}</Text>}
                         </Text>
                         {att.tag && (
                           <Badge variant="light" color="violet" size="sm" ff="monospace">{att.tag}</Badge>
                         )}
-                        {isCashedUp && <Badge color="green" variant="light">Cashed Up</Badge>}
+                        {isCashedUp && <Badge color="green" variant="light">{t('manageShifts.cashedUp')}</Badge>}
                       </Group>
                       <Group gap="sm">
                         <Text size="sm" c="dimmed">{att.count} txns</Text>
@@ -230,7 +232,7 @@ export function AdvancedShiftDetailsScreen() {
                         <Text size="sm" c="dimmed">{formatVolume(att.total_volume)}</Text>
                         {(shift.status === 'closed' || shift.status === 'open') && !isCashedUp && (
                           <Button size="xs" variant="light" onClick={() => setCashupTarget(att)}>
-                            Cash Up
+                            {t('manageShifts.cashUp')}
                           </Button>
                         )}
                       </Group>
@@ -240,11 +242,11 @@ export function AdvancedShiftDetailsScreen() {
                     <Table striped highlightOnHover fz="sm">
                       <Table.Thead>
                         <Table.Tr>
-                          <Table.Th>Time</Table.Th>
-                          <Table.Th>Pump</Table.Th>
-                          <Table.Th>Fuel</Table.Th>
-                          <Table.Th>Volume</Table.Th>
-                          <Table.Th>Amount</Table.Th>
+                          <Table.Th>{t('common.time')}</Table.Th>
+                          <Table.Th>{t('common.pump')}</Table.Th>
+                          <Table.Th>{t('common.fuel')}</Table.Th>
+                          <Table.Th>{t('common.volume')}</Table.Th>
+                          <Table.Th>{t('common.amount')}</Table.Th>
                         </Table.Tr>
                       </Table.Thead>
                       <Table.Tbody>
@@ -274,13 +276,13 @@ export function AdvancedShiftDetailsScreen() {
             <Table striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Time</Table.Th>
-                  <Table.Th>Pump</Table.Th>
-                  <Table.Th>Fuel</Table.Th>
-                  <Table.Th>Attendant</Table.Th>
-                  <Table.Th>Tag</Table.Th>
-                  <Table.Th>Volume</Table.Th>
-                  <Table.Th>Amount</Table.Th>
+                  <Table.Th>{t('common.time')}</Table.Th>
+                  <Table.Th>{t('common.pump')}</Table.Th>
+                  <Table.Th>{t('common.fuel')}</Table.Th>
+                  <Table.Th>{t('common.attendant')}</Table.Th>
+                  <Table.Th>{t('rfidTags.tagNumber')}</Table.Th>
+                  <Table.Th>{t('common.volume')}</Table.Th>
+                  <Table.Th>{t('common.amount')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>

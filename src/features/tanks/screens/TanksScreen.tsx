@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SimpleGrid, Group, Text, Badge, Stack, Loader, Center, ActionIcon } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +12,7 @@ import { useDataSource } from '@/context/DataSourceContext';
 import { DataSourceToggle } from '@/components/DataSourceToggle';
 
 export function TanksScreen() {
+  const { t } = useTranslation();
   const { useSimulator } = useDataSource();
   const navigate = useNavigate();
 
@@ -78,10 +80,10 @@ export function TanksScreen() {
       {/* Header row */}
       <Group gap="sm" justify="space-between">
         <Group gap="sm">
-          <ActionIcon variant="subtle" color="gray" size="lg" onClick={() => navigate(-1)} aria-label="Go back">
+          <ActionIcon variant="subtle" color="gray" size="lg" onClick={() => navigate(-1)} aria-label={t('common.back')}>
             <IconArrowLeft size={20} />
           </ActionIcon>
-          <Text fw={700} size="lg">Tanks</Text>
+          <Text fw={700} size="lg">{t('nav.tank')}</Text>
           <Badge
             variant="outline"
             color="brand"
@@ -110,12 +112,12 @@ export function TanksScreen() {
                 },
               }}
             >
-              {totalAlarms} Alert{totalAlarms > 1 ? 's' : ''}
+              {totalAlarms} {t('tanks.alert', { count: totalAlarms })}
             </Badge>
           )}
           {isSimulatorData && (
             <Badge variant="light" color="gray" size="md">
-              SIMULATOR
+              {t('common.simulator')}
             </Badge>
           )}
         </Group>
@@ -130,7 +132,7 @@ export function TanksScreen() {
       </SimpleGrid>
 
       {tanks.length === 0 && (
-        <Text c="dimmed" ta="center" py="xl">No tanks configured</Text>
+        <Text c="dimmed" ta="center" py="xl">{t('tanks.noTanks')}</Text>
       )}
 
       {/* ── Fuel Delivery Report ── */}

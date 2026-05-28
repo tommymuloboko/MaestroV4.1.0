@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Badge, Center, Grid, Group, Loader, SimpleGrid, Table, Text, Button,
 } from '@mantine/core';
@@ -24,6 +25,7 @@ function fmtDateLabel(d: Date) {
 }
 
 export function VarianceReport() {
+  const { t } = useTranslation();
   const [dateRange, setDateRange] = useState<DateRange>({ start: null, end: null });
   const { stationName } = useStationConfig();
   const { user } = useAuth();
@@ -137,10 +139,10 @@ export function VarianceReport() {
       {/* ── SCREEN UI ──────────────────────────────────────────── */}
       <div className="no-print">
         <Group align="flex-end" gap="xs" mb="xs">
-          <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+          <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           {rows.length > 0 && (
             <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
-              Export CSV
+              {t('reports.exportCsv')}
             </Button>
           )}
         </Group>
@@ -154,21 +156,21 @@ export function VarianceReport() {
             {(dateRange.start && dateRange.end) && (
               <>
                 <SimpleGrid cols={{ base: 2, sm: 5 }} mt="md" mb="lg" spacing="sm">
-                  <ReportKpiCard label="Shifts w/ Variance" value={summary.total} icon={<IconAlertCircle size={22} />} color="orange" />
-                  <ReportKpiCard label="Over (Positive)" value={summary.positiveCount} icon={<IconArrowUpRight size={22} />} color="green" />
-                  <ReportKpiCard label="Under (Negative)" value={summary.negativeCount} icon={<IconArrowDownRight size={22} />} color="red" />
-                  <ReportKpiCard label="Net Variance" value={formatMoney(Math.abs(summary.netVariance))} icon={<IconMinus size={22} />} color={summary.netVariance < 0 ? 'red' : 'green'} subtext={summary.netVariance < 0 ? 'Under' : 'Over'} />
-                  <ReportKpiCard label="Avg Variance" value={formatMoney(Math.abs(summary.avg))} icon={<IconMath size={22} />} color="gray" />
+                  <ReportKpiCard label={t('reports.variance.shiftsWithVariance')} value={summary.total} icon={<IconAlertCircle size={22} />} color="orange" />
+                  <ReportKpiCard label={t('reports.variance.overPositive')} value={summary.positiveCount} icon={<IconArrowUpRight size={22} />} color="green" />
+                  <ReportKpiCard label={t('reports.variance.underNegative')} value={summary.negativeCount} icon={<IconArrowDownRight size={22} />} color="red" />
+                  <ReportKpiCard label={t('reports.variance.netVariance')} value={formatMoney(Math.abs(summary.netVariance))} icon={<IconMinus size={22} />} color={summary.netVariance < 0 ? 'red' : 'green'} subtext={summary.netVariance < 0 ? t('reports.variance.under') : t('reports.variance.over')} />
+                  <ReportKpiCard label={t('reports.variance.avgVariance')} value={formatMoney(Math.abs(summary.avg))} icon={<IconMath size={22} />} color="gray" />
                 </SimpleGrid>
 
                 {rows.length > 0 && (
                   <Grid gutter="sm" mb="lg">
                     <Grid.Col span={{ base: 12, sm: 4 }}>
-                      <ReportSectionTitle>Over vs Under</ReportSectionTitle>
+                      <ReportSectionTitle>{t('reports.variance.overVsUnder')}</ReportSectionTitle>
                       <EChart option={pieOption} height={240} />
                     </Grid.Col>
                     <Grid.Col span={{ base: 12, sm: 8 }}>
-                      <ReportSectionTitle>Variance by Attendant</ReportSectionTitle>
+                      <ReportSectionTitle>{t('reports.variance.varianceByAttendant')}</ReportSectionTitle>
                       <EChart option={barOption} height={240} />
                     </Grid.Col>
                   </Grid>
@@ -176,17 +178,17 @@ export function VarianceReport() {
 
                 {rows.length > 0 && (
                   <>
-                    <ReportSectionTitle>Variance Details</ReportSectionTitle>
+                    <ReportSectionTitle>{t('reports.variance.varianceDetails')}</ReportSectionTitle>
                     <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
                       <Table.Thead>
                         <Table.Tr>
                           <Table.Th>Shift</Table.Th>
-                          <Table.Th>Attendant</Table.Th>
-                          <Table.Th>Start</Table.Th>
-                          <Table.Th>End</Table.Th>
-                          <Table.Th ta="right">Total Sales</Table.Th>
-                          <Table.Th ta="right">Variance</Table.Th>
-                          <Table.Th>Status</Table.Th>
+                          <Table.Th>{t('reports.shiftSummary.attendant')}</Table.Th>
+                          <Table.Th>{t('reports.shiftSummary.start')}</Table.Th>
+                          <Table.Th>{t('reports.shiftSummary.end')}</Table.Th>
+                          <Table.Th ta="right">{t('reports.shiftSummary.sales')}</Table.Th>
+                          <Table.Th ta="right">{t('reports.shiftSummary.variance')}</Table.Th>
+                          <Table.Th>{t('common.status')}</Table.Th>
                         </Table.Tr>
                       </Table.Thead>
                       <Table.Tbody>
@@ -219,7 +221,7 @@ export function VarianceReport() {
 
                 {rows.length === 0 && !isLoading && (
                   <Text size="sm" c="dimmed" ta="center" py="xl">
-                    No variance found for selected period
+                    {t('reports.variance.noVarianceFound')}
                   </Text>
                 )}
               </>
@@ -227,7 +229,7 @@ export function VarianceReport() {
 
             {!dateRange.start && !dateRange.end && (
               <Text size="sm" c="dimmed" ta="center" py="xl">
-                Select a period to generate variance report
+                {t('reports.variance.selectPeriod')}
               </Text>
             )}
           </>

@@ -1,20 +1,21 @@
 import { Badge, Group, Tooltip } from '@mantine/core';
 import { IconWifi, IconWifiOff, IconLoader, IconPlugConnected, IconPlugConnectedX } from '@tabler/icons-react';
 import { useConnectivity } from '@/hooks/useConnectivity';
+import { useTranslation } from 'react-i18next';
 
-const apiConfig = {
-    connected: { color: 'green', label: 'API', icon: IconWifi, tooltip: 'API connected' },
-    disconnected: { color: 'red', label: 'API', icon: IconWifiOff, tooltip: 'API disconnected' },
-    connecting: { color: 'yellow', label: 'API', icon: IconLoader, tooltip: 'Connecting to API...' },
-    error: { color: 'orange', label: 'API', icon: IconWifiOff, tooltip: 'API connection error' },
-};
+const getApiConfig = (t) => ({
+    connected: { color: 'green', label: t('status.api'), icon: IconWifi, tooltip: t('status.api_connected') },
+    disconnected: { color: 'red', label: t('status.api'), icon: IconWifiOff, tooltip: t('status.api_disconnected') },
+    connecting: { color: 'yellow', label: t('status.api'), icon: IconLoader, tooltip: t('status.api_connecting') },
+    error: { color: 'orange', label: t('status.api'), icon: IconWifiOff, tooltip: t('status.api_error') },
+});
 
-const wsConfig = {
-    connected: { color: 'green', label: 'Live', icon: IconPlugConnected, tooltip: 'WebSocket connected — real-time updates active' },
-    disconnected: { color: 'gray', label: 'WS', icon: IconPlugConnectedX, tooltip: 'WebSocket disconnected — using polling' },
-    connecting: { color: 'yellow', label: 'WS', icon: IconLoader, tooltip: 'WebSocket connecting...' },
-    error: { color: 'orange', label: 'WS', icon: IconPlugConnectedX, tooltip: 'WebSocket error — using polling' },
-};
+const getWsConfig = (t) => ({
+    connected: { color: 'green', label: t('status.live'), icon: IconPlugConnected, tooltip: t('status.ws_connected') },
+    disconnected: { color: 'gray', label: t('status.ws'), icon: IconPlugConnectedX, tooltip: t('status.ws_disconnected') },
+    connecting: { color: 'yellow', label: t('status.ws'), icon: IconLoader, tooltip: t('status.ws_connecting') },
+    error: { color: 'orange', label: t('status.ws'), icon: IconPlugConnectedX, tooltip: t('status.ws_error') },
+});
 
 function StatusBadge({ color, label, icon: Icon, tooltip }: { color: string; label: string; icon: typeof IconWifi; tooltip: string }) {
     return (
@@ -48,7 +49,9 @@ function StatusBadge({ color, label, icon: Icon, tooltip }: { color: string; lab
  */
 export default function BackendStatusIndicator() {
     const { apiStatus, wsStatus } = useConnectivity();
-
+    const { t } = useTranslation();
+    const apiConfig = getApiConfig(t);
+    const wsConfig = getWsConfig(t);
     return (
         <Group gap={6}>
             <StatusBadge {...apiConfig[apiStatus]} />

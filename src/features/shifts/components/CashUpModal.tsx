@@ -10,6 +10,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Modal, Stack, NumberInput, Select, Text, Button, Group, Paper,
   Badge, Divider, ActionIcon, Card, TextInput, ScrollArea, Alert,
@@ -103,6 +104,7 @@ export function CashUpModal({
   ptsTransactions = [],
   isLoading,
 }: CashUpModalProps) {
+  const { t } = useTranslation();
   const [declaredCash, setDeclaredCash] = useState(0);
   const [declaredCard, setDeclaredCard] = useState(0);
   const [declaredMobile, setDeclaredMobile] = useState(0);
@@ -204,8 +206,8 @@ export function CashUpModal({
     if (incomplete.length > 0) {
       notifications.show({
         color: 'red',
-        title: 'Incomplete debtor rows',
-        message: 'Each debtor entry needs a debtor, PTS transaction, and driver name.',
+        title: t('shifts.cashUpModal.incompleteRows'),
+        message: t('shifts.cashUpModal.incompleteRowsMsg'),
       });
       return;
     }
@@ -216,8 +218,8 @@ export function CashUpModal({
       if (seen.has(r.pts_txn_id)) {
         notifications.show({
           color: 'red',
-          title: 'Duplicate PTS transaction',
-          message: 'The same PTS transaction cannot be assigned to two debtors.',
+          title: t('shifts.cashUpModal.duplicatePts'),
+          message: t('shifts.cashUpModal.duplicatePtsMsg'),
         });
         return;
       }
@@ -290,26 +292,26 @@ export function CashUpModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={`Cash-Up — Pump ${pumpId ?? '?'}`}
+      title={`${t('shifts.cashUpModal.title')} ${pumpId ?? '?'}`}
       centered
       size="lg"
       scrollAreaComponent={ScrollArea.Autosize}
     >
       <Stack gap="md">
         <Select
-          label="Attendant"
+          label={t('shifts.form.attendant')}
           data={attendantOptions}
           value={selectedAttendant}
           onChange={setSelectedAttendant}
-          placeholder="Select attendant"
+          placeholder={t('shifts.form.selectAttendant')}
           clearable
         />
 
-        <Divider label="Payment Breakdown" labelPosition="center" />
+        <Divider label={t('shifts.cashUpModal.paymentBreakdown')} labelPosition="center" />
 
         <Group grow>
           <NumberInput
-            label="Cash"
+            label={t('common.cash')}
             value={declaredCash}
             onChange={(v) => setDeclaredCash(Number(v) || 0)}
             min={0}
@@ -317,7 +319,7 @@ export function CashUpModal({
             prefix="K "
           />
           <NumberInput
-            label="Card"
+            label={t('shifts.cashUpModal.card')}
             value={declaredCard}
             onChange={(v) => setDeclaredCard(Number(v) || 0)}
             min={0}
@@ -325,7 +327,7 @@ export function CashUpModal({
             prefix="K "
           />
           <NumberInput
-            label="Mobile Money"
+            label={t('common.mobileMoney')}
             value={declaredMobile}
             onChange={(v) => setDeclaredMobile(Number(v) || 0)}
             min={0}
@@ -335,11 +337,11 @@ export function CashUpModal({
         </Group>
 
         {/* ── Debtor Transactions Section ── */}
-        <Divider label="Debtor Sales" labelPosition="center" />
+        <Divider label={t('shifts.cashUpModal.debtorSales')} labelPosition="center" />
 
         <Group justify="space-between">
           <Text size="sm" fw={600}>
-            Debtor Transactions
+            {t('shifts.cashUpModal.debtorTransactions')}
             {debtorRows.length > 0 && (
               <Badge ml="xs" size="sm" variant="light">
                 {debtorRows.length}
@@ -353,13 +355,13 @@ export function CashUpModal({
             onClick={addDebtorRow}
             disabled={pumpPtsTxns.length === 0}
           >
-            Add Debtor
+            {t('shifts.cashUpModal.addDebtor')}
           </Button>
         </Group>
 
         {pumpPtsTxns.length === 0 && (
           <Alert icon={<IconAlertCircle size={16} />} color="gray" variant="light">
-            No PTS transactions available for this pump. Close the shift first to pull PTS data.
+            {t('shifts.cashUpModal.noPtsTransactions')}
           </Alert>
         )}
 
@@ -367,7 +369,7 @@ export function CashUpModal({
           <Card key={row.key} withBorder p="sm" radius="md" bg="gray.0">
             <Group justify="space-between" mb="xs">
               <Text size="xs" fw={600} c="dimmed">
-                Debtor Entry
+              {t('shifts.cashUpModal.debtorEntry')}
               </Text>
               <ActionIcon
                 size="sm"
@@ -382,8 +384,8 @@ export function CashUpModal({
             <Stack gap="xs">
               <Group grow>
                 <Select
-                  label="Debtor Account"
-                  placeholder="Select debtor"
+                  label={t('shifts.cashUpModal.debtorAccount')}
+                  placeholder={t('shifts.cashUpModal.selectDebtor')}
                   data={uniqueDebtors}
                   value={row.debtor_id || null}
                   onChange={(v) => updateRow(row.key, { debtor_id: v ?? '' })}
@@ -391,8 +393,8 @@ export function CashUpModal({
                   size="sm"
                 />
                 <Select
-                  label="PTS Transaction"
-                  placeholder="Select transaction"
+                  label={t('shifts.cashUpModal.ptsTransaction')}
+                  placeholder={t('shifts.cashUpModal.selectTransaction')}
                   data={ptsOptionsForRow(row.pts_txn_id)}
                   value={row.pts_txn_id || null}
                   onChange={(v) => handlePtsSelect(row.key, v)}
@@ -403,15 +405,15 @@ export function CashUpModal({
 
               <Group grow>
                 <TextInput
-                  label="Driver Name"
-                  placeholder="Enter driver name"
+                  label={t('shifts.cashUpModal.driverName')}
+                  placeholder={t('shifts.cashUpModal.driverNamePlaceholder')}
                   value={row.driver_name}
                   onChange={(e) => updateRow(row.key, { driver_name: e.currentTarget.value })}
                   size="sm"
                 />
                 <TextInput
-                  label="Vehicle Reg (optional)"
-                  placeholder="e.g. ABX 1234"
+                  label={t('shifts.cashUpModal.vehicleReg')}
+                  placeholder={t('shifts.cashUpModal.vehicleRegPlaceholder')}
                   value={row.vehicle_id}
                   onChange={(e) => updateRow(row.key, { vehicle_id: e.currentTarget.value })}
                   size="sm"
@@ -443,7 +445,7 @@ export function CashUpModal({
         {debtorRows.length > 0 && (
           <Paper p="xs" withBorder radius="md">
             <Group justify="space-between">
-              <Text size="sm" c="dimmed">Total Debtor Sales:</Text>
+              <Text size="sm" c="dimmed">{t('shifts.cashUpModal.totalDebtorSales')}</Text>
               <Text fw={700}>K {debtorTotal.toFixed(2)}</Text>
             </Group>
           </Paper>
@@ -454,7 +456,7 @@ export function CashUpModal({
 
         <Paper p="sm" withBorder radius="md">
           <Group justify="space-between">
-            <Text fw={600}>Declared Total:</Text>
+            <Text fw={600}>{t('shifts.cashUpModal.declaredTotal')}</Text>
             <Badge size="lg" color="blue" variant="light">
               K {declaredTotal.toFixed(2)}
             </Badge>
@@ -467,7 +469,7 @@ export function CashUpModal({
           loading={submitting || isLoading}
           disabled={pumpId === null}
         >
-          Submit Cash-Up
+          {t('shifts.cashUpModal.submit')}
         </Button>
       </Stack>
     </Modal>

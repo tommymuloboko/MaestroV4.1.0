@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Button,
   Badge,
@@ -62,6 +63,7 @@ function formatDateTime(iso: string | null): string {
 }
 
 export function TagEnrollmentScreen() {
+  const { t } = useTranslation();
   // ─── Reader setup state ──────────────────────────────────
   const [readerName, setReaderName] = useState('Enrollment Reader');
   const [readerIp, setReaderIp] = useState('');
@@ -231,21 +233,21 @@ export function TagEnrollmentScreen() {
   const assignedCount = tags.filter(t => !!t.attendant_id).length;
 
   return (
-    <Screen title="Tag Enrollment">
+    <Screen title={t('enrollment.title')}>
       {/* ─── Reader Setup Card ──────────────────────── */}
       <Card withBorder mb="lg" p="md">
         <Group justify="space-between" mb="sm">
-          <Text fw={600} size="lg">Enrollment Reader</Text>
+          <Text fw={600} size="lg">{t('enrollment.enrollmentReader')}</Text>
           {reader ? (
             <Badge
               color={reader.connected ? 'green' : 'red'}
               variant="light"
               size="lg"
             >
-              {reader.connected ? 'CONNECTED' : 'DISCONNECTED'}
+              {reader.connected ? t('enrollment.connected') : t('enrollment.disconnected')}
             </Badge>
           ) : (
-            <Badge color="gray" variant="light" size="lg">NOT REGISTERED</Badge>
+            <Badge color="gray" variant="light" size="lg">{t('enrollment.notRegistered')}</Badge>
           )}
         </Group>
 
@@ -263,7 +265,7 @@ export function TagEnrollmentScreen() {
                 onClick={handleTest}
                 loading={testMut.isPending}
               >
-                Test Connection
+                {t('enrollment.testConnection')}
               </Button>
               <Button
                 leftSection={<IconPlugOff size={16} />}
@@ -273,7 +275,7 @@ export function TagEnrollmentScreen() {
                 onClick={handleRemove}
                 loading={removeMut.isPending}
               >
-                Remove Reader
+                {t('enrollment.removeReader')}
               </Button>
             </Group>
           </Stack>
@@ -281,16 +283,16 @@ export function TagEnrollmentScreen() {
           <Stack gap="xs">
             <Group grow>
               <TextInput
-                label="Reader Name"
+                label={t('enrollment.readerName')}
                 value={readerName}
                 onChange={(e) => setReaderName(e.currentTarget.value)}
-                placeholder="e.g. Front Desk Reader"
+                placeholder={t('enrollment.readerNamePlaceholder')}
               />
               <TextInput
-                label="IP Address"
+                label={t('enrollment.ipAddress')}
                 value={readerIp}
                 onChange={(e) => setReaderIp(e.currentTarget.value)}
-                placeholder="e.g. 192.168.1.204"
+                placeholder={t('enrollment.ipAddressPlaceholder')}
               />
               <NumberInput
                 label="Port"
@@ -306,7 +308,7 @@ export function TagEnrollmentScreen() {
                 onClick={handleRegisterReader}
                 loading={registerReaderMut.isPending}
               >
-                Register Reader
+                {t('enrollment.registerReader')}
               </Button>
               <Button
                 leftSection={<IconTestPipe size={16} />}
@@ -315,7 +317,7 @@ export function TagEnrollmentScreen() {
                 loading={testMut.isPending}
                 disabled={!readerIp.trim()}
               >
-                Test Connection
+                {t('enrollment.testConnection')}
               </Button>
             </Group>
           </Stack>
@@ -325,8 +327,7 @@ export function TagEnrollmentScreen() {
       {/* ─── Info Alert ─────────────────────────────── */}
       {reader && reader.connected && (
         <Alert icon={<IconInfoCircle size={18} />} color="blue" mb="lg" variant="light">
-          Tap RFID cards on the enrollment reader. Scanned cards appear below as "Pending" —
-          click <b>Register</b> to save them, or <b>Dismiss</b> to discard.
+          {t('enrollment.alertInfo')}
         </Alert>
       )}
 
@@ -334,10 +335,10 @@ export function TagEnrollmentScreen() {
       {pending.length > 0 && (
         <Card withBorder mb="lg" p="md" bg="yellow.0">
           <Group justify="space-between" mb="sm">
-            <Title order={5}>Pending Scans</Title>
+            <Text fw={600} size="lg">{t('enrollment.pendingScans')}</Text>
             <Group gap="xs">
               <Badge size="lg" variant="light" color="yellow">
-                {pending.length} awaiting approval
+                {t('enrollment.awaitingApproval', { count: pending.length })}
               </Badge>
               {pendingQuery.isFetching && <Loader size="xs" />}
             </Group>
@@ -350,19 +351,19 @@ export function TagEnrollmentScreen() {
             columns={[
               {
                 key: 'tag_number',
-                header: 'Tag Number',
+                header: t('enrollment.tagNumber'),
                 render: (row: any) => (
                   <Text fw={600} ff="monospace">{row.tag_number}</Text>
                 ),
               },
               {
                 key: 'scanned_at',
-                header: 'Scanned At',
+                header: t('enrollment.scannedAt'),
                 render: (row: any) => formatDateTime(row.scanned_at),
               },
               {
                 key: 'actions',
-                header: 'Action',
+                header: t('enrollment.action'),
                 render: (row: any) => (
                   <Group gap="xs">
                     <Button
@@ -372,7 +373,7 @@ export function TagEnrollmentScreen() {
                       onClick={() => handleRegisterTag(row.tag_number)}
                       loading={registerTagMut.isPending}
                     >
-                      Register
+                      {t('enrollment.register')}
                     </Button>
                     <Button
                       size="xs"
@@ -382,7 +383,7 @@ export function TagEnrollmentScreen() {
                       onClick={() => handleDismiss(row.tag_number)}
                       loading={dismissMut.isPending}
                     >
-                      Dismiss
+                      {t('enrollment.dismiss')}
                     </Button>
                   </Group>
                 ),
@@ -395,10 +396,10 @@ export function TagEnrollmentScreen() {
       {/* ─── Summary Badges ─────────────────────────── */}
       <Group mb="md" gap="lg">
         <Badge size="lg" variant="light" color="orange">
-          {unassignedCount} Unassigned
+          {t('enrollment.unassignedBadge', { count: unassignedCount })}
         </Badge>
         <Badge size="lg" variant="light" color="green">
-          {assignedCount} Assigned
+          {t('enrollment.assignedBadge', { count: assignedCount })}
         </Badge>
         <Badge size="lg" variant="light" color="blue">
           {tags.length} Registered Tags

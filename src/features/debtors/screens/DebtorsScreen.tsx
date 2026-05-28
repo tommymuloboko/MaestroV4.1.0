@@ -4,6 +4,7 @@
  */
 
 import { useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Grid, Paper, TextInput, Table, Badge, Tabs, Button,
     Group, Text, Loader, Center, ActionIcon, Modal, Stack, ScrollArea,
@@ -71,6 +72,7 @@ function formatCurrency(value: number): string {
 }
 
 export function DebtorsScreen() {
+    const { t } = useTranslation();
     const { data: debtors, isLoading } = useDebtors();
     const createDebtor = useCreateDebtor();
     const updateDebtor = useUpdateDebtor();
@@ -102,14 +104,10 @@ export function DebtorsScreen() {
         if (!editedDebtor || !selectedId) return;
         try {
             await updateDebtor.mutateAsync({ id: selectedId, data: editedDebtor });
-            notifications.show({ color: 'green', title: 'Saved', message: 'Account Holder updated successfully.' });
+            notifications.show({ color: 'green', title: t('common.save'), message: t('debtors.savedMsg') });
             setHasChanges(false);
         } catch (e) {
-            notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Error' });
-        }
-    };
-
-    // Create debtor
+            notifications.show({ color: 'red', title: t('debtors.failed'), message: e instanceof Error ? e.message : t('common.error') });
     const handleCreate = async () => {
         if (!newName.trim()) return;
         try {
@@ -118,28 +116,28 @@ export function DebtorsScreen() {
                 accountNumber: newAccNo.trim(),
                 companyName: newName.trim(),
             });
-            notifications.show({ color: 'green', title: 'Created', message: `${created.companyName} added.` });
+            notifications.show({ color: 'green', title: t('debtors.created'), message: `${created.companyName} ${t('debtors.addedMsg')}` });
             setAddOpen(false);
             setNewName('');
             setNewAccNo('');
             selectDebtor(created);
         } catch (e) {
-            notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Error' });
+            notifications.show({ color: 'red', title: t('debtors.failed'), message: e instanceof Error ? e.message : t('common.error') });
         }
     };
 
     // Delete debtor
     const handleDelete = async (d: Debtor) => {
-        if (!confirm(`Delete account holder "${d.companyName}" (A/C ${d.accountNumber})?`)) return;
+        if (!confirm(t('debtors.deleteConfirm', { name: d.companyName, account: d.accountNumber }))) return;
         try {
             await deleteDebtorMut.mutateAsync(d.id);
-            notifications.show({ color: 'green', title: 'Deleted', message: `${d.companyName} removed.` });
+            notifications.show({ color: 'green', title: t('debtors.deleted'), message: `${d.companyName} ${t('debtors.removedMsg')}` });
             if (selectedId === d.id) {
                 setSelectedId(null);
                 setEditedDebtor(null);
             }
         } catch (e) {
-            notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Error' });
+            notifications.show({ color: 'red', title: t('debtors.failed'), message: e instanceof Error ? e.message : t('common.error') });
         }
     };
 
@@ -154,7 +152,7 @@ export function DebtorsScreen() {
 
     if (isLoading) {
         return (
-            <Screen title="Account Holders">
+            <Screen title={t('debtors.title')}>
                 <Center h={300}><Loader size="lg" /></Center>
             </Screen>
         );
@@ -162,10 +160,10 @@ export function DebtorsScreen() {
 
     return (
         <Screen
-            title="Account Holders"
+            title={t('debtors.title')}
             actions={
                 <Button leftSection={<IconPlus size={16} />} onClick={() => { setNewName(''); setNewAccNo(''); setAddOpen(true); }}>
-                    New Account Holder
+                    {t('debtors.newAccount')}
                 </Button>
             }
         >
@@ -174,7 +172,7 @@ export function DebtorsScreen() {
                 <Grid.Col span={{ base: 12, md: 4, lg: 3 }}>
                     <Paper p="sm" withBorder radius="md" h="100%">
                         <TextInput
-                            placeholder="Search debtors..."
+                            placeholder={t('debtors.searchPlaceholder')}
                             leftSection={<IconSearch size={16} />}
                             value={search}
                             onChange={(e) => setSearch(e.currentTarget.value)}
@@ -184,9 +182,9 @@ export function DebtorsScreen() {
                             <Table striped highlightOnHover>
                                 <Table.Thead>
                                     <Table.Tr>
-                                        <Table.Th>A/C</Table.Th>
-                                        <Table.Th>Name</Table.Th>
-                                        <Table.Th ta="right">Balance</Table.Th>
+                                        <Table.Th>{t('debtors.account')}</Table.Th>
+                                        <Table.Th>{t('common.name')}</Table.Th>
+                                        <Table.Th ta="right">{t('common.balance')}</Table.Th>
                                         <Table.Th />
                                     </Table.Tr>
                                 </Table.Thead>
@@ -219,7 +217,7 @@ export function DebtorsScreen() {
                             </Table>
                             {filtered.length === 0 && (
                                 <Text size="sm" c="dimmed" ta="center" py="md">
-                                    {search ? 'No matching debtors' : 'No debtors yet'}
+                                    {search ? t('debtors.noMatching') : t('debtors.noDebtors')}
                                 </Text>
                             )}
                         </ScrollArea>
@@ -240,23 +238,23 @@ export function DebtorsScreen() {
                                 <Group gap="sm">
                                     {hasChanges && (
                                         <Button size="sm" loading={updateDebtor.isPending} onClick={handleSave}>
-                                            Save Changes
+                                            {t('debtors.saveChanges')}
                                         </Button>
                                     )}
                                     <Button size="sm" variant="subtle" onClick={() => { setSelectedId(null); setEditedDebtor(null); }}>
-                                        Close
+                                        {t('common.close')}
                                     </Button>
                                 </Group>
                             </Group>
 
                             <Tabs defaultValue="general">
                                 <Tabs.List mb="md">
-                                    <Tabs.Tab value="general" leftSection={<IconUser size={16} />}>General</Tabs.Tab>
-                                    <Tabs.Tab value="settings" leftSection={<IconSettings size={16} />}>Settings</Tabs.Tab>
-                                    <Tabs.Tab value="discount" leftSection={<IconDiscount size={16} />}>Discount</Tabs.Tab>
-                                    <Tabs.Tab value="vehicles" leftSection={<IconCar size={16} />}>Vehicles</Tabs.Tab>
-                                    <Tabs.Tab value="drivers" leftSection={<IconSteeringWheel size={16} />}>Drivers</Tabs.Tab>
-                                    <Tabs.Tab value="enquiry" leftSection={<IconReceipt size={16} />}>Transaction Enquiry</Tabs.Tab>
+                                    <Tabs.Tab value="general" leftSection={<IconUser size={16} />}>{t('debtors.tabGeneral')}</Tabs.Tab>
+                                    <Tabs.Tab value="settings" leftSection={<IconSettings size={16} />}>{t('debtors.tabSettings')}</Tabs.Tab>
+                                    <Tabs.Tab value="discount" leftSection={<IconDiscount size={16} />}>{t('debtors.tabDiscount')}</Tabs.Tab>
+                                    <Tabs.Tab value="vehicles" leftSection={<IconCar size={16} />}>{t('debtors.tabVehicles')}</Tabs.Tab>
+                                    <Tabs.Tab value="drivers" leftSection={<IconSteeringWheel size={16} />}>{t('debtors.tabDrivers')}</Tabs.Tab>
+                                    <Tabs.Tab value="enquiry" leftSection={<IconReceipt size={16} />}>{t('debtors.tabEnquiry')}</Tabs.Tab>
                                 </Tabs.List>
 
                                 <Tabs.Panel value="general">
@@ -289,8 +287,8 @@ export function DebtorsScreen() {
                             <Center h={300}>
                                 <Stack align="center" gap="sm">
                                     <IconUser size={48} color="var(--mantine-color-gray-5)" />
-                                    <Text size="lg" c="dimmed">Select a debtor from the list</Text>
-                                    <Text size="sm" c="dimmed">or click "New Account Holder" to create one</Text>
+                                    <Text size="lg" c="dimmed">{t('debtors.selectPrompt')}</Text>
+                                    <Text size="sm" c="dimmed">{t('debtors.orCreateNew')}</Text>
                                 </Stack>
                             </Center>
                         </Paper>

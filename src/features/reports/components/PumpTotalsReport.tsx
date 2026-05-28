@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Table, Text, Loader, Center, Group, Select, Badge, Paper, Stack,
   ThemeIcon, Box, Tabs, SimpleGrid, Button,
@@ -81,6 +82,7 @@ function fmtDate(d: Date, endOfDay = false) {
 // ─── Component ──────────────────────────────────────────────
 
 export function PumpTotalsReport() {
+  const { t } = useTranslation();
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
@@ -273,14 +275,14 @@ export function PumpTotalsReport() {
       {/* ── Filters ── */}
       <Group gap="md" align="flex-end" wrap="wrap">
         <Select
-          label="Pump"
+          label={t('common.pump')}
           data={PUMP_OPTIONS}
           value={pumpFilter}
           onChange={(v) => setPumpFilter(v ?? 'all')}
           w={160}
           allowDeselect={false}
         />
-        <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+        <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
         {data.length > 0 && (
           <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
             Export CSV
@@ -297,10 +299,10 @@ export function PumpTotalsReport() {
         <Tabs value={tab} onChange={setTab} variant="pills" radius="md">
           <Tabs.List mb="md">
             <Tabs.Tab value="dashboard" leftSection={<IconChartBar size={16} />}>
-              Dashboard
+              {t('reports.pumpTotals.dashboard')}
             </Tabs.Tab>
             <Tabs.Tab value="transactions" leftSection={<IconListDetails size={16} />}>
-              Transactions ({data.length})
+              {t('reports.pumpTotals.transactionsTable')} ({data.length})
             </Tabs.Tab>
           </Tabs.List>
 
@@ -310,19 +312,19 @@ export function PumpTotalsReport() {
               {/* Summary cards */}
               <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
                 <Paper p="md" radius="md" withBorder>
-                  <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>Transactions</Text>
+                  <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>{t('reports.pumpTotals.transactions')}</Text>
                   <Text size="xl" fw={800}>{summary.txCount}</Text>
                 </Paper>
                 <Paper p="md" radius="md" withBorder>
-                  <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>Total Volume</Text>
+                  <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>{t('reports.pumpTotals.totalVolume')}</Text>
                   <Text size="xl" fw={800}>{formatVolume(summary.totalVolume)}</Text>
                 </Paper>
                 <Paper p="md" radius="md" withBorder>
-                  <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>Total Sales</Text>
+                  <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>{t('reports.pumpTotals.totalSales')}</Text>
                   <Text size="xl" fw={800}>{formatMoney(summary.totalAmount)}</Text>
                 </Paper>
                 <Paper p="md" radius="md" withBorder>
-                  <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>Avg per Txn</Text>
+                  <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>{t('reports.pumpTotals.avgPerTxn')}</Text>
                   <Text size="xl" fw={800}>
                     {summary.txCount > 0 ? formatMoney(summary.totalAmount / summary.txCount) : '—'}
                   </Text>
@@ -361,7 +363,7 @@ export function PumpTotalsReport() {
 
               {data.length === 0 && (
                 <Text size="sm" c="dimmed" ta="center" py="xl">
-                  No transactions found for the selected period
+                  {t('reports.pumpTotals.noTransactionsFound')}
                 </Text>
               )}
             </Stack>
@@ -374,13 +376,13 @@ export function PumpTotalsReport() {
                 <Table striped highlightOnHover withTableBorder withColumnBorders>
                   <Table.Thead>
                     <Table.Tr>
-                      <Table.Th>Time</Table.Th>
-                      <Table.Th>Pump</Table.Th>
-                      <Table.Th>Fuel</Table.Th>
-                      <Table.Th>Tx #</Table.Th>
-                      <Table.Th ta="right">Volume (L)</Table.Th>
-                      <Table.Th ta="right">Price</Table.Th>
-                      <Table.Th ta="right">Amount</Table.Th>
+                      <Table.Th>{t('common.time')}</Table.Th>
+                      <Table.Th>{t('common.pump')}</Table.Th>
+                      <Table.Th>{t('common.fuel')}</Table.Th>
+                      <Table.Th>{t('reports.pumpTotals.transactionNo')}</Table.Th>
+                      <Table.Th ta="right">{t('reports.pumpTotals.volumeL')}</Table.Th>
+                      <Table.Th ta="right">{t('reports.pumpTotals.pricePerL')}</Table.Th>
+                      <Table.Th ta="right">{t('common.amount')}</Table.Th>
                       <Table.Th ta="right">Totalizer</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
@@ -430,7 +432,7 @@ export function PumpTotalsReport() {
               </Box>
             ) : (
               <Text size="sm" c="dimmed" ta="center" py="xl">
-                No transactions found for the selected period
+                {t('reports.pumpTotals.noTransactionsFound')}
               </Text>
             )}
           </Tabs.Panel>

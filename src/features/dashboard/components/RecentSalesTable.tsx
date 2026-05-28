@@ -1,4 +1,5 @@
 import { Badge, Box, Group, Loader, Paper, Table, Text, UnstyledButton } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { IconFileOff } from '@tabler/icons-react';
 
 export interface RecentTransactionRow {
@@ -23,15 +24,16 @@ interface RecentSalesTableProps {
 }
 
 export function RecentSalesTable({ rows, loading, onViewAll }: RecentSalesTableProps) {
+  const { t } = useTranslation();
   return (
     <Paper p="md" radius="md" withBorder bg="white">
       <Group justify="space-between" align="center" mb="sm">
         <div>
           <Text fw={600}>
-            Recent Transactions
+            {t('dashboard.recentTransactions')}
           </Text>
           <Text c="dimmed" size="xs">
-            Last 5 transactions
+            {t('dashboard.last5Transactions')}
           </Text>
         </div>
 
@@ -43,7 +45,7 @@ export function RecentSalesTable({ rows, loading, onViewAll }: RecentSalesTableP
             fontSize: '0.85rem',
           }}
         >
-          View All
+          {t('dashboard.viewAll')}
         </UnstyledButton>
       </Group>
 
@@ -51,12 +53,12 @@ export function RecentSalesTable({ rows, loading, onViewAll }: RecentSalesTableP
         <Table horizontalSpacing="sm" verticalSpacing="xs" miw={760}>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>TIME</Table.Th>
-              <Table.Th>REFERENCE</Table.Th>
-              <Table.Th>PUMP</Table.Th>
-              <Table.Th>AMOUNT</Table.Th>
-              <Table.Th>PAYMENT</Table.Th>
-              <Table.Th>STATUS</Table.Th>
+              <Table.Th>{t('dashboard.colTime')}</Table.Th>
+              <Table.Th>{t('dashboard.colReference')}</Table.Th>
+              <Table.Th>{t('dashboard.colPump')}</Table.Th>
+              <Table.Th>{t('dashboard.colAmount')}</Table.Th>
+              <Table.Th>{t('dashboard.colPayment')}</Table.Th>
+              <Table.Th>{t('dashboard.colStatus')}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -100,7 +102,7 @@ export function RecentSalesTable({ rows, loading, onViewAll }: RecentSalesTableP
                 <Table.Td colSpan={6}>
                   <Group justify="center" gap="xs" py="md">
                     <IconFileOff size={18} />
-                    <Text c="dimmed" size="sm">No transactions found</Text>
+                    <Text c="dimmed" size="sm">{t('dashboard.noTransactions')}</Text>
                   </Group>
                 </Table.Td>
               </Table.Tr>

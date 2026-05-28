@@ -1,4 +1,5 @@
 import { Button, Group, Paper, Text } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import type { TablerIcon } from '@tabler/icons-react';
 
 export interface DashboardQuickActionItem {
@@ -14,10 +15,11 @@ interface DashboardQuickActionsProps {
 }
 
 export function DashboardQuickActions({ actions, centered = false }: DashboardQuickActionsProps) {
+  const { t } = useTranslation();
   return (
     <Paper p="md" radius="md" withBorder bg="white">
       <Text fw={600} mb="sm" ta={centered ? 'center' : 'left'}>
-        Quick Actions
+        {t('dashboard.quickActions')}
       </Text>
 
       <Group gap="sm" wrap="wrap" justify={centered ? 'center' : 'flex-start'}>

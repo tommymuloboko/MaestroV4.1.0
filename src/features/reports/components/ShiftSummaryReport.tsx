@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Table, Text, Badge, Loader, Center, SimpleGrid, Grid, Group, Button,
 } from '@mantine/core';
@@ -42,6 +43,7 @@ function getDuration(start: string, end: string): string {
 }
 
 export function ShiftSummaryReport() {
+  const { t } = useTranslation();
   const [dateRange, setDateRange] = useState<DateRange>({ start: null, end: null });
   const { stationName } = useStationConfig();
   const { user } = useAuth();
@@ -153,10 +155,10 @@ export function ShiftSummaryReport() {
       {/* ── SCREEN UI ──────────────────────────────────────────── */}
       <div className="no-print">
         <Group align="flex-end" gap="xs" mb="xs">
-          <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+          <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           {data.length > 0 && (
             <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
-              Export CSV
+              {t('reports.exportCsv')}
             </Button>
           )}
         </Group>
@@ -171,45 +173,45 @@ export function ShiftSummaryReport() {
               <>
                 {/* KPI Cards */}
                 <SimpleGrid cols={{ base: 2, sm: 5 }} spacing="sm" mt="md" mb="lg">
-                  <ReportKpiCard label="Total Shifts" value={kpis.total} icon={<IconList size={22} />} color="blue" />
-                  <ReportKpiCard label="Verified" value={kpis.verified} icon={<IconCircleCheck size={22} />} color="green" />
-                  <ReportKpiCard label="Pending / Disputed" value={kpis.issues} icon={<IconAlertTriangle size={22} />} color="orange" />
-                  <ReportKpiCard label="Total Sales" value={formatMoney(kpis.totalSales)} icon={<IconCurrencyDollar size={22} />} color="teal" />
+                  <ReportKpiCard label={t('reports.shiftSummary.totalShifts')} value={kpis.total} icon={<IconList size={22} />} color="blue" />
+                  <ReportKpiCard label={t('reports.shiftSummary.verified')} value={kpis.verified} icon={<IconCircleCheck size={22} />} color="green" />
+                  <ReportKpiCard label={t('reports.shiftSummary.pendingDisputed')} value={kpis.issues} icon={<IconAlertTriangle size={22} />} color="orange" />
+                  <ReportKpiCard label={t('reports.shiftSummary.totalSales')} value={formatMoney(kpis.totalSales)} icon={<IconCurrencyDollar size={22} />} color="teal" />
                   <ReportKpiCard
-                    label="Net Variance"
+                    label={t('reports.shiftSummary.netVariance')}
                     value={formatMoney(Math.abs(kpis.netVariance))}
                     icon={<IconTrendingUp size={22} />}
                     color={kpis.netVariance < 0 ? 'red' : 'green'}
-                    subtext={kpis.netVariance < 0 ? 'Under' : 'Over'}
+                    subtext={kpis.netVariance < 0 ? t('reports.shiftSummary.under') : t('reports.shiftSummary.over')}
                   />
                 </SimpleGrid>
 
                 {/* Charts */}
                 <Grid gutter="sm" mb="lg">
                   <Grid.Col span={{ base: 12, sm: 4 }}>
-                    <ReportSectionTitle>Status Distribution</ReportSectionTitle>
+                    <ReportSectionTitle>{t('reports.shiftSummary.statusDistribution')}</ReportSectionTitle>
                     <EChart option={pieOption} height={240} />
                   </Grid.Col>
                   <Grid.Col span={{ base: 12, sm: 8 }}>
-                    <ReportSectionTitle>Daily Sales Trend</ReportSectionTitle>
+                    <ReportSectionTitle>{t('reports.shiftSummary.dailySalesTrend')}</ReportSectionTitle>
                     <EChart option={barOption} height={240} />
                   </Grid.Col>
                 </Grid>
 
                 {/* Table */}
-                <ReportSectionTitle>Shift Details</ReportSectionTitle>
+                <ReportSectionTitle>{t('reports.shiftSummary.shiftDetails')}</ReportSectionTitle>
                 <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
                   <Table.Thead>
                     <Table.Tr>
-                      <Table.Th>Attendant</Table.Th>
-                      <Table.Th>Start</Table.Th>
-                      <Table.Th>End</Table.Th>
-                      <Table.Th>Duration</Table.Th>
-                      <Table.Th ta="right">Sales</Table.Th>
-                      <Table.Th ta="right">Volume</Table.Th>
-                      <Table.Th ta="right">Txns</Table.Th>
-                      <Table.Th ta="right">Variance</Table.Th>
-                      <Table.Th>Status</Table.Th>
+                      <Table.Th>{t('reports.shiftSummary.attendant')}</Table.Th>
+                      <Table.Th>{t('reports.shiftSummary.start')}</Table.Th>
+                      <Table.Th>{t('reports.shiftSummary.end')}</Table.Th>
+                      <Table.Th>{t('reports.shiftSummary.duration')}</Table.Th>
+                      <Table.Th ta="right">{t('reports.shiftSummary.sales')}</Table.Th>
+                      <Table.Th ta="right">{t('common.volume')}</Table.Th>
+                      <Table.Th ta="right">{t('reports.shiftSummary.txns')}</Table.Th>
+                      <Table.Th ta="right">{t('reports.shiftSummary.variance')}</Table.Th>
+                      <Table.Th>{t('common.status')}</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -241,12 +243,12 @@ export function ShiftSummaryReport() {
 
             {data.length === 0 && dateRange.start && dateRange.end && (
               <Text size="sm" c="dimmed" ta="center" py="xl">
-                No shift data for selected period
+                {t('reports.shiftSummary.noShiftData')}
               </Text>
             )}
             {!dateRange.start && !dateRange.end && (
               <Text size="sm" c="dimmed" ta="center" py="xl">
-                Select a period to view shift summary
+                {t('reports.shiftSummary.selectPeriod')}
               </Text>
             )}
           </>

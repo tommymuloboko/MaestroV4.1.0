@@ -1,0 +1,25 @@
+{
+  "loading": "Loading...",
+  "tank": {
+    "notFoundTitle": "Tank Not Found",
+    "notFound": "Tank not found",
+    "levelTrend": "Level Trend",
+    "ptsMeasurements": "PTS measurements",
+    "noMeasurements": "No measurements found for this period",
+    "measurementLog": "Measurement Log",
+    "readings": "readings",
+    "datetime": "DateTime",
+    "status": "Status",
+    "volumeL": "Volume (L)",
+    "heightMm": "Height (mm)",
+    "temp": "Temp",
+    "ullageL": "Ullage (L)",
+    "fillPercent": "Fill %",
+    "alerts": "Alerts",
+    "active": "Active"
+  },
+  "common": {
+    "period": "Period",
+    "refresh": "Refresh"
+  }
+}

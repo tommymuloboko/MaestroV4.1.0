@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Paper,
   Stack,
@@ -19,6 +20,9 @@ import {
   IconSettings,
   IconUserCog,
   IconBook2,
+  IconLanguage,
+  IconDroplet,
+  IconGasStation,
 } from '@tabler/icons-react';
 import { Screen } from '@/layouts/Screen';
 import { StationConfigPanel } from '../components/StationConfigPanel';
@@ -27,8 +31,11 @@ import { PaymentTypesPanel } from '../components/PaymentTypesPanel';
 import { PrintersPanel } from '../components/PrintersPanel';
 import { AccountPanel } from '../components/AccountPanel';
 import { UserGuidePanel } from '../components/UserGuidePanel';
+import { LanguagePanel } from '../components/LanguagePanel';
+import { TanksConfigPanel } from '../components/TanksConfigPanel';
+import { PumpsConfigPanel } from '../components/PumpsConfigPanel';
 
-type SettingsTab = 'station' | 'attendants' | 'payments' | 'printers' | 'account' | 'user-guide';
+type SettingsTab = 'station' | 'tanks-config' | 'pumps-config' | 'attendants' | 'payments' | 'printers' | 'account' | 'user-guide' | 'language';
 
 interface SettingsNavItem {
   value: SettingsTab;
@@ -39,51 +46,8 @@ interface SettingsNavItem {
   disabled?: boolean;
 }
 
-const navItems: SettingsNavItem[] = [
-  {
-    value: 'station',
-    label: 'Station Config',
-    description: 'Station ID and name',
-    icon: IconBuilding,
-    color: 'blue',
-  },
-  {
-    value: 'attendants',
-    label: 'Attendants & Tags',
-    description: 'Staff tags and assignments',
-    icon: IconUserPlus,
-    color: 'green',
-    disabled: true,
-  },
-  {
-    value: 'payments',
-    label: 'Payment Types',
-    description: 'Configure payment methods',
-    icon: IconCreditCard,
-    color: 'grape',
-  },
-  {
-    value: 'printers',
-    label: 'Printers',
-    description: 'Receipt and report printing',
-    icon: IconPrinter,
-    color: 'teal',
-  },
-  {
-    value: 'account',
-    label: 'My Account',
-    description: 'Change username and password',
-    icon: IconUserCog,
-    color: 'gray',
-  },
-  {
-    value: 'user-guide',
-    label: 'User Guide',
-    description: 'How to use Maestro-Lite',
-    icon: IconBook2,
-    color: 'orange',
-  },
-];
+const navItems: SettingsNavItem[] = [];  // defined inside component using t()
+
 
 function SettingsNavButton({
   item,
@@ -149,6 +113,10 @@ function SettingsContent({ tab }: { tab: SettingsTab }) {
   switch (tab) {
     case 'station':
       return <StationConfigPanel />;
+    case 'tanks-config':
+      return <TanksConfigPanel />;
+    case 'pumps-config':
+      return <PumpsConfigPanel />;
     case 'attendants':
       return <AttendantsTagsPanel />;
     case 'payments':
@@ -159,18 +127,33 @@ function SettingsContent({ tab }: { tab: SettingsTab }) {
       return <AccountPanel />;
     case 'user-guide':
       return <UserGuidePanel />;
+    case 'language':
+      return <LanguagePanel />;
     default:
       return null;
   }
 }
 
 export function SettingsScreen() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTab>('station');
+
+  const navItems: SettingsNavItem[] = [
+    { value: 'station', label: t('settings.stationConfig'), description: t('settings.stationConfigDesc'), icon: IconBuilding, color: 'blue' },
+    { value: 'tanks-config', label: t('settings.tanksConfig', 'Tanks Configuration'), description: t('settings.tanksConfigDesc', 'View and manage tank setup'), icon: IconDroplet, color: 'cyan' },
+    { value: 'pumps-config', label: t('settings.pumpsConfig', 'Pumps Configuration'), description: t('settings.pumpsConfigDesc', 'View and manage pump setup'), icon: IconGasStation, color: 'teal' },
+    { value: 'attendants', label: t('settings.attendantsTags'), description: t('settings.attendantsTagsDesc'), icon: IconUserPlus, color: 'green', disabled: true },
+    { value: 'payments', label: t('settings.paymentTypes'), description: t('settings.paymentTypesDesc'), icon: IconCreditCard, color: 'grape' },
+    { value: 'printers', label: t('settings.printers'), description: t('settings.printersDesc'), icon: IconPrinter, color: 'teal' },
+    { value: 'account', label: t('settings.myAccount'), description: t('settings.myAccountDesc'), icon: IconUserCog, color: 'gray' },
+    { value: 'user-guide', label: t('settings.userGuide'), description: t('settings.userGuideDesc'), icon: IconBook2, color: 'orange' },
+    { value: 'language', label: t('settings.language'), description: t('settings.languageDesc'), icon: IconLanguage, color: 'violet' },
+  ];
 
   const activeItem = navItems.find((item) => item.value === activeTab);
 
   return (
-    <Screen title="Settings" showBack={false}>
+    <Screen title={t('settings.title')} showBack={false}>
       <Box
         style={{
           display: 'grid',
@@ -186,7 +169,7 @@ export function SettingsScreen() {
               <IconSettings size={18} stroke={1.5} />
             </ThemeIcon>
             <Text fw={600} size="sm" c="var(--grey-700)">
-              Configuration
+              {t('settings.configuration')}
             </Text>
           </Group>
 

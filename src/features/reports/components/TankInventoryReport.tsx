@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Badge, Button, Center, Group, Loader, Paper, Progress, SimpleGrid,
   Stack, Table, Text, ThemeIcon,
@@ -58,6 +59,7 @@ function fillLevelColor(pct: number): string {
 // ─── Component ───────────────────────────────────────────────
 
 export function TankInventoryReport() {
+  const { t } = useTranslation();
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
@@ -156,13 +158,13 @@ export function TankInventoryReport() {
   return (
     <div>
       <Group align="flex-end" gap="xs" mb="md">
-        <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+        <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
         <Button onClick={fetchReport} loading={isLoading} leftSection={<IconRefresh size={16} />} size="sm">
-          Load Report
+          {t('reports.loadReport')}
         </Button>
         {data.length > 0 && (
           <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
-            Export CSV
+            {t('reports.exportCsv')}
           </Button>
         )}
       </Group>
@@ -173,7 +175,7 @@ export function TankInventoryReport() {
         <Center h={280}><Loader size="lg" /></Center>
       ) : data.length === 0 ? (
         <Center h={200}>
-          <Text c="dimmed">Select a date range and click Load Report</Text>
+          <Text c="dimmed">{t('reports.tankInventory.selectDateRange')}</Text>
         </Center>
       ) : (
         <>
@@ -229,27 +231,27 @@ export function TankInventoryReport() {
           {/* ── Volume Trend Chart ── */}
           {data.length > 1 && (
             <Paper withBorder p="md" radius="md" mb="md">
-              <ReportSectionTitle>Volume Trend</ReportSectionTitle>
+              <ReportSectionTitle>{t('reports.tankInventory.volumeTrend')}</ReportSectionTitle>
               <EChart option={trendOption} height={300} />
             </Paper>
           )}
 
           {/* ── Measurements Table ── */}
           <Paper withBorder p="md" radius="md">
-            <ReportSectionTitle>{`All Measurements (${data.length})`}</ReportSectionTitle>
+            <ReportSectionTitle>{`${t('reports.tankInventory.allMeasurements')} (${data.length})`}</ReportSectionTitle>
             <Table striped highlightOnHover fz="sm" withTableBorder>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>DateTime</Table.Th>
                   <Table.Th>Tank</Table.Th>
-                  <Table.Th>Fuel Grade</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                  <Table.Th ta="right">Volume (L)</Table.Th>
-                  <Table.Th ta="right">Height (mm)</Table.Th>
-                  <Table.Th ta="right">Water (L)</Table.Th>
-                  <Table.Th ta="right">Temp (°C)</Table.Th>
-                  <Table.Th ta="right">Ullage (L)</Table.Th>
-                  <Table.Th ta="right">Fill %</Table.Th>
+                  <Table.Th>{t('common.fuel')}</Table.Th>
+                  <Table.Th>{t('common.status')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankInventory.volumeL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankInventory.heightMm')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankInventory.waterL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankInventory.tempC')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankInventory.ullageL')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.tankInventory.fillPct')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>

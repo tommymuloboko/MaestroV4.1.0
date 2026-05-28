@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, Stack, Select, Button, Text } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { attendantShiftsApi } from '../api/attendantShiftsApi';
@@ -16,6 +17,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function StartShiftModal({ opened, onClose, onSubmit, isLoading }: StartShiftModalProps) {
+  const { t } = useTranslation();
   const [attendants, setAttendants] = useState<Attendant[]>([]);
   const [tags, setTags] = useState<AttendantTag[]>([]);
   const [loadingMasters, setLoadingMasters] = useState(false);
@@ -27,8 +29,8 @@ export function StartShiftModal({ opened, onClose, onSubmit, isLoading }: StartS
       tagId: '',
     },
     validate: {
-      attendantId: (value) => (value ? null : 'Attendant is required'),
-      tagId: (value) => (value ? null : 'Tag is required'),
+      attendantId: (value) => (value ? null : t('shifts.form.attendantRequired')),
+      tagId: (value) => (value ? null : t('shifts.form.tagRequired')),
     },
   });
 
@@ -86,7 +88,7 @@ export function StartShiftModal({ opened, onClose, onSubmit, isLoading }: StartS
   }, [form.values.attendantId]);
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Start Shift" centered radius="lg">
+    <Modal opened={opened} onClose={onClose} title={t('shifts.startShift')} centered radius="lg">
       <form onSubmit={form.onSubmit(onSubmit)}>
         <Stack gap="md">
           {error ? (
@@ -96,8 +98,8 @@ export function StartShiftModal({ opened, onClose, onSubmit, isLoading }: StartS
           ) : null}
 
           <Select
-            label="Attendant"
-            placeholder="Select attendant"
+            label={t('shifts.form.attendant')}
+            placeholder={t('shifts.form.selectAttendant')}
             data={attendantOptions}
             searchable
             disabled={loadingMasters}
@@ -105,8 +107,8 @@ export function StartShiftModal({ opened, onClose, onSubmit, isLoading }: StartS
           />
 
           <Select
-            label="RFID Tag"
-            placeholder={form.values.attendantId ? 'Select tag for attendant' : 'Select attendant first (optional)'}
+            label={t('shifts.form.rfidTag')}
+            placeholder={form.values.attendantId ? t('shifts.form.selectTag') : t('shifts.form.selectAttendantFirst')}
             data={tagOptions}
             searchable
             disabled={loadingMasters || tagOptions.length === 0}
@@ -114,7 +116,7 @@ export function StartShiftModal({ opened, onClose, onSubmit, isLoading }: StartS
           />
 
           <Button type="submit" fullWidth loading={isLoading} disabled={loadingMasters}>
-            Start Shift
+            {t('shifts.startShift')}
           </Button>
         </Stack>
       </form>

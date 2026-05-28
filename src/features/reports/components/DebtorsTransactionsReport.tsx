@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Center, Group, Loader, Select, SimpleGrid, Table, Text, Grid, Button,
 } from '@mantine/core';
@@ -25,6 +26,7 @@ function fmtDateLabel(d: Date) {
 }
 
 export function DebtorsTransactionsReport() {
+  const { t } = useTranslation();
   const [dateRange, setDateRange] = useState<DateRange>({ start: null, end: null });
   const [debtorId, setDebtorId] = useState<string | null>(null);
 
@@ -126,9 +128,9 @@ export function DebtorsTransactionsReport() {
       {/* SCREEN UI */}
       <div className="no-print">
         <Group align="flex-end" gap="md" wrap="wrap">
-          <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+          <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           <Select
-            label="Debtor"
+            label={t('reports.debtorsTransactions.allDebtors')}
             placeholder="All debtors"
             data={debtorOptions}
             value={debtorId}
@@ -139,7 +141,7 @@ export function DebtorsTransactionsReport() {
           />
           {data.length > 0 && (
             <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv} style={{ alignSelf: 'flex-end' }}>
-              Export CSV
+              {t('reports.exportCsv')}
             </Button>
           )}
         </Group>
@@ -152,20 +154,20 @@ export function DebtorsTransactionsReport() {
           <>
             {/* KPI Cards */}
             <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" mt="md" mb="lg">
-              <ReportKpiCard label="Total Records" value={summary.records} icon={<IconReceipt size={22} />} color="blue" />
-              <ReportKpiCard label="Total Amount" value={formatMoney(summary.totalAmount)} icon={<IconCurrencyDollar size={22} />} color="green" />
-              <ReportKpiCard label="Avg per Txn" value={formatMoney(summary.avgPerTx)} icon={<IconChartBar size={22} />} color="orange" />
-              <ReportKpiCard label="Unique Debtors" value={summary.uniqueDebtors} icon={<IconUsers size={22} />} color="violet" />
+              <ReportKpiCard label={t('reports.debtorsTransactions.totalRecords')} value={summary.records} icon={<IconReceipt size={22} />} color="blue" />
+              <ReportKpiCard label={t('reports.debtorsTransactions.totalAmount')} value={formatMoney(summary.totalAmount)} icon={<IconCurrencyDollar size={22} />} color="green" />
+              <ReportKpiCard label={t('reports.debtorsTransactions.avgPerTxn')} value={formatMoney(summary.avgPerTx)} icon={<IconChartBar size={22} />} color="orange" />
+              <ReportKpiCard label={t('reports.debtorsTransactions.uniqueDebtors')} value={summary.uniqueDebtors} icon={<IconUsers size={22} />} color="violet" />
             </SimpleGrid>
 
             {/* Pie chart */}
             <Grid gutter="sm" mb="lg">
               <Grid.Col span={{ base: 12, sm: 5 }}>
-                <ReportSectionTitle>Sales Share by Debtor</ReportSectionTitle>
+                <ReportSectionTitle>{t('reports.debtorsTransactions.salesShareByDebtor')}</ReportSectionTitle>
                 <EChart option={pieOption} height={260} />
               </Grid.Col>
               <Grid.Col span={{ base: 12, sm: 7 }} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-                <ReportSectionTitle>Transaction Records</ReportSectionTitle>
+                <ReportSectionTitle>{t('reports.debtorsTransactions.transactionRecords')}</ReportSectionTitle>
                 <Text size="sm" c="dimmed">
                   {summary.records} transaction{summary.records !== 1 ? 's' : ''} across {summary.uniqueDebtors} debtor{summary.uniqueDebtors !== 1 ? 's' : ''} totalling {formatMoney(summary.totalAmount)}
                 </Text>
@@ -173,18 +175,18 @@ export function DebtorsTransactionsReport() {
             </Grid>
 
             {/* Table */}
-            <ReportSectionTitle>Transaction Detail</ReportSectionTitle>
+            <ReportSectionTitle>{t('reports.debtorsTransactions.transactionDetail')}</ReportSectionTitle>
             <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Date</Table.Th>
+                  <Table.Th>{t('common.date')}</Table.Th>
                   <Table.Th>Debtor</Table.Th>
                   <Table.Th>Shift</Table.Th>
-                  <Table.Th>Pump</Table.Th>
-                  <Table.Th>Attendant</Table.Th>
-                  <Table.Th ta="right">Debtor Amt</Table.Th>
-                  <Table.Th ta="right">Declared</Table.Th>
-                  <Table.Th ta="right">Variance</Table.Th>
+                  <Table.Th>{t('common.pump')}</Table.Th>
+                  <Table.Th>{t('reports.shiftSummary.attendant')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.debtorsTransactions.debtorAmt')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.debtorsTransactions.declared')}</Table.Th>
+                  <Table.Th ta="right">{t('reports.shiftSummary.variance')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -207,11 +209,11 @@ export function DebtorsTransactionsReport() {
           </>
         ) : hasRange && !isLoading ? (
           <Text size="sm" c="dimmed" ta="center" py="xl">
-            No debtor transaction records found for selected filters
+            {t('reports.debtorsTransactions.noRecordsFound')}
           </Text>
         ) : !hasRange ? (
           <Text size="sm" c="dimmed" ta="center" py="xl">
-            Select a period to load debtor transaction records
+            {t('reports.debtorsTransactions.selectPeriod')}
           </Text>
         ) : null}
       </div>

@@ -3,6 +3,7 @@
  */
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Modal, Stack, Group, Select, NumberInput, Button, ActionIcon, Text, Paper,
 } from '@mantine/core';
@@ -28,8 +29,7 @@ export function AssignAttendantsModal({
   onSubmit,
   attendants,
   isLoading,
-}: AssignAttendantsModalProps) {
-  const [rows, setRows] = useState<Assignment[]>([{ attendant_id: '', pump_id: 1 }]);
+}: AssignAttendantsModalProps) {  const { t } = useTranslation();  const [rows, setRows] = useState<Assignment[]>([{ attendant_id: '', pump_id: 1 }]);
   const [submitting, setSubmitting] = useState(false);
 
   const addRow = () => {
@@ -63,22 +63,22 @@ export function AssignAttendantsModal({
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Assign Attendants to Pumps" centered size="lg">
+    <Modal opened={opened} onClose={onClose} title={t('shifts.assignAttendants')} centered size="lg">
       <Stack gap="md">
         {rows.map((row, idx) => (
           <Paper key={idx} p="sm" withBorder radius="md">
             <Group gap="sm" align="flex-end">
               <Select
-                label="Attendant"
+                label={t('shifts.form.attendant')}
                 data={attendantOptions}
                 value={row.attendant_id}
                 onChange={(v) => updateRow(idx, 'attendant_id', v ?? '')}
-                placeholder="Select attendant"
+                placeholder={t('shifts.form.selectAttendant')}
                 searchable
                 style={{ flex: 1 }}
               />
               <NumberInput
-                label="Pump #"
+                label={t('shifts.form.pumpNumber')}
                 value={row.pump_id}
                 onChange={(v) => updateRow(idx, 'pump_id', Number(v) || 1)}
                 min={1}
@@ -95,11 +95,11 @@ export function AssignAttendantsModal({
         ))}
 
         <Button variant="subtle" leftSection={<IconPlus size={16} />} onClick={addRow}>
-          Add Another
+          {t('shifts.form.addAnother')}
         </Button>
 
         <Text size="xs" c="dimmed">
-          {rows.filter((r) => r.attendant_id).length} attendant(s) will be assigned.
+          {t('shifts.form.attendantsAssigned', { count: rows.filter((r) => r.attendant_id).length })}
         </Text>
 
         <Button
@@ -108,7 +108,7 @@ export function AssignAttendantsModal({
           loading={submitting || isLoading}
           disabled={rows.every((r) => !r.attendant_id)}
         >
-          Assign Attendants
+          {t('shifts.assignAttendantsSubmit')}
         </Button>
       </Stack>
     </Modal>

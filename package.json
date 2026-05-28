@@ -62,7 +62,10 @@
   "dependencies": {
     "@mantine/modals": "^8.3.14",
     "escpos": "^3.0.0-alpha.6",
-    "escpos-usb": "^3.0.0-alpha.4"
+    "escpos-usb": "^3.0.0-alpha.4",
+    "i18next": "^26.1.0",
+    "i18next-browser-languagedetector": "^8.2.1",
+    "react-i18next": "^17.0.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

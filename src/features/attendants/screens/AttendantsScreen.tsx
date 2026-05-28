@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Button, TextInput, Modal, Stack, Group, Badge, Loader, Center, Text,
   ActionIcon, Paper,
@@ -29,6 +30,7 @@ function formatDate(iso: string): string {
 }
 
 export function AttendantsScreen() {
+  const { t } = useTranslation();
   const { data: attendants, isLoading } = useAttendants();
   const createMut = useCreateAttendant();
   const updateMut = useUpdateAttendant();
@@ -85,8 +87,8 @@ export function AttendantsScreen() {
     if (!company_id || !station_id) {
       notifications.show({
         color: 'red',
-        title: 'Missing context',
-        message: 'Could not determine company or station from your session.',
+        title: t('attendants.missingContextTitle'),
+        message: t('attendants.missingContextMsg'),
       });
       return;
     }
@@ -101,14 +103,14 @@ export function AttendantsScreen() {
         nrc: nrc.trim() || undefined,
         country: country.trim() || 'Zambia',
       });
-      notifications.show({ color: 'green', title: 'Created', message: `${fullName} added.` });
+      notifications.show({ color: 'green', title: t('attendants.created'), message: t('attendants.added', { name: fullName }) });
       setAddOpen(false);
       resetForm();
     } catch (e) {
       notifications.show({
         color: 'red',
-        title: 'Failed',
-        message: e instanceof Error ? e.message : 'Error',
+        title: t('attendants.failed'),
+        message: e instanceof Error ? e.message : t('common.error'),
       });
     }
   };
@@ -126,49 +128,49 @@ export function AttendantsScreen() {
           country: country.trim() || undefined,
         },
       });
-      notifications.show({ color: 'green', title: 'Updated', message: `${fullName} updated.` });
+      notifications.show({ color: 'green', title: t('attendants.updated'), message: t('attendants.updatedMsg', { name: fullName }) });
       setEditOpen(false);
       setEditTarget(null);
       resetForm();
     } catch (e) {
       notifications.show({
         color: 'red',
-        title: 'Failed',
-        message: e instanceof Error ? e.message : 'Error',
+        title: t('attendants.failed'),
+        message: e instanceof Error ? e.message : t('common.error'),
       });
     }
   };
 
   const handleDelete = async (a: AttendantDto) => {
-    if (!confirm(`Delete attendant "${a.full_name}"?`)) return;
+    if (!confirm(t('attendants.deleteConfirm', { name: a.full_name }))) return;
     try {
       await deleteMut.mutateAsync(a.id);
-      notifications.show({ color: 'green', title: 'Deleted', message: `${a.full_name} removed.` });
+      notifications.show({ color: 'green', title: t('attendants.deleted'), message: t('attendants.removed', { name: a.full_name }) });
     } catch (e) {
       notifications.show({
         color: 'red',
-        title: 'Failed',
-        message: e instanceof Error ? e.message : 'Error',
+        title: t('attendants.failed'),
+        message: e instanceof Error ? e.message : t('common.error'),
       });
     }
   };
 
   const columns = useMemo(
     () => [
-      { key: 'full_name', header: 'Full Name', render: (a: AttendantDto) => a.full_name },
-      { key: 'phone', header: 'Phone', render: (a: AttendantDto) => a.phone ?? '-' },
-      { key: 'email', header: 'Email', render: (a: AttendantDto) => a.email ?? '-' },
-      { key: 'nrc', header: 'NRC', render: (a: AttendantDto) => a.nrc ?? '-' },
+      { key: 'full_name', header: t('attendants.fullName'), render: (a: AttendantDto) => a.full_name },
+      { key: 'phone', header: t('attendants.phone'), render: (a: AttendantDto) => a.phone ?? '-' },
+      { key: 'email', header: t('attendants.email'), render: (a: AttendantDto) => a.email ?? '-' },
+      { key: 'nrc', header: t('attendants.nrc'), render: (a: AttendantDto) => a.nrc ?? '-' },
       {
         key: 'country',
-        header: 'Country',
+        header: t('attendants.country'),
         render: (a: AttendantDto) => (
           <Badge variant="light" color="blue">{a.country}</Badge>
         ),
       },
       {
         key: 'created_at',
-        header: 'Created',
+        header: t('attendants.created'),
         render: (a: AttendantDto) => formatDate(a.created_at),
       },
       {
@@ -196,25 +198,24 @@ export function AttendantsScreen() {
         ),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [t],
   );
 
   const csvColumns: CsvColumnDef<AttendantDto>[] = useMemo(
     () => [
-      { header: 'Full Name', accessor: 'full_name' },
-      { header: 'Phone', accessor: (a) => a.phone ?? '-' },
-      { header: 'Email', accessor: (a) => a.email ?? '-' },
-      { header: 'NRC', accessor: (a) => a.nrc ?? '-' },
-      { header: 'Country', accessor: 'country' },
-      { header: 'Created', accessor: (a) => formatDate(a.created_at) },
+      { header: t('attendants.fullName'), accessor: 'full_name' },
+      { header: t('attendants.phone'), accessor: (a) => a.phone ?? '-' },
+      { header: t('attendants.email'), accessor: (a) => a.email ?? '-' },
+      { header: t('attendants.nrc'), accessor: (a) => a.nrc ?? '-' },
+      { header: t('attendants.country'), accessor: 'country' },
+      { header: t('attendants.created'), accessor: (a) => formatDate(a.created_at) },
     ],
-    [],
+    [t],
   );
 
   if (isLoading) {
     return (
-      <Screen title="Attendants">
+      <Screen title={t('attendants.title')}>
         <Center h={300}><Loader size="lg" /></Center>
       </Screen>
     );
@@ -222,16 +223,16 @@ export function AttendantsScreen() {
 
   return (
     <Screen
-      title="Attendants"
+      title={t('attendants.title')}
       actions={
         <Button leftSection={<IconPlus size={16} />} onClick={() => { resetForm(); setAddOpen(true); }}>
-          New Attendant
+          {t('attendants.newAttendant')}
         </Button>
       }
     >
       <Paper p="sm" withBorder radius="md" mb="md">
         <TextInput
-          placeholder="Search by name, phone, NRC or email..."
+          placeholder={t('attendants.searchPlaceholder')}
           leftSection={<IconSearch size={16} />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
@@ -240,7 +241,7 @@ export function AttendantsScreen() {
 
       {filtered.length === 0 ? (
         <Text size="sm" c="dimmed" py="md">
-          {search ? 'No matching attendants' : 'No attendants yet. Click "New Attendant" to create one.'}
+          {search ? t('attendants.noMatching') : t('attendants.noAttendants')}
         </Text>
       ) : null}
 
@@ -249,36 +250,36 @@ export function AttendantsScreen() {
         columns={columns}
         isLoading={isLoading}
         getRowKey={(a) => a.id}
-        emptyMessage="No attendants found"
+        emptyMessage={t('attendants.noAttendantsFound')}
         csvColumns={csvColumns}
         exportFilename="attendants"
-        printTitle="Attendants List"
+        printTitle={t('attendants.listTitle')}
       />
 
       {/* ── Create Modal ── */}
-      <Modal opened={addOpen} onClose={() => setAddOpen(false)} title="New Attendant" centered>
+      <Modal opened={addOpen} onClose={() => setAddOpen(false)} title={t('attendants.newAttendant')} centered>
         <Stack gap="sm">
-          <TextInput label="Full Name" placeholder="e.g. John Mwanza" value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} required />
-          <TextInput label="Phone" placeholder="e.g. +260 97X XXX XXX" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
-          <TextInput label="Email" placeholder="e.g. john@example.com" value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
-          <TextInput label="NRC" placeholder="e.g. 123456/78/1" value={nrc} onChange={(e) => setNrc(e.currentTarget.value)} />
-          <TextInput label="Country" value={country} onChange={(e) => setCountry(e.currentTarget.value)} />
+          <TextInput label={t('attendants.fullName')} placeholder={t('attendants.fullNamePlaceholder')} value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} required />
+          <TextInput label={t('attendants.phone')} placeholder={t('attendants.phonePlaceholder')} value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
+          <TextInput label={t('attendants.email')} placeholder={t('attendants.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
+          <TextInput label={t('attendants.nrc')} placeholder={t('attendants.nrcPlaceholder')} value={nrc} onChange={(e) => setNrc(e.currentTarget.value)} />
+          <TextInput label={t('attendants.country')} value={country} onChange={(e) => setCountry(e.currentTarget.value)} />
           <Button fullWidth loading={createMut.isPending} onClick={handleCreate} disabled={!fullName.trim()}>
-            Create Attendant
+            {t('attendants.createAttendant')}
           </Button>
         </Stack>
       </Modal>
 
       {/* ── Edit Modal ── */}
-      <Modal opened={editOpen} onClose={() => { setEditOpen(false); setEditTarget(null); }} title="Edit Attendant" centered>
+      <Modal opened={editOpen} onClose={() => { setEditOpen(false); setEditTarget(null); }} title={t('attendants.editAttendant')} centered>
         <Stack gap="sm">
-          <TextInput label="Full Name" value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} required />
-          <TextInput label="Phone" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
-          <TextInput label="Email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
-          <TextInput label="NRC" value={nrc} onChange={(e) => setNrc(e.currentTarget.value)} />
-          <TextInput label="Country" value={country} onChange={(e) => setCountry(e.currentTarget.value)} />
+          <TextInput label={t('attendants.fullName')} value={fullName} onChange={(e) => setFullName(e.currentTarget.value)} required />
+          <TextInput label={t('attendants.phone')} value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
+          <TextInput label={t('attendants.email')} value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
+          <TextInput label={t('attendants.nrc')} value={nrc} onChange={(e) => setNrc(e.currentTarget.value)} />
+          <TextInput label={t('attendants.country')} value={country} onChange={(e) => setCountry(e.currentTarget.value)} />
           <Button fullWidth loading={updateMut.isPending} onClick={handleUpdate} disabled={!fullName.trim()}>
-            Save Changes
+            {t('attendants.saveChanges')}
           </Button>
         </Stack>
       </Modal>

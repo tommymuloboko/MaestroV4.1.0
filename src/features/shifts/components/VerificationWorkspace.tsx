@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Stack, Text, Paper, Group, Badge, Button, NumberInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { BulkPaymentAllocator } from './BulkPaymentAllocator';
@@ -21,6 +22,7 @@ function n(v: unknown): number {
 }
 
 export function VerificationWorkspace({ shiftId, details }: VerificationWorkspaceProps) {
+  const { t } = useTranslation();
   const [declaration, setDeclaration] = useState<CloseDeclaration | null>(details?.close_declaration ?? null);
   const [verification, setVerification] = useState<VerificationResult | null>(details?.verification_summary ?? null);
   const [loading, setLoading] = useState(false);
@@ -60,7 +62,7 @@ export function VerificationWorkspace({ shiftId, details }: VerificationWorkspac
     const user = getStoredUser();
     const userId = user?.id ?? '';
     if (!userId) {
-      notifications.show({ color: 'red', title: 'Missing user', message: 'Could not determine user from your session. Please log in again.' });
+      notifications.show({ color: 'red', title: t('shifts.verification.missingUser'), message: t('shifts.verification.missingUserMsg') });
       return;
     }
     setLoading(true);
@@ -72,9 +74,9 @@ export function VerificationWorkspace({ shiftId, details }: VerificationWorkspac
         notes: 'Verified from backoffice',
       });
       setVerification(res.data);
-      notifications.show({ color: 'green', title: 'Shift verified', message: 'Verification saved successfully.' });
+      notifications.show({ color: 'green', title: t('shifts.verification.verified'), message: t('shifts.verification.verifiedMsg') });
     } catch (e: unknown) {
-      notifications.show({ color: 'red', title: 'Verify failed', message: getErrorMessage(e) });
+      notifications.show({ color: 'red', title: t('shifts.verification.verifyFailed'), message: getErrorMessage(e) });
     } finally {
       setLoading(false);
     }
@@ -95,69 +97,69 @@ export function VerificationWorkspace({ shiftId, details }: VerificationWorkspac
       <Paper p="sm" bg="gray.0" radius="md">
         <Group justify="space-between" align="flex-start">
           <div>
-            <Text size="sm" fw={600}>Shift Summary</Text>
-            <Text size="xs" c="dimmed">Transactions: {txSummary?.transaction_count ?? 0}</Text>
-            <Text size="xs" c="dimmed">Total amount: {n(txSummary?.total_amount).toLocaleString()}</Text>
+            <Text size="sm" fw={600}>{t('shifts.verification.shiftSummary')}</Text>
+            <Text size="xs" c="dimmed">{t('shifts.verification.transactions', { count: txSummary?.transaction_count ?? 0 })}</Text>
+            <Text size="xs" c="dimmed">{t('shifts.verification.totalAmount')}: {n(txSummary?.total_amount).toLocaleString()}</Text>
           </div>
 
           <Group gap="xs">
             <Badge variant="light" color={declaration ? 'green' : 'gray'}>
-              {declaration ? 'DECLARED' : 'NOT DECLARED'}
+              {declaration ? t('shifts.verification.declared') : t('shifts.verification.notDeclared')}
             </Badge>
             <Badge variant="light" color={verification?.is_verified ? 'green' : 'orange'}>
-              {verification?.is_verified ? 'VERIFIED' : 'NOT VERIFIED'}
+              {verification?.is_verified ? t('shifts.verification.verified') : t('shifts.verification.notVerified')}
             </Badge>
           </Group>
         </Group>
 
         <Group mt="sm" gap="lg">
           <div>
-            <Text size="xs" c="dimmed">Computed</Text>
+            <Text size="xs" c="dimmed">{t('shifts.variancePanel.computed')}</Text>
             <Text fw={800}>{computed.toLocaleString()}</Text>
           </div>
           <div>
-            <Text size="xs" c="dimmed">Declared</Text>
+            <Text size="xs" c="dimmed">{t('shifts.variancePanel.declared')}</Text>
             <Text fw={800}>{declared.toLocaleString()}</Text>
           </div>
           <div>
-            <Text size="xs" c="dimmed">Verified</Text>
+            <Text size="xs" c="dimmed">{t('shifts.variancePanel.verified')}</Text>
             <Text fw={800}>{verified.toLocaleString()}</Text>
           </div>
           <div>
-            <Text size="xs" c="dimmed">Variance</Text>
+            <Text size="xs" c="dimmed">{t('shifts.variancePanel.variance')}</Text>
             <Text fw={800}>{variance.toLocaleString()}</Text>
           </div>
         </Group>
 
         <Group justify="space-between" mt="sm">
           <Button variant="light" onClick={doRefresh} loading={loading}>
-            Refresh
+            {t('common.refresh')}
           </Button>
 
           <Group gap="sm">
             <NumberInput
-              label="Verified total"
+              label={t('shifts.verification.verifiedTotal')}
               value={verifiedTotal}
               onChange={(v) => setVerifiedTotal(n(v))}
               min={0}
               w={180}
             />
             <Button onClick={doVerify} loading={loading} disabled={!canVerify}>
-              Verify shift
+              {t('shifts.verification.verifyShift')}
             </Button>
           </Group>
         </Group>
       </Paper>
 
       <Paper p="sm" bg="gray.0" radius="md">
-        <Text size="sm" fw={600} mb="sm">Payment Allocation (optional)</Text>
+        <Text size="sm" fw={600} mb="sm">{t('shifts.verification.paymentAllocation')}</Text>
         <BulkPaymentAllocator
           transactions={allocatorTxs}
           onAllocate={(allocations) => {
             notifications.show({
               color: 'blue',
-              title: 'Allocations captured',
-              message: `${allocations.length} transaction(s) prepared for verification.`,
+              title: t('shifts.verification.allocCaptured'),
+              message: t('shifts.verification.allocCapturedMsg', { count: allocations.length }),
             });
           }}
         />

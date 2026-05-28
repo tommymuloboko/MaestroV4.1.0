@@ -9,6 +9,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Modal, Stack, Text, Group, Paper, Table, NumberInput,
   Button, Badge, ScrollArea, Divider, Textarea, Collapse,
@@ -137,6 +138,7 @@ export function AttendantBalancingModal({
   attendants,
   isLoading,
 }: AttendantBalancingModalProps) {
+  const { t } = useTranslation();
   const groups = groupByTag(transactions);
 
   const [rows, setRows] = useState<Map<string, RowState>>(new Map());
@@ -225,8 +227,8 @@ export function AttendantBalancingModal({
       onClose={onClose}
       title={
         <Stack gap={2}>
-          <Text fw={800} size="lg">Attendant Balancing</Text>
-          <Text size="xs" c="dimmed">Declare how each attendant settled their tagged fuel sales</Text>
+          <Text fw={800} size="lg">{t('shifts.attendantBalancing.title')}</Text>
+          <Text size="xs" c="dimmed">{t('shifts.attendantBalancing.subtitle')}</Text>
         </Stack>
       }
       size="960px"
@@ -236,8 +238,8 @@ export function AttendantBalancingModal({
       <Stack gap="md" pb="md">
 
         {groups.length === 0 && (
-          <Alert icon={<IconAlertTriangle size={16} />} color="yellow" title="No tagged transactions">
-            No transactions were found with RFID tags. All sales appear as untagged.
+          <Alert icon={<IconAlertTriangle size={16} />} color="yellow" title={t('shifts.attendantBalancing.noTagsTitle')}>
+            {t('shifts.attendantBalancing.noTagsMsg')}
           </Alert>
         )}
 
@@ -271,12 +273,12 @@ export function AttendantBalancingModal({
                     <Text fw={700} size="sm">{resolveName(g)}</Text>
                     {g.tag && (
                       <Badge variant="outline" color="blue" size="xs">
-                        Tag: {g.tag}
+                        {t('shifts.attendantBalancing.tag', { tag: g.tag })}
                       </Badge>
                     )}
                     {isUntagged && (
                       <Badge variant="light" color="yellow" size="xs">
-                        Untagged / Walk-in
+                        {t('shifts.attendantBalancing.untagged')}
                       </Badge>
                     )}
                   </Stack>
@@ -284,21 +286,21 @@ export function AttendantBalancingModal({
 
                 <Group gap="lg" wrap="wrap">
                   <Stack gap={0} align="flex-end">
-                    <Text size="xs" c="dimmed">System Total</Text>
+                    <Text size="xs" c="dimmed">{t('shifts.attendantBalancing.systemTotal')}</Text>
                     <Text fw={700} size="sm">{fmt(g.pts_total)}</Text>
                   </Stack>
                   <Stack gap={0} align="flex-end">
-                    <Text size="xs" c="dimmed">Volume</Text>
+                    <Text size="xs" c="dimmed">{t('common.volume')}</Text>
                     <Text fw={600} size="sm">
                       {g.pts_volume.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L
                     </Text>
                   </Stack>
                   <Stack gap={0} align="flex-end">
-                    <Text size="xs" c="dimmed">Tx Count</Text>
+                    <Text size="xs" c="dimmed">{t('shifts.attendantBalancing.txCount')}</Text>
                     <Text fw={600} size="sm">{g.pts_count}</Text>
                   </Stack>
                   <Stack gap={0} align="flex-end">
-                    <Text size="xs" c="dimmed">Variance</Text>
+                    <Text size="xs" c="dimmed">{t('shifts.variancePanel.variance')}</Text>
                     <Badge color={varianceColor(variance)} variant="light" size="md">
                       {variance >= 0 ? '+' : ''}{fmt(variance)}
                     </Badge>
@@ -326,7 +328,7 @@ export function AttendantBalancingModal({
                   label={
                     <Group gap={4}>
                       <IconCash size={14} color="var(--mantine-color-green-7)" />
-                      <Text size="xs">Cash</Text>
+                      <Text size="xs">{t('common.cash')}</Text>
                     </Group>
                   }
                   placeholder="0.00"
@@ -342,7 +344,7 @@ export function AttendantBalancingModal({
                   label={
                     <Group gap={4}>
                       <IconDeviceMobile size={14} color="var(--mantine-color-orange-6)" />
-                      <Text size="xs">Mobile Money</Text>
+                      <Text size="xs">{t('common.mobileMoney')}</Text>
                     </Group>
                   }
                   placeholder="0.00"
@@ -358,7 +360,7 @@ export function AttendantBalancingModal({
                   label={
                     <Group gap={4}>
                       <IconCreditCard size={14} color="var(--mantine-color-blue-6)" />
-                      <Text size="xs">Card (POS)</Text>
+                      <Text size="xs">{t('shifts.cashUp.cardPos')}</Text>
                     </Group>
                   }
                   placeholder="0.00"
@@ -374,7 +376,7 @@ export function AttendantBalancingModal({
                   label={
                     <Group gap={4}>
                       <IconBuildingStore size={14} color="var(--mantine-color-grape-6)" />
-                      <Text size="xs">Account / Debtor</Text>
+                      <Text size="xs">{t('shifts.attendantBalancing.accountDebtor')}</Text>
                     </Group>
                   }
                   placeholder="0.00"
@@ -390,16 +392,16 @@ export function AttendantBalancingModal({
 
               {/* Declared total vs PTS */}
               <Group justify="flex-end" mt="xs" gap="md">
-                <Text size="xs" c="dimmed">Declared Total:</Text>
+                <Text size="xs" c="dimmed">{t('shifts.attendantBalancing.declaredTotal')}</Text>
                 <Text fw={700} size="sm" c={varianceColor(variance)}>{fmt(declared)}</Text>
-                <Text size="xs" c="dimmed">of</Text>
+                <Text size="xs" c="dimmed">{t('shifts.attendantBalancing.of')}</Text>
                 <Text fw={700} size="sm">{fmt(g.pts_total)}</Text>
               </Group>
 
               {/* Notes */}
               <Textarea
-                label="Notes (optional)"
-                placeholder="Any notes for this attendant…"
+                label={t('shifts.endShiftModal.notesLabel')}
+                placeholder={t('shifts.attendantBalancing.notesPlaceholder')}
                 size="xs"
                 mt="xs"
                 value={row.notes}
@@ -411,16 +413,16 @@ export function AttendantBalancingModal({
 
               {/* Expandable transaction drill-down */}
               <Collapse in={row.expanded} mt="sm">
-                <Divider mb="xs" label="Tagged Transactions" labelPosition="left" />
+                <Divider mb="xs" label={t('shifts.attendantBalancing.taggedTransactions')} labelPosition="left" />
                 <Box style={{ maxHeight: 220, overflowY: 'auto' }}>
                   <Table withTableBorder withColumnBorders fz="xs" striped>
                     <Table.Thead bg="var(--mantine-color-gray-0)">
                       <Table.Tr>
-                        <Table.Th>Time</Table.Th>
-                        <Table.Th>Pump</Table.Th>
-                        <Table.Th>Fuel</Table.Th>
-                        <Table.Th ta="right">Litres</Table.Th>
-                        <Table.Th ta="right">Amount</Table.Th>
+                        <Table.Th>{t('common.time')}</Table.Th>
+                        <Table.Th>{t('common.pump')}</Table.Th>
+                        <Table.Th>{t('common.fuel')}</Table.Th>
+                        <Table.Th ta="right">{t('common.litres')}</Table.Th>
+                        <Table.Th ta="right">{t('common.amount')}</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
@@ -456,23 +458,23 @@ export function AttendantBalancingModal({
             withBorder radius="md" p="md"
             style={{ borderColor: 'var(--mantine-color-green-4)', background: 'var(--mantine-color-green-0)' }}
           >
-            <Text fw={700} mb="sm" size="sm" tt="uppercase" c="dimmed">Grand Summary</Text>
+            <Text fw={700} mb="sm" size="sm" tt="uppercase" c="dimmed">{t('shifts.attendantBalancing.grandSummary')}</Text>
             <Box maw={380} ml="auto">
               <Table fz="sm">
                 <Table.Tbody>
                   <Table.Tr>
-                    <Table.Td c="dimmed">Total System Sales</Table.Td>
+                    <Table.Td c="dimmed">{t('shifts.attendantBalancing.totalSystemSales')}</Table.Td>
                     <Table.Td ta="right" fw={600}>{fmt(grandPts)}</Table.Td>
                   </Table.Tr>
                   <Table.Tr>
-                    <Table.Td c="dimmed">Total Declared</Table.Td>
+                    <Table.Td c="dimmed">{t('shifts.attendantBalancing.totalDeclared')}</Table.Td>
                     <Table.Td ta="right" fw={600}>{fmt(grandDeclared)}</Table.Td>
                   </Table.Tr>
                   <Table.Tr>
                     <Table.Td colSpan={2}><Divider /></Table.Td>
                   </Table.Tr>
                   <Table.Tr>
-                    <Table.Td fw={800} fz="md">Net Variance</Table.Td>
+                    <Table.Td fw={800} fz="md">{t('shifts.attendantBalancing.netVariance')}</Table.Td>
                     <Table.Td ta="right" fw={800} fz="md" c={varianceColor(grandVariance)}>
                       {grandVariance >= 0 ? '+' : ''}{fmt(grandVariance)}
                     </Table.Td>
@@ -486,7 +488,7 @@ export function AttendantBalancingModal({
         {/* ── Actions ── */}
         <Group justify="flex-end" gap="sm" pt="xs">
           <Button variant="default" onClick={onClose} disabled={busy}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             color="green"
@@ -494,7 +496,7 @@ export function AttendantBalancingModal({
             loading={busy}
             onClick={handleSubmit}
           >
-            Confirm Attendant Balances
+            {t('shifts.attendantBalancing.confirm')}
           </Button>
         </Group>
       </Stack>

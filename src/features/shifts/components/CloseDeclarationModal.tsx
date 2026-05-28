@@ -1,6 +1,7 @@
 import { Modal, Stack, Button, NumberInput, Text, Divider, Group } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface CloseDeclarationModalProps {
     opened: boolean;
@@ -26,6 +27,7 @@ export function CloseDeclarationModal({
     isLoading,
     attendantName,
 }: CloseDeclarationModalProps) {
+    const { t } = useTranslation();
     const form = useForm({
         initialValues: {
             declared_cash: 0,
@@ -36,7 +38,7 @@ export function CloseDeclarationModal({
             currency: 'ZMW',
         },
         validate: {
-            declared_total: (v) => (v <= 0 ? 'Total must be greater than 0' : null),
+            declared_total: (v) => (v <= 0 ? t('shifts.closeDeclaration.totalRequired') : null),
         },
     });
 
@@ -71,18 +73,18 @@ export function CloseDeclarationModal({
     };
 
     return (
-        <Modal opened={opened} onClose={onClose} title="Close Declaration" centered radius="lg" size="md">
+        <Modal opened={opened} onClose={onClose} title={t('shifts.closeDeclarationTitle')} centered radius="lg" size="md">
             <form onSubmit={form.onSubmit(handleSubmit)}>
                 <Stack gap="md">
                     <Text size="sm" c="dimmed">
                         {attendantName
-                            ? `Submit the close-out declaration for ${attendantName}'s shift.`
-                            : 'Submit the close-out declaration for this shift.'}
-                        {' '}Enter the amounts collected by payment method.
+                            ? t('shifts.closeDeclaration.descriptionNamed', { name: attendantName })
+                            : t('shifts.closeDeclaration.description')}
+                        {' '}{t('shifts.closeDeclaration.enterAmounts')}
                     </Text>
 
                     <NumberInput
-                        label="Cash Collected"
+                        label={t('shifts.closeDeclaration.cashCollected')}
                         placeholder="0.00"
                         min={0}
                         decimalScale={2}
@@ -92,7 +94,7 @@ export function CloseDeclarationModal({
                     />
 
                     <NumberInput
-                        label="Card Payments"
+                        label={t('shifts.closeDeclaration.cardPayments')}
                         placeholder="0.00"
                         min={0}
                         decimalScale={2}
@@ -102,7 +104,7 @@ export function CloseDeclarationModal({
                     />
 
                     <NumberInput
-                        label="Mobile Money"
+                        label={t('common.mobileMoney')}
                         placeholder="0.00"
                         min={0}
                         decimalScale={2}
@@ -112,7 +114,7 @@ export function CloseDeclarationModal({
                     />
 
                     <NumberInput
-                        label="Debtors / Credit"
+                        label={t('shifts.closeDeclaration.debtorsCredit')}
                         placeholder="0.00"
                         min={0}
                         decimalScale={2}
@@ -124,7 +126,7 @@ export function CloseDeclarationModal({
                     <Divider />
 
                     <Group justify="space-between">
-                        <Text fw={600}>Declared Total</Text>
+                        <Text fw={600}>{t('shifts.closeDeclaration.declaredTotal')}</Text>
                         <Text fw={700} size="lg">
                             K {(form.values.declared_total || 0).toLocaleString(undefined, {
                                 minimumFractionDigits: 2,
@@ -134,7 +136,7 @@ export function CloseDeclarationModal({
                     </Group>
 
                     <Button type="submit" fullWidth loading={isLoading}>
-                        Submit Declaration
+                        {t('shifts.closeDeclaration.submit')}
                     </Button>
                 </Stack>
             </form>

@@ -7,6 +7,7 @@
  */
 
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Paper, Stack, Group, Text, Button, Divider, Badge, Alert,
   Title, Table, Center, Box,
@@ -63,6 +64,7 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export function XReadReportScreen() {
+  const { t } = useTranslation();
   const { id: shiftId = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -70,12 +72,12 @@ export function XReadReportScreen() {
 
   if (!report) {
     return (
-      <Screen title="X-Read Report">
-        <Alert color="orange" title="No X-Read Found">
-          No X-Read report found for this shift. Please submit the cashup first.
+      <Screen title={t('xReadReport.title')}>
+        <Alert color="orange" title={t('xReadReport.noXRead')}>
+          {t('xReadReport.noXReadMsg')}
         </Alert>
         <Button mt="md" variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={() => navigate(paths.stationShifts)}>
-          Back to Shifts
+          {t('xReadReport.backToShifts')}
         </Button>
       </Screen>
     );
@@ -86,11 +88,11 @@ export function XReadReportScreen() {
 
   return (
     <Screen
-      title="X-Read Report"
+      title={t('xReadReport.xReadTitle')}
       actions={
         <Group gap="sm">
           <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={() => navigate(paths.stationShifts)}>
-            Back
+            {t('xReadReport.backToShifts')}
           </Button>
           <Button
             variant="light"
@@ -98,13 +100,13 @@ export function XReadReportScreen() {
             leftSection={<IconCalendarStats size={16} />}
             onClick={() => navigate(paths.dayEndReport(today))}
           >
-            Day End Report
+            {t('xReadReport.dayEndReport')}
           </Button>
           <Button
             leftSection={<IconPrinter size={16} />}
             onClick={() => window.print()}
           >
-            Print X-Read
+            {t('xReadReport.printXRead')}
           </Button>
         </Group>
       }
@@ -115,9 +117,9 @@ export function XReadReportScreen() {
         <Paper withBorder radius="md" p="md" bg="dark.7">
           <Group justify="space-between" align="center">
             <Stack gap={2}>
-              <Title order={3} c="white">X-READ REPORT</Title>
+              <Title order={3} c="white">{t('xReadReport.xReadTitle')}</Title>
               <Text size="xs" c="gray.4">{report.stationName}</Text>
-              <Text size="xs" c="gray.5">Shift ID: {report.shiftId}</Text>
+              <Text size="xs" c="gray.5">{t('xReadReport.shiftId')}: {report.shiftId}</Text>
             </Stack>
             <Stack gap={4} align="flex-end">
               <Badge
@@ -125,9 +127,9 @@ export function XReadReportScreen() {
                 color={c.shiftType === 'day' ? 'yellow' : 'indigo'}
                 leftSection={c.shiftType === 'day' ? <IconSun size={14} /> : <IconMoon size={14} />}
               >
-                {c.shiftType === 'day' ? 'DAY SHIFT' : 'NIGHT SHIFT'}
+                {c.shiftType === 'day' ? t('xReadReport.dayShift') : t('xReadReport.nightShift')}
               </Badge>
-              <Text size="xs" c="gray.4">Generated: {fmtDate(report.generatedAt)}</Text>
+              <Text size="xs" c="gray.4">{t('xReadReport.generated')}: {fmtDate(report.generatedAt)}</Text>
             </Stack>
           </Group>
         </Paper>
@@ -136,26 +138,26 @@ export function XReadReportScreen() {
 
           {/* ── Financial Summary ── */}
           <Paper withBorder radius="md" p="md" style={{ flex: 1, minWidth: 300 }}>
-            <Title order={5} mb="sm">Financial Summary</Title>
+            <Title order={5} mb="sm">{t('xReadReport.financialSummary')}</Title>
             <Table>
               <Table.Tbody>
-                <Row label="Opening Cash Float" value={fmt(c.openingCashFloat)} />
+                <Row label={t('xReadReport.openingCashFloat')} value={fmt(c.openingCashFloat)} />
                 <Table.Tr><Table.Td colSpan={2}><Divider my={4} /></Table.Td></Table.Tr>
-                <Row label="Cash Sales" value={fmt(c.cashSales)} />
-                <Row label="Card Sales" value={fmt(c.cardSales)} />
-                <Row label="Mobile Money" value={fmt(c.mobileMoney)} />
-                <Row label="Credit Sales" value={fmt(c.creditSales)} />
-                <Row label="Lubricant Sales" value={fmt(c.lubricantSales)} />
-                <Row label="Shop Sales" value={fmt(c.shopSales)} />
+                <Row label={t('xReadReport.cashSales')} value={fmt(c.cashSales)} />
+                <Row label={t('xReadReport.cardSales')} value={fmt(c.cardSales)} />
+                <Row label={t('xReadReport.mobileMoney')} value={fmt(c.mobileMoney)} />
+                <Row label={t('xReadReport.creditSales')} value={fmt(c.creditSales)} />
+                <Row label={t('xReadReport.lubricantSales')} value={fmt(c.lubricantSales)} />
+                <Row label={t('xReadReport.shopSales')} value={fmt(c.shopSales)} />
                 <Table.Tr><Table.Td colSpan={2}><Divider my={4} /></Table.Td></Table.Tr>
-                <Row label="Total Sales" value={fmt(report.totalSales)} bold />
-                <Row label="Cash Paid Outs" value={fmt(c.cashPaidOuts)} />
+                <Row label={t('xReadReport.totalSales')} value={fmt(report.totalSales)} bold />
+                <Row label={t('xReadReport.cashPaidOuts')} value={fmt(c.cashPaidOuts)} />
                 <Table.Tr><Table.Td colSpan={2}><Divider my={4} /></Table.Td></Table.Tr>
-                <Row label="Expected Cash" value={fmt(report.expectedCash)} bold />
-                <Row label="Actual Cash Counted" value={fmt(c.actualCashCounted)} />
+                <Row label={t('xReadReport.expectedCash')} value={fmt(report.expectedCash)} bold />
+                <Row label={t('xReadReport.actualCashCounted')} value={fmt(c.actualCashCounted)} />
                 <Table.Tr><Table.Td colSpan={2}><Divider my={4} /></Table.Td></Table.Tr>
                 <Table.Tr>
-                  <Table.Td><Text size="sm" c="dimmed">Cash Variance</Text></Table.Td>
+                  <Table.Td><Text size="sm" c="dimmed">{t('xReadReport.cashVariance')}</Text></Table.Td>
                   <Table.Td ta="right">
                     <Text
                       fw={700}
@@ -171,19 +173,19 @@ export function XReadReportScreen() {
 
           {/* ── Tank Dip ── */}
           <Paper withBorder radius="md" p="md" style={{ flex: 1, minWidth: 280 }}>
-            <Title order={5} mb="sm">Tank Dip Readings</Title>
+            <Title order={5} mb="sm">{t('xReadReport.tankDip')}</Title>
             <Table>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Fuel</Table.Th>
-                  <Table.Th ta="right">Opening (L)</Table.Th>
-                  <Table.Th ta="right">Closing (L)</Table.Th>
-                  <Table.Th ta="right">Used (L)</Table.Th>
+                  <Table.Th>{t('common.fuel')}</Table.Th>
+                  <Table.Th ta="right">{t('xReadReport.openingL')}</Table.Th>
+                  <Table.Th ta="right">{t('xReadReport.closingL')}</Table.Th>
+                  <Table.Th ta="right">{t('xReadReport.usedL')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 <Table.Tr>
-                  <Table.Td><Text fw={600} c="blue">⛽ Petrol</Text></Table.Td>
+                  <Table.Td><Text fw={600} c="blue">⛽ {t('xReadReport.petrol')}</Text></Table.Td>
                   <Table.Td ta="right">{c.tankDip.petrol.opening.toLocaleString()}</Table.Td>
                   <Table.Td ta="right">{c.tankDip.petrol.closing.toLocaleString()}</Table.Td>
                   <Table.Td ta="right">
@@ -191,7 +193,7 @@ export function XReadReportScreen() {
                   </Table.Td>
                 </Table.Tr>
                 <Table.Tr>
-                  <Table.Td><Text fw={600} c="orange">🛢 Diesel</Text></Table.Td>
+                  <Table.Td><Text fw={600} c="orange">🛢 {t('xReadReport.diesel')}</Text></Table.Td>
                   <Table.Td ta="right">{c.tankDip.diesel.opening.toLocaleString()}</Table.Td>
                   <Table.Td ta="right">{c.tankDip.diesel.closing.toLocaleString()}</Table.Td>
                   <Table.Td ta="right">
