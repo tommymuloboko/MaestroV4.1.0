@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react';
 import {
-  Stack, Group, Button, Badge, Text, TextInput, Select,
+  Stack, Group, Badge, Text, TextInput, Select,
   SimpleGrid, Paper, ThemeIcon, Box,
 } from '@mantine/core';
 import {
   IconSearch, IconGasStation, IconDroplet, IconReceipt,
-  IconFilter, IconDownload,
+  IconFilter,
 } from '@tabler/icons-react';
 import { Screen } from '@/layouts/Screen';
 import { DataTable } from '@/components/common/DataTable';

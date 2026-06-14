@@ -11,7 +11,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Paper, Stack, Group, Text, Button, Divider, Badge, Alert,
-  Title, Table, SimpleGrid, Box,
+  Title, Table, SimpleGrid,
 } from '@mantine/core';
 import {
   IconPrinter, IconArrowLeft, IconSun, IconMoon, IconBuildingStore,

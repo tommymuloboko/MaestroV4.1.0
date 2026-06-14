@@ -423,7 +423,7 @@ export default function DashboardScreen() {
         <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
           <SalesMetricCard
             label={t('dashboard.attendants', 'Attendants')}
-            value={t('dashboard.onShift', { count: summary.attendants.on_shift, defaultValue: '{{count}} on shift' }, { count: summary.attendants.on_shift })}
+            value={t('dashboard.onShift', { count: summary.attendants.on_shift, defaultValue: '{{count}} on shift' })}
             icon={IconUsersGroup}
             color="orange"
             helper={t('dashboard.attendantsHelper', { total: summary.attendants.total, active: summary.attendants.active, defaultValue: '{{total}} total · {{active}} active' })}

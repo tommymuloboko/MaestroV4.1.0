@@ -47,6 +47,9 @@ export interface ShiftPtsSaleDto {
   tag?: string | null;
   date_time_start?: string;
   date_time?: string;
+  fuel_grade?: string;
+  attendant_id?: string | null;
+  attendant_name?: string | null;
   // External API fields (PascalCase)
   Pump?: number;
   Nozzle?: number;

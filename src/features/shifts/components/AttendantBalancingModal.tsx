@@ -20,7 +20,6 @@ import {
   IconAlertTriangle, IconCash, IconCreditCard, IconDeviceMobile,
   IconBuildingStore,
 } from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
 import type { ShiftPtsSaleDto, ShiftAttendantDto } from '../api/stationShifts.api';
 
 // ─── Types ──────────────────────────────────────────────────────

@@ -56,7 +56,6 @@ export function FuelPosReportsScreen() {
   // ── Summary stats ─────────────────────────────────────────────────────────
   const totalLitres = transactions.filter(t => t.type === 'fuel').reduce((s, t) => s + t.litres, 0);
   const totalRevenue = transactions.filter(t => t.type === 'fuel').reduce((s, t) => s + t.total_amount, 0);
-  const totalOutstanding = accounts.filter(a => a.account_type === 'postpaid').reduce((s, a) => s + a.current_balance, 0);
   const creditAlerts = accounts.filter(a => a.account_type === 'postpaid' && a.credit_limit > 0 && (a.current_balance / a.credit_limit) >= 0.8).length;
 
   return (

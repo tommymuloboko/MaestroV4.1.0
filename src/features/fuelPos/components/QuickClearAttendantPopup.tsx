@@ -14,7 +14,7 @@
 import { useState, useMemo } from 'react';
 import {
   Modal, Badge, Checkbox, Button, Group, Text, Stack,
-  Divider, Loader, Center, Tooltip, ActionIcon,
+  Loader, Center, Tooltip, ActionIcon,
 } from '@mantine/core';
 import {
   IconBolt, IconShoppingCart, IconShoppingCartPlus,
@@ -24,7 +24,6 @@ import {
 import type {
   AttendantPendingSummary,
   QuickClearTransaction,
-  PaymentMethod,
 } from '../types/pumpsales';
 
 // ─── Demo seed data ───────────────────────────────────────────────────────────
@@ -60,14 +59,6 @@ const DEMO_TRANSACTIONS: Record<string, QuickClearTransaction[]> = {
     { id: 'qt-12', pumpNo: 3, txNo: 'TX4002', product: 'Diesel', qtyLitres: 57, amount: 1590, time: '2026-05-05T09:40:00Z', status: 'Pending' },
   ],
 };
-
-// ─── Colour tokens ────────────────────────────────────────────────────────────
-const C = {
-  pending:    { bg: '#fffae6', fg: '#974f0c', border: '#ffe380' },
-  cart:       { bg: '#deebff', fg: '#0052cc', border: '#4c9aff' },
-  cleared:    { bg: '#e3fcef', fg: '#006644', border: '#abf5d1' },
-  cancelled:  { bg: '#ffebe6', fg: '#bf2600', border: '#ffbdad' },
-} as const;
 
 const STATUS_COLOR: Record<string, string> = {
   Pending:        'yellow',

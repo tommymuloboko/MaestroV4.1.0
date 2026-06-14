@@ -3,7 +3,7 @@ import {
   Stack, Group, Text, Select, Badge, Paper, Divider,
   Table, ScrollArea, Button, SimpleGrid, Box, ThemeIcon,
 } from '@mantine/core';
-import { IconFileText, IconDownload, IconPrinter, IconTrendingUp, IconTrendingDown } from '@tabler/icons-react';
+import { IconFileText, IconPrinter, IconTrendingUp, IconTrendingDown } from '@tabler/icons-react';
 import { Screen } from '@/layouts/Screen';
 import { AccountsStore, TransactionsStore, PaymentsStore, fmtZMW } from '../storage';
 import type { FuelAccount, FuelPosTransaction, FuelPayment } from '../types';
@@ -41,7 +41,7 @@ export function FuelPosStatementsScreen() {
     ].sort((a, b) => a.date.localeCompare(b.date));
 
     let runningBalance = 0;
-    return items.map((item, i) => {
+    return items.map((item) => {
       if (item.isTxn) {
         const t = item.data as FuelPosTransaction;
         const debit = t.total_amount;

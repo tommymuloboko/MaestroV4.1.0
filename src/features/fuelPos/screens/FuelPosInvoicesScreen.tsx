@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react';
 import {
   Stack, Group, Button, Badge, Text, Modal, Select, NumberInput,
-  Grid, Divider, Table, ScrollArea, Paper, Tabs, ThemeIcon,
-  Box, Alert, TextInput, PinInput, Center,
+  Grid, Divider, Table, Paper, Tabs,
+  Alert, TextInput, PinInput, Center,
 } from '@mantine/core';
 import {
-  IconPlus, IconReceipt2, IconCheck, IconAlertCircle,
+  IconReceipt2, IconCheck, IconAlertCircle,
   IconCash, IconBuildingBank, IconPhone, IconCreditCard, IconLock,
 } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
@@ -23,7 +23,7 @@ const STATUS_COLORS: Record<InvoiceStatus, string> = {
 
 function InvoicesTab() {
   const { printById } = usePrint();
-  const [invoices, setInvoices] = useState<FuelInvoice[]>(() => InvoicesStore.list());
+  const [invoices] = useState<FuelInvoice[]>(() => InvoicesStore.list());
   const [selected, setSelected] = useState<FuelInvoice | null>(null);
   const PRINT_ID = 'invoice-print-area';
 

@@ -24,7 +24,6 @@ import {
   Tooltip,
   Loader,
   Alert,
-  Title,
 } from '@mantine/core';
 import {
   IconPlug,

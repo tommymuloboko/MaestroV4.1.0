@@ -108,6 +108,10 @@ export function DebtorsScreen() {
             setHasChanges(false);
         } catch (e) {
             notifications.show({ color: 'red', title: t('debtors.failed'), message: e instanceof Error ? e.message : t('common.error') });
+        }
+    };
+
+    // Create debtor
     const handleCreate = async () => {
         if (!newName.trim()) return;
         try {

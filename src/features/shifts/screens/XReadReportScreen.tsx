@@ -10,7 +10,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Paper, Stack, Group, Text, Button, Divider, Badge, Alert,
-  Title, Table, Center, Box,
+  Title, Table,
 } from '@mantine/core';
 import {
   IconPrinter, IconArrowLeft, IconCalendarStats, IconSun, IconMoon,

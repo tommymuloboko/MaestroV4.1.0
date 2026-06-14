@@ -16,6 +16,7 @@ const statusColors: Record<ConnectionStatus, string> = {
 
 
 
+export function StatusBadge({ label, status }: StatusBadgeProps) {
   const { t } = useTranslation();
   const statusLabels: Record<ConnectionStatus, string> = {
     connected: t('status.connected', 'Connected'),

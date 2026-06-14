@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Box, Center, Group, Loader, Menu, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconChevronDown, IconGasStation } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
 import { PumpCard } from '../components/PumpCard';
 import type { Pump, PumpStatus, Nozzle } from '@/types/pumps';
 import { getApiService } from '@/lib/api/apiAdapter';
@@ -182,7 +181,6 @@ const LIMIT_OPTIONS = [4, 6, 8, 10, 12, 16, 20] as const;
 
 export function PumpsScreen() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [pumps, setPumps] = useState<Pump[]>([]);
   const [pumpLimit, setPumpLimit] = useState<number | ''>(8);
   const [isLoading, setIsLoading] = useState(true);

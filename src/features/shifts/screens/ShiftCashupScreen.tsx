@@ -14,14 +14,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Paper, Stack, Group, Text, Button, NumberInput, Select,
+  Paper, Stack, Group, Text, Button, NumberInput,
   Divider, Badge, Alert, Loader, Center, Title, SegmentedControl,
-  ActionIcon, Tooltip, Box,
+  Box,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
-  IconDeviceFloppy, IconFileReport, IconZoomCheck, IconAlertTriangle,
-  IconArrowLeft, IconFileDownload, IconSun, IconMoon,
+  IconDeviceFloppy, IconFileReport, IconZoomCheck,
+  IconArrowLeft, IconFileDownload, IconMoon,
 } from '@tabler/icons-react';
 import { Screen } from '@/layouts/Screen';
 import { useStationShift, useShiftCashups, useCloseShift } from '../api/stationShifts.hooks';
@@ -61,15 +61,6 @@ function loadXRead(shiftId: string): XReadReport | null {
 
 function saveDayEnd(date: string, data: DayEndReport): void {
   localStorage.setItem(DAYEND_KEY(date), JSON.stringify(data));
-}
-
-function loadDayEnd(date: string): DayEndReport | null {
-  try {
-    const raw = localStorage.getItem(DAYEND_KEY(date));
-    return raw ? (JSON.parse(raw) as DayEndReport) : null;
-  } catch {
-    return null;
-  }
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────

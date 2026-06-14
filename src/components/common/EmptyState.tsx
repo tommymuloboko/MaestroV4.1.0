@@ -14,6 +14,7 @@ interface EmptyStateProps {
   };
 }
 
+export function EmptyState({
   title,
   description,
   icon,

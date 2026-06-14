@@ -46,7 +46,6 @@ interface SettingsNavItem {
   disabled?: boolean;
 }
 
-const navItems: SettingsNavItem[] = [];  // defined inside component using t()
 
 
 function SettingsNavButton({

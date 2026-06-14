@@ -2,15 +2,16 @@ import { Badge, Group, Tooltip } from '@mantine/core';
 import { IconWifi, IconWifiOff, IconLoader, IconPlugConnected, IconPlugConnectedX } from '@tabler/icons-react';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
-const getApiConfig = (t) => ({
+const getApiConfig = (t: TFunction) => ({
     connected: { color: 'green', label: t('status.api'), icon: IconWifi, tooltip: t('status.api_connected') },
     disconnected: { color: 'red', label: t('status.api'), icon: IconWifiOff, tooltip: t('status.api_disconnected') },
     connecting: { color: 'yellow', label: t('status.api'), icon: IconLoader, tooltip: t('status.api_connecting') },
     error: { color: 'orange', label: t('status.api'), icon: IconWifiOff, tooltip: t('status.api_error') },
 });
 
-const getWsConfig = (t) => ({
+const getWsConfig = (t: TFunction) => ({
     connected: { color: 'green', label: t('status.live'), icon: IconPlugConnected, tooltip: t('status.ws_connected') },
     disconnected: { color: 'gray', label: t('status.ws'), icon: IconPlugConnectedX, tooltip: t('status.ws_disconnected') },
     connecting: { color: 'yellow', label: t('status.ws'), icon: IconLoader, tooltip: t('status.ws_connecting') },

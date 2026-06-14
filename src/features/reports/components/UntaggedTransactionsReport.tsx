@@ -243,7 +243,7 @@ export function UntaggedTransactionsReport() {
       )}
 
       {/* ── Table ── */}
-      <ReportSectionTitle title="Untagged Transactions" icon={<IconTagOff size={16} />} />
+      <ReportSectionTitle>Untagged Transactions</ReportSectionTitle>
 
       {isLoading ? (
         <Center h={200}><Loader size="lg" /></Center>

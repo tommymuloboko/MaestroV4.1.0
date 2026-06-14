@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { Group, Button, Tabs, Stack, Text, Input, Select, Modal, Badge, NumberInput, Table, Loader, Center } from '@mantine/core';
+import { Group, Button, Tabs, Stack, Text, TextInput, Select, Badge, NumberInput, Loader, Center } from '@mantine/core';
 import {
   IconCreditCard, IconCash, IconDeviceMobile, IconArrowsSplit,
   IconX, IconCheck, IconTrash, IconUser,
@@ -52,7 +52,6 @@ export function CartPaymentPanel({
   const [reference, setReference] = useState('');
   const [splitPayments, setSplitPayments] = useState<Array<{ method: PaymentMethod; amount: number }>>([]);
   const [accountCustomerId, setAccountCustomerId] = useState('');
-  const [showSplitModal, setShowSplitModal] = useState(false);
   const [tempSplitAmount, setTempSplitAmount] = useState<number>(total);
   const [tempSplitMethod, setTempSplitMethod] = useState<PaymentMethod>('cash');
 
@@ -94,7 +93,6 @@ export function CartPaymentPanel({
 
   const splitTotal = splitPayments.reduce((sum, p) => sum + p.amount, 0);
   const splitRemaining = total - splitTotal;
-  const selectedMethodConfig = PAYMENT_METHODS.find((m) => m.value === paymentMethod);
 
   return (
     <Stack gap="md" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -191,8 +189,9 @@ export function CartPaymentPanel({
                 key={method.value}
                 value={method.value}
                 leftSection={<method.icon size={14} />}
-                label={method.label}
-              />
+              >
+                {method.label}
+              </Tabs.Tab>
             ))}
           </Tabs.List>
 
@@ -211,7 +210,7 @@ export function CartPaymentPanel({
           {/* Card Tab */}
           <Tabs.Panel value="card" pt="md">
             <Stack gap="sm">
-              <Input
+              <TextInput
                 label="Card Reference"
                 placeholder="E.g., card last 4 digits or auth code"
                 value={reference}
@@ -226,7 +225,7 @@ export function CartPaymentPanel({
           {/* Mobile Money Tab */}
           <Tabs.Panel value="mobile_money" pt="md">
             <Stack gap="sm">
-              <Input
+              <TextInput
                 label="Mobile Money Reference"
                 placeholder="E.g., transaction ID or phone number"
                 value={reference}
@@ -260,10 +259,10 @@ export function CartPaymentPanel({
                   label="Amount (K)"
                   placeholder="0.00"
                   value={tempSplitAmount || ''}
-                  onChange={setTempSplitAmount}
+                  onChange={(val) => setTempSplitAmount(typeof val === 'number' ? val : Number(val) || 0)}
                   min={0}
                   step={0.01}
-                  precision={2}
+                  decimalScale={2}
                 />
               </Group>
 
@@ -309,7 +308,7 @@ export function CartPaymentPanel({
           {/* Account Customer Tab */}
           <Tabs.Panel value="account_customer" pt="md">
             <Stack gap="sm">
-              <Input
+              <TextInput
                 label="Customer Account ID"
                 placeholder="E.g., customer ID or account number"
                 value={accountCustomerId}

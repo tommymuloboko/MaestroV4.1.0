@@ -11,7 +11,6 @@ import {
   IconSettings,
   IconLogout,
   IconUserPlus,
-  IconClock,
   IconShieldCheck,
   IconSun,
   IconMoon,

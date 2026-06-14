@@ -6,11 +6,10 @@
 import { useState, useMemo } from 'react';
 import { Modal, Select, Button, Group, Badge, Table, Text, Stack, Checkbox, Center, Loader, ActionIcon, CopyButton, Tooltip } from '@mantine/core';
 import {
-  IconX, IconCheck, IconShoppingCart, IconFilter,
+  IconX, IconShoppingCart, IconFilter,
   IconPlus, IconUsers, IconCopy, IconCheck as IconCheckmark,
 } from '@tabler/icons-react';
 import { usePumpSalesTransactions } from '../api/pumpsales.api';
-import type { PumpSalesTransaction } from '../types/pumpsales';
 
 interface PumpSalesPopupProps {
   /** Pump ID to fetch transactions for */
@@ -101,7 +100,6 @@ export function PumpSalesPopup({
 
   // Select/deselect all filtered transactions
   const toggleAllFiltered = () => {
-    const allFiltered = new Set(filteredTransactions.map((tx) => tx.id));
     const newSelected = new Set(selectedTransactionIds);
 
     // If all are selected, deselect all; otherwise, select all
@@ -161,7 +159,7 @@ export function PumpSalesPopup({
             value={selectedAttendant}
             onChange={setSelectedAttendant}
             data={attendantOptions}
-            icon={<IconFilter size={14} />}
+            leftSection={<IconFilter size={14} />}
             style={{ flex: 1 }}
           />
           {selectedAttendant && (
@@ -200,7 +198,7 @@ export function PumpSalesPopup({
         {!isLoading && !isError && filteredTransactions.length > 0 && (
           <>
             <div style={{ overflowX: 'auto' }}>
-              <Table striped highlightOnHover size="sm">
+              <Table striped highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th style={{ width: 40 }}>

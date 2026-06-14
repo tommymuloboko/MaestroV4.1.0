@@ -13,10 +13,10 @@ import type { PumpSalesTransaction } from '../types/pumpsales';
 const DEMO_TX: PumpSalesTransaction[] = [
   { id: 'tx-001', pumpNo: 1, txNo: 'TXN-1001', attendantId: 'att-1', attendantName: 'Mary Banda',   product: 'Diesel',   qtyLitres: 25.50, amount: 382.50, time: '08:15', status: 'Pending' },
   { id: 'tx-002', pumpNo: 1, txNo: 'TXN-1002', attendantId: 'att-1', attendantName: 'Mary Banda',   product: 'Diesel',   qtyLitres: 30.00, amount: 450.00, time: '09:32', status: 'Pending' },
-  { id: 'tx-003', pumpNo: 1, txNo: 'TXN-1003', attendantId: 'att-2', attendantName: 'John Phiri',   product: 'Unleaded', qtyLitres: 15.00, amount: 247.50, time: '10:10', status: 'Pending' },
+  { id: 'tx-003', pumpNo: 1, txNo: 'TXN-1003', attendantId: 'att-2', attendantName: 'John Phiri',   product: 'Petrol', qtyLitres: 15.00, amount: 247.50, time: '10:10', status: 'Pending' },
   { id: 'tx-004', pumpNo: 2, txNo: 'TXN-2001', attendantId: 'att-3', attendantName: 'Peter Mwale',  product: 'Diesel',   qtyLitres: 40.00, amount: 600.00, time: '07:55', status: 'Pending' },
   { id: 'tx-005', pumpNo: 2, txNo: 'TXN-2002', attendantId: 'att-3', attendantName: 'Peter Mwale',  product: 'Diesel',   qtyLitres: 22.00, amount: 330.00, time: '11:20', status: 'Pending' },
-  { id: 'tx-006', pumpNo: 3, txNo: 'TXN-3001', attendantId: 'att-4', attendantName: 'Ruth Tembo',   product: 'Unleaded', qtyLitres: 18.00, amount: 297.00, time: '08:45', status: 'Pending' },
+  { id: 'tx-006', pumpNo: 3, txNo: 'TXN-3001', attendantId: 'att-4', attendantName: 'Ruth Tembo',   product: 'Petrol', qtyLitres: 18.00, amount: 297.00, time: '08:45', status: 'Pending' },
 ];
 
 /**

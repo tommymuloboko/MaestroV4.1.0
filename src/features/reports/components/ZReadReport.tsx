@@ -86,15 +86,6 @@ function fmt(n: number) {
 
 // ─── Sub-components ────────────────────────────────────────────────────────────
 
-function TRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
-  return (
-    <tr style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
-      <td style={{ padding: '4px 8px', fontWeight: bold ? 700 : 400 }}>{label}</td>
-      <td style={{ padding: '4px 8px', textAlign: 'right', fontWeight: bold ? 700 : 400 }}>{value}</td>
-    </tr>
-  );
-}
-
 // ─── Main Report ───────────────────────────────────────────────────────────────
 
 export function ZReadReport() {

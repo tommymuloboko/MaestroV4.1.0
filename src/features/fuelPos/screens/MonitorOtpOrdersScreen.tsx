@@ -12,7 +12,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { Screen } from '@/layouts/Screen';
 import { DataTable } from '@/components/common/DataTable';
-import { OtpOrdersStore, AccountsStore, generateId } from '../storage';
+import { OtpOrdersStore, AccountsStore } from '../storage';
 import type { OtpOrder, OtpOrderStatus } from '../types';
 
 const STATUS_COLOR: Record<OtpOrderStatus, string> = {

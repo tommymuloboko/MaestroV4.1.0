@@ -14,6 +14,7 @@ interface ConfirmDialogProps {
   isLoading?: boolean;
 }
 
+export function ConfirmDialog({
   opened,
   onClose,
   onConfirm,

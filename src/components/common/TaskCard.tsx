@@ -13,6 +13,7 @@ interface TaskCardProps {
   assignee?: string;
 }
 
+export function TaskCard({ title, description, badge, date, assignee }: TaskCardProps) {
   const { t } = useTranslation();
   return (
     <Paper p="md" radius="md" withBorder bg="white">
