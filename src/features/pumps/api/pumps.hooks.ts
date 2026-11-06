@@ -4,7 +4,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query/keys';
-import { getPumps, getPump, getPumpStatus, getPumpTransactions } from '../api/pumps.api';
+import { getPumps, getPump, getPumpTransactions } from '../api/pumps.api';
+import { useLivePumps } from '@/hooks/useLivePumps';
 
 export function usePumps() {
   return useQuery({
@@ -21,13 +22,7 @@ export function usePump(id: string) {
   });
 }
 
-export function usePumpStatus() {
-  return useQuery({
-    queryKey: queryKeys.pumps.status(),
-    queryFn: getPumpStatus,
-    refetchInterval: 5_000, // poll every 5 s for live status
-  });
-}
+export const usePumpStatus = useLivePumps;
 
 export function usePumpTransactions(pumpId: string) {
   return useQuery({

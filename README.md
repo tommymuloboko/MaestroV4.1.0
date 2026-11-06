@@ -106,3 +106,14 @@ docs/              Database schema + backend integration guides
 ## Configuration
 
 The backend **API** and **WebSocket** URLs are resolved at runtime from the server address entered on the login screen (stored locally). For local development, defaults fall back to `http://localhost:3000/api` and `ws://localhost:3000/ws`; override with `VITE_API_URL` / `VITE_WS_URL` in a `.env` file if needed.
+
+### Controller pump data
+
+Pump monitoring uses `GET /pts/pumps` for the controller list and live status,
+`GET /pts/pumps/{id}` for details, and `GET /pts/pumps/{id}/transactions` for
+pump history (with `start` and `end` date/time filters). Paths are relative to the
+configured API base URL; IDs are PTS controller pump numbers, not database UUIDs.
+Requests use the shared authenticated API client. Monitoring shares its query
+cache with dashboard/POS views, applies WebSocket updates, and polls as a backup.
+Controller response or connection errors are displayed instead of substituting
+database configuration records or mock pumps.

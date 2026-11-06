@@ -13,11 +13,6 @@ import './theme/styles.css'
 import { router } from './routes'
 import { mantineTheme } from './theme/mantineTheme'
 import { queryClient } from './lib/query/queryClient'
-import { AuthProvider } from './context/AuthContext'
-import { StationConfigProvider } from './context/StationConfigContext'
-import { ConnectivityProvider } from './context/ConnectivityContext'
-import { WebSocketProvider } from './context/WebSocketContext'
-import { DataSourceProvider } from './context/DataSourceContext'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
 import './lib/i18n'
 
@@ -32,21 +27,10 @@ createRoot(document.getElementById('root')!).render(
         <ModalsProvider>
         <Notifications position="top-right" />
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <StationConfigProvider>
-              <WebSocketProvider>
-                <ConnectivityProvider>
-                  <DataSourceProvider>
-                    <RouterProvider router={router} />
-                  </DataSourceProvider>
-                </ConnectivityProvider>
-              </WebSocketProvider>
-            </StationConfigProvider>
-          </AuthProvider>
+          <RouterProvider router={router} />
         </QueryClientProvider>
         </ModalsProvider>
       </MantineProvider>
     </ErrorBoundary>
   </StrictMode>,
 )
-

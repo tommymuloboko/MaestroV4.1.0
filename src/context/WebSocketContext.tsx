@@ -21,6 +21,7 @@ import type { Tank, TankAlert } from '@/types/tanks';
 import { queryKeys } from '@/lib/query/keys';
 import { env } from '@/config/env';
 import { normalizePtsTank } from '@/lib/api/realApiService';
+import { normalizePump, normalizePumpsResponse, normalizePumpStatus } from '@/features/pumps/api/pumps.normalizers';
 
 // ─── Context value ───────────────────────────────────────────
 
@@ -72,10 +73,8 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
 
             // ─── Pump events → React Query cache ─────────────────
 
-            client.on<Pump[]>('pump:status', (pumps) => {
-                if (Array.isArray(pumps) && pumps.length > 0) {
-                    queryClient.setQueryData(queryKeys.pumps.status(), pumps);
-                }
+            client.on('pump:status', (pumps) => {
+                queryClient.setQueryData(queryKeys.pumps.status(), normalizePumpsResponse(pumps));
             });
 
             client.on<Pump>('pump:update', (pump) => {
@@ -86,18 +85,40 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
                 });
             });
 
-            // Backend sends camelCase "pumpStatus" — flat object { pump, status, nozzle }
+            client.on('connected', () => {
+                void queryClient.invalidateQueries({ queryKey: queryKeys.pumps.all });
+            });
+
+            // PTS broadcasts can carry a full packet or only a status string.
             client.on('pumpStatus', (data) => {
                 if (data && typeof data === 'object') {
-                    const d = data as Record<string, unknown>;
-                    // Single pump status update — patch into existing cache
+                    const envelope = data as Record<string, unknown>;
+                    const d = envelope.data && typeof envelope.data === 'object'
+                        ? envelope.data as Record<string, unknown>
+                        : envelope;
+                    if ((d.status && typeof d.status === 'object') || d.Data) {
+                        const updated = normalizePump(d.Data ? d : d.status);
+                        queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(), (prev) => {
+                            const pumps = prev ?? [];
+                            return pumps.some((pump) => pump.number === updated.number)
+                                ? pumps.map((pump) => pump.number === updated.number ? updated : pump)
+                                : [...pumps, updated];
+                        });
+                        return;
+                    }
+                    const status = normalizePumpStatus(d.status);
+                    if (!status) {
+                        console.warn('[WS] Unrecognized pump status; refreshing controller data');
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.pumps.status() });
+                        return;
+                    }
                     queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(), (prev) => {
                         if (!prev) return prev;
                         const pumpNum = Number(d.pump ?? d.pumpNumber);
                         if (!pumpNum) return prev;
                         return prev.map((p) =>
                             p.number === pumpNum
-                                ? { ...p, status: String(d.status ?? p.status).toLowerCase() as Pump['status'], lastUpdated: new Date().toISOString() }
+                                ? { ...p, status, lastUpdated: new Date().toISOString() }
                                 : p
                         );
                     });

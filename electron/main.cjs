@@ -13,6 +13,8 @@ const path = require('path');
 // Only disable the shader cache — NOT the full GPU. Disabling the GPU causes
 // software rendering which breaks input hit-boxes in modal overlays on many machines.
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-software-rasterizer');
 
 // ─── Environment ──────────────────────────────────────────────
 const isDev = !app.isPackaged;

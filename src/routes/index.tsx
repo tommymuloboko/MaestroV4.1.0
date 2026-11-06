@@ -1,10 +1,13 @@
 import { createHashRouter, Navigate } from 'react-router-dom';
 import { paths } from './paths';
 import { RequireAuth } from './guards/RequireAuth';
+import { AppProvidersOutlet } from './AppProvidersOutlet';
 import { RouteErrorElement } from '@/components/common/RouteErrorElement';
 import LoginScreen from '@/features/auth/screens/LoginScreen';
+import DemoModeScreen from '@/features/dashboard/screens/DemoModeScreen';
 import DashboardScreen from '@/features/dashboard/screens/DashboardScreen';
 import AppShellLayout from '@/layouts/AppShellLayout';
+import { AuthProvider } from '@/context/AuthContext';
 import { MonitoringScreen } from '@/features/monitoring/screens/MonitoringScreen';
 import { MonitoringOverview } from '@/features/monitoring/components/MonitoringOverview';
 import { StationShiftsScreen } from '@/features/shifts/screens/StationShiftsScreen';
@@ -51,21 +54,29 @@ export const router = createHashRouter([
   },
   {
     path: paths.login,
-    element: <LoginScreen />,
+    element: <AuthProvider><LoginScreen /></AuthProvider>,
     errorElement: <RouteErrorElement />,
   },
   {
-    element: <RequireAuth />,
+    path: paths.demo,
+    element: <DemoModeScreen />,
+    errorElement: <RouteErrorElement />,
+  },
+  {
+    element: <AuthProvider><RequireAuth /></AuthProvider>,
     errorElement: <RouteErrorElement />,
     children: [
       {
-        path: paths.posTerminal,
-        element: <PosTerminalScreen />,
-      },
-      {
-        element: <AppShellLayout />,
-        errorElement: <RouteErrorElement />,
+        element: <AppProvidersOutlet />,
         children: [
+          {
+            path: paths.posTerminal,
+            element: <PosTerminalScreen />,
+          },
+          {
+            element: <AppShellLayout />,
+            errorElement: <RouteErrorElement />,
+            children: [
           {
             path: paths.dashboard,
             element: <DashboardScreen />,
@@ -196,6 +207,8 @@ export const router = createHashRouter([
           {
             path: paths.settings,
             element: <SettingsScreen />,
+          },
+            ],
           },
         ],
       },

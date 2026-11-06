@@ -8,30 +8,9 @@ import { DatePickerInput, TimeInput } from '@mantine/dates';
 import { IconGasStation, IconDroplet } from '@tabler/icons-react';
 import { Screen } from '@/layouts/Screen';
 import { formatMoney } from '@/lib/utils/money';
-import { env } from '@/config/env';
-
-// ─── PTS Transaction type ───────────────────────────────────
-
-interface PtsTransaction {
-  DateTime: string;
-  Pump: number;
-  Nozzle: number;
-  FuelGradeId: number;
-  FuelGradeName: string;
-  Transaction: number;
-  UserId: number;
-  Volume: number;
-  Amount: number;
-  Price: number;
-  TotalVolume: number;
-  TotalAmount: number;
-  DateTimeStart: string;
-  TCVolume: number;
-  FlowRate: number;
-  IsOffline: boolean;
-  IsPaid: boolean;
-  Tag: string;
-}
+import { api } from '@/lib/api/client';
+import { endpoints } from '@/lib/api/endpoints';
+import { normalizePumpTransactions, type ControllerPumpTransaction } from '../api/pumps.normalizers';
 
 // ─── Helpers ────────────────────────────────────────────────
 
@@ -73,7 +52,7 @@ export function PumpTransactionsScreen() {
     return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   });
 
-  const [transactions, setTransactions] = useState<PtsTransaction[]>([]);
+  const [transactions, setTransactions] = useState<ControllerPumpTransaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -86,20 +65,12 @@ export function PumpTransactionsScreen() {
     setError(null);
 
     try {
-      const apiUrl = env.apiUrl || `http://${window.location.hostname}:3000/api`;
       const startStr = fmtDateTime(dateFrom, `${timeFrom}:00`);
       const endStr = fmtDateTime(dateTo, `${timeTo}:59`);
-      const url = `${apiUrl}/pts/reports/pump-transactions?pump=${pumpNumber}&start=${startStr}&end=${endStr}`;
-      console.log('[PumpTransactions] Fetching:', url);
-
-      const response = await fetch(url, {
-        headers: { 'Content-Type': 'application/json' },
+      const response = await api.get<unknown>(endpoints.pumps.transactions(pumpNumber), {
+        params: { start: startStr, end: endStr },
       });
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      const json = await response.json();
-      console.log('[PumpTransactions] Got', json.data?.length ?? 0, 'results');
-      setTransactions(json.data ?? []);
+      setTransactions(normalizePumpTransactions(response));
     } catch (err) {
       console.error('[PumpTransactions] Fetch error:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch transactions');
@@ -270,7 +241,7 @@ export function PumpTransactionsScreen() {
                       </Table.Td>
                       <Table.Td ta="right">
                         <Text size="sm" c="dimmed" ff="monospace">
-                          {tx.TotalVolume.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                          {tx.TotalVolume?.toLocaleString('en-US', { maximumFractionDigits: 2 }) ?? '—'}
                         </Text>
                       </Table.Td>
                     </Table.Tr>

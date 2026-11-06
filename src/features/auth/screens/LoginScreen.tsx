@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate, Navigate } from "react-router-dom";
-import { Box, Paper, Text } from "@mantine/core";
+import { useNavigate, Navigate, Link } from "react-router-dom";
+import { Box, Button, Paper, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX, IconGasStation } from "@tabler/icons-react";
 import LoginForm from "../components/LoginForm";
@@ -140,6 +140,15 @@ export default function LoginScreen() {
             }}
           >
             <LoginForm onSubmit={handleLogin} loading={loading} />
+            <Button
+              component={Link}
+              to={paths.demo}
+              variant="subtle"
+              color="gray"
+              mt="sm"
+            >
+              Explore local demo
+            </Button>
           </Box>
 
           {/* Right — brand panel with gas station photo */}
