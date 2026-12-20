@@ -1,5 +1,5 @@
 import { useAccess } from '@/features/access/useAccess';
-import { pages, workspace } from '@/features/access/policy';
+import { pages } from '@/features/access/policy';
 import { financeLibrary } from '@/features/reports/financeLibrary';
 import { reportGroups } from '@/features/reports/reportGroups';
 import { fuelLibrary, reportUrl } from '@/features/reports/fuelLibrary';
@@ -553,7 +553,6 @@ export default function SideNav() {
             />
           ))}
 
-          {workspace.map(([key,labelKey],index)=><SideItem key={key} item={{labelKey,to:'/me/'+key,icon:[IconGasStation,IconReceipt2,IconClock][index]}} active={pathname==='/me/'+key}/>)}
           {!can('reports.view')&&can('shifts.reconcile')&&<SideItem item={{labelKey:'Shift Reconciliation',to:paths.reportShiftSummary,icon:IconClock}} active={pathname===paths.reportShiftSummary}/>}
           {!can('reports.view')&&can('reports.finance')&&<ReportsDropdownNav dropdown={financeDropdown} pathname={pathname} opened={openedDropdown==='finance'} onToggle={()=>toggleDropdown('finance')}/>}
           <ReportsDropdownNav dropdown={settingsDropdown} pathname={pathname} opened={openedDropdown==='settings'} onToggle={()=>toggleDropdown('settings')}/>
