@@ -13,7 +13,7 @@ import type {
   VerifiedFuelTransaction,
 } from '@/types/fuel';
 import type { Pump } from '@/types/pumps';
-import { normalizePump, normalizePumpsResponse } from '@/features/pumps/api/pumps.normalizers';
+import { equipmentList, normalizePump, normalizePumpsResponse } from '@/features/pumps/api/pumps.normalizers';
 import type { Tank, TankReading, TankAlert, TankTrendPoint, TankStatus, PtsTankMeasurement, PtsTankDelivery } from '@/types/tanks';
 import type { Attendant, AttendantRfidTag } from '@/types/attendants';
 import type { PaginatedResponse } from '@/types/common';
@@ -58,18 +58,26 @@ import { getStoredStationId, getStoredUser } from '@/lib/storage/secureStore';
 // return only the minimal subset — most fields are absent.
 export function normalizePtsTank(raw: unknown): Tank | null {
   if (!raw || typeof raw !== 'object') return null;
-  const d = raw as Record<string, unknown>;
-
-  const tankNum = Number(d.tank ?? d.Probe);
-  if (!Number.isFinite(tankNum)) return null;
+  const packet = raw as Record<string, unknown>;
+  const d = packet.Data && typeof packet.Data==='object'?{...packet,...packet.Data}:packet;
+  const tankNum = Number(d.tank ?? d.Tank ?? d.Probe ?? d.number ?? d.Id ?? d.id);
+  if (!Number.isInteger(tankNum)||tankNum<=0) return null;
+  if(d.number!=null && d.currentVolume!=null && d.status!=null){
+    return {...d,number:tankNum,id:String(d.id??tankNum)} as unknown as Tank;
+  }
 
   const num = (v: unknown, fallback = 0): number => {
     const n = typeof v === 'number' ? v : Number(v);
     return Number.isFinite(n) ? n : fallback;
   };
 
-  const currentVolume = num(d.ProductVolumeFloat ?? d.ProductVolume);
-  const ullage = num(d.ProductUllageFloat ?? d.ProductUllage);
+  // PTS2 Float volume fields are expressed in hundred-liter units.
+  const currentVolume = d.ProductVolume != null
+    ? num(d.ProductVolume)
+    : num(d.ProductVolumeFloat) * 100;
+  const ullage = d.ProductUllage != null
+    ? num(d.ProductUllage)
+    : num(d.ProductUllageFloat) * 100;
   // PTS2 doesn't send capacity on the live endpoint — derive from volume + ullage
   const capacity = currentVolume + ullage;
   const currentLevel = num(
@@ -79,9 +87,11 @@ export function normalizePtsTank(raw: unknown): Tank | null {
   const waterHeight = num(d.WaterHeight);
   const waterVolume = num(d.WaterVolume);
 
-  const statusStr = String(d.Status ?? '').toLowerCase();
+  const statusStr = String(d.Status ?? d.status ?? '').toLowerCase();
   let status: TankStatus = 'normal';
-  if (statusStr === 'offline' || statusStr === '') {
+  if (/fault|error/.test(statusStr)) {
+    status = 'sensor_fault';
+  } else if (/offline|disconnected/.test(statusStr) || statusStr === '') {
     status = 'offline';
   } else if (currentLevel >= 98) {
     status = 'overfill';
@@ -115,9 +125,14 @@ export function normalizePtsTank(raw: unknown): Tank | null {
     lastUpdated: (d.lastUpdate as string) || (d.DateTime as string) || new Date().toISOString(),
     atgSource: 'PTS2',
     deliveries: [],
-    alarms: d.InTankDeliveryDetected
-      ? [{ type: 'delivery', message: 'In-tank delivery detected', time: new Date().toISOString() }]
-      : [],
+    alarms: [
+      ...(Array.isArray(d.Alarms) ? d.Alarms : [])
+        .filter((message): message is string => typeof message === 'string' && !!message.trim())
+        .map(message => ({ type: 'controller', message, time: String(d.lastUpdate || d.DateTime || new Date().toISOString()) })),
+      ...(d.InTankDeliveryDetected
+        ? [{ type: 'delivery', message: 'In-tank delivery detected', time: new Date().toISOString() }]
+        : []),
+    ],
   };
 }
 
@@ -144,75 +159,34 @@ function parseExpiresIn(expiresIn: string): number {
 export class RealApiService implements IApiService {
   // ── Auth ───────────────────────────────────────────────────
 
-  private getDemoLoginFallback(credentials: LoginCredentials): { user: User; tokens: AuthTokens } | null {
-    const username = credentials.username.trim();
-    const password = credentials.password.trim();
-
-    if (username.toLowerCase() === 'admin' && password === 'admin123') {
-      const now = Date.now();
-      const user: User = {
-        id: 'demo-admin-001',
-        username: 'admin',
-        name: 'System Administrator',
-        email: 'admin@maestro-demo.local',
-        role: 'admin',
-        companyId: 'demo-company',
-        stationId: 'station-001',
-      };
-
-      const tokens: AuthTokens = {
-        accessToken: `demo-access-${now}`,
-        refreshToken: `demo-refresh-${now}`,
-        expiresAt: now + 8 * 60 * 60 * 1000,
-      };
-
-      return { user, tokens };
-    }
-
-    return null;
-  }
-
   async login(credentials: LoginCredentials): Promise<{ user: User; tokens: AuthTokens }> {
-    const demoFallback = this.getDemoLoginFallback(credentials);
-    if (demoFallback) {
-      return demoFallback;
+    const res = await api.post<LoginResponseDto>(endpoints.auth.login, credentials, {
+      skipAuthRedirect: true, // Don't redirect on 401 for login failures
+    });
+
+    if (!res.success || !res.token || !res.user) {
+      throw new Error('Invalid response from server');
     }
 
-    try {
-      const res = await api.post<LoginResponseDto>(endpoints.auth.login, credentials, {
-        skipAuthRedirect: true, // Don't redirect on 401 for login failures
-      });
+    // Map backend user to frontend User type
+    const user: User = {
+      id: res.user.id,
+      username: res.user.username,
+      name: res.user.full_name || res.user.username,
+      email: res.user.email,
+      role: res.user.roles?.[0] || 'user',
+      companyId: res.user.company_id,
+      stationId: res.user.station_id,
+    };
 
-      if (!res.success || !res.token || !res.user) {
-        throw new Error('Invalid response from server');
-      }
+    // Build tokens with calculated expiry
+    const tokens: AuthTokens = {
+      accessToken: res.token,
+      refreshToken: res.token, // Backend uses single token
+      expiresAt: Date.now() + parseExpiresIn(res.expiresIn),
+    };
 
-      // Map backend user to frontend User type
-      const user: User = {
-        id: res.user.id,
-        username: res.user.username,
-        name: res.user.full_name || res.user.username,
-        email: res.user.email,
-        role: res.user.roles?.[0] || 'user',
-        companyId: res.user.company_id,
-        stationId: res.user.station_id,
-      };
-
-      // Build tokens with calculated expiry
-      const tokens: AuthTokens = {
-        accessToken: res.token,
-        refreshToken: res.token, // Backend uses single token
-        expiresAt: Date.now() + parseExpiresIn(res.expiresIn),
-      };
-
-      return { user, tokens };
-    } catch (error) {
-      const fallback = this.getDemoLoginFallback(credentials);
-      if (fallback) {
-        return fallback;
-      }
-      throw error;
-    }
+    return { user, tokens };
   }
 
   async logout(): Promise<void> {
@@ -226,7 +200,9 @@ export class RealApiService implements IApiService {
   }
 
   async refreshToken(refreshToken: string): Promise<AuthTokens> {
-    return api.post<AuthTokens>(endpoints.auth.refresh, { refreshToken });
+    const result = await api.post<{success:boolean;token:string;expiresIn:string}>(endpoints.auth.refresh, {refreshToken});
+    if (!result.success || !result.token) throw new Error('Session refresh failed');
+    return {accessToken:result.token,refreshToken:result.token,expiresAt:Date.now()+parseExpiresIn(result.expiresIn)};
   }
 
   async getCurrentUser(): Promise<User> {
@@ -387,12 +363,7 @@ export class RealApiService implements IApiService {
 
   async getTanks(): Promise<Tank[]> {
     const res = await api.get<unknown>(endpoints.tanks.list);
-    const raw: unknown[] = Array.isArray(res)
-      ? res
-      : (res as { data?: unknown[] })?.data ?? [];
-    return raw
-      .map((entry) => normalizePtsTank(entry))
-      .filter((t): t is Tank => t !== null);
+    return equipmentList(res,'tanks',normalizePtsTank);
   }
 
   async getTank(id: string): Promise<Tank> {
@@ -584,8 +555,8 @@ export class RealApiService implements IApiService {
     for (const [date, dateTxs] of byDate.entries()) {
       let totalSales = 0;
       let cash = 0;
-      let card = 0;
-      let mobile = 0;
+      const card = 0;
+      const mobile = 0;
 
       for (const tx of dateTxs) {
         const amt = parseFloat(tx.amount) || 0;

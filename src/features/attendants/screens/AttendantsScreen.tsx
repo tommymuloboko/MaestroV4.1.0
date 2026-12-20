@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 /**
  * AttendantsScreen — full CRUD for attendants.
  * Lists all attendants with search, create, edit and delete.
@@ -30,6 +31,7 @@ function formatDate(iso: string): string {
 }
 
 export function AttendantsScreen() {
+  const {can}=useAccess();
   const { t } = useTranslation();
   const { data: attendants, isLoading } = useAttendants();
   const createMut = useCreateAttendant();
@@ -155,8 +157,7 @@ export function AttendantsScreen() {
     }
   };
 
-  const columns = useMemo(
-    () => [
+  const columns = [
       { key: 'full_name', header: t('attendants.fullName'), render: (a: AttendantDto) => a.full_name },
       { key: 'phone', header: t('attendants.phone'), render: (a: AttendantDto) => a.phone ?? '-' },
       { key: 'email', header: t('attendants.email'), render: (a: AttendantDto) => a.email ?? '-' },
@@ -182,7 +183,7 @@ export function AttendantsScreen() {
               variant="subtle"
               color="blue"
               size="sm"
-              onClick={(e: React.MouseEvent) => { e.stopPropagation(); openEditModal(a); }}
+              disabled={!can('attendants.manage')} onClick={(e: React.MouseEvent) => { e.stopPropagation(); openEditModal(a); }}
             >
               <IconEdit size={16} />
             </ActionIcon>
@@ -190,16 +191,14 @@ export function AttendantsScreen() {
               variant="subtle"
               color="red"
               size="sm"
-              onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleDelete(a); }}
+              disabled={!can('attendants.manage')} onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleDelete(a); }}
             >
               <IconTrash size={16} />
             </ActionIcon>
           </Group>
         ),
       },
-    ],
-    [t],
-  );
+    ];
 
   const csvColumns: CsvColumnDef<AttendantDto>[] = useMemo(
     () => [
@@ -225,7 +224,7 @@ export function AttendantsScreen() {
     <Screen
       title={t('attendants.title')}
       actions={
-        <Button leftSection={<IconPlus size={16} />} onClick={() => { resetForm(); setAddOpen(true); }}>
+        <Button disabled={!can('attendants.register')} leftSection={<IconPlus size={16} />} onClick={() => { resetForm(); setAddOpen(true); }}>
           {t('attendants.newAttendant')}
         </Button>
       }

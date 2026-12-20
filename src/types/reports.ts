@@ -1,5 +1,6 @@
 export type ReportType =
   | 'shift-summary'
+  | 'daily-sales-summary'
   | 'daily-sales-by-payment'
   | 'attendant-performance'
   | 'pump-totals'

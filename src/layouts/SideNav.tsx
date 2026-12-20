@@ -1,3 +1,8 @@
+import { useAccess } from '@/features/access/useAccess';
+import { pages, workspace } from '@/features/access/policy';
+import { financeLibrary } from '@/features/reports/financeLibrary';
+import { reportGroups } from '@/features/reports/reportGroups';
+import { fuelLibrary, reportUrl } from '@/features/reports/fuelLibrary';
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink as RRNavLink, useLocation, useNavigate } from "react-router-dom";
@@ -16,26 +21,19 @@ import {
   IconMoon,
   IconChevronDown,
   IconChevronRight,
-  IconClipboardList,
   IconCash,
-  IconUserCheck,
-  IconEngine,
   IconBarrel,
-  IconScale,
   IconCurrencyDollar,
   IconEditCircle,
   IconCalendarEvent,
   IconLayoutDashboard,
   IconReceipt2,
-  IconBriefcase,
   IconTool,
   IconFileAnalytics,
   IconNfc,
   IconRocket,
   IconDeviceFloppy,
   IconChartBar,
-  IconWifiOff,
-  IconAlertTriangle,
   IconBuildingBank,
   IconCreditCard,
   IconCar,
@@ -44,34 +42,30 @@ import {
   IconKey,
   IconBuildingStore,
   IconTruckDelivery,
+  IconClockPlay,
+  IconClock,
+  IconGauge,
 } from "@tabler/icons-react";
-import maestroFmsLogo from "@/assets/logo/maestro-fms.png";
+import stationLion from "@/assets/logo/station-lion.png";
 import { useAuth } from "@/hooks/useAuth";
 import { paths } from "@/routes/paths";
 
-type Item = { labelKey: string; to: string; icon: React.ElementType; sectionLabelKey?: string; pinProtected?: boolean };
+type Item = { labelKey: string; to: string; icon: React.ElementType; pinProtected?: boolean };
 type DropdownItem = {
   labelKey: string;
   icon: React.ElementType;
-  basePath: string;
+  to: string;
+  matchPaths: string[];
   children: Item[];
 };
 
-const topItems: Item[] = [
-  { labelKey: "nav.dashboard", to: paths.dashboard, icon: IconDashboard },
-  { labelKey: "nav.pos", to: paths.posTerminal, icon: IconBuildingStore },
-  { labelKey: "nav.monitoring", to: paths.monitoring, icon: IconActivity },
-];
-
-const mainItems: Item[] = [
-  { labelKey: "nav.manageShifts", to: paths.advancedShifts, icon: IconRocket },
-  { labelKey: "nav.banking", to: paths.banking, icon: IconBuildingBank },
-];
+const dashboardItem: Item = { labelKey: "nav.dashboard", to: paths.dashboard, icon: IconDashboard };
 
 const forecourtDropdown: DropdownItem = {
   labelKey: "nav.forecourt",
   icon: IconGasStation,
-  basePath: paths.forecourt,
+  to: paths.monitoringPumps,
+  matchPaths: [paths.forecourt],
   children: [
     { labelKey: "nav.fuelPrices", to: paths.forecourtFuelPrices, icon: IconCurrencyDollar, pinProtected: true },
     { labelKey: "nav.setFuelPrices", to: paths.forecourtSetPrices, icon: IconEditCircle, pinProtected: true },
@@ -80,63 +74,158 @@ const forecourtDropdown: DropdownItem = {
   ],
 };
 
+const pointOfSaleDropdown: DropdownItem = {
+  labelKey: "nav.pos",
+  icon: IconBuildingStore,
+  to: paths.posTerminal,
+  matchPaths: [
+    paths.posTerminal,
+    '/run-day-end',
+    paths.fuelPosTransactions,
+    paths.fuelPosInvoices,
+    paths.fuelPosStatements,
+    paths.fuelPosFleet,
+    paths.fuelPosRules,
+    paths.fuelPosReports,
+  ],
+  children: [
+    { labelKey: "Run Day End", to: '/run-day-end', icon: IconReportAnalytics },
+    { labelKey: "nav.posTerminal", to: paths.posTerminal, icon: IconBuildingStore },
+    { labelKey: "nav.transactions", to: paths.fuelPosTransactions, icon: IconReceipt2 },
+    { labelKey: "nav.invoicesAndPayments", to: paths.fuelPosInvoices, icon: IconFileInvoice },
+    { labelKey: "nav.statements", to: paths.fuelPosStatements, icon: IconFileAnalytics, pinProtected: true },
+    { labelKey: "nav.fleetAndDrivers", to: paths.fuelPosFleet, icon: IconCar, pinProtected: true },
+    { labelKey: "nav.fuelingRules", to: paths.fuelPosRules, icon: IconShield, pinProtected: true },
+    { labelKey: "nav.reports", to: paths.fuelPosReports, icon: IconChartBar },
+  ],
+};
+
+const monitoringItem: Item = { labelKey: "nav.monitoring", to: paths.monitoringPumps, icon: IconActivity };
+const tanksItem: Item = { labelKey: "nav.tankMonitoring", to: paths.monitoringTanks, icon: IconBarrel };
+
+const pumpsDropdown: DropdownItem = {
+  labelKey: "monitoring.pumps",
+  icon: IconGasStation,
+  to: paths.monitoringPumps,
+  matchPaths: [
+    paths.monitoringPumps,
+    paths.reportPumpTransactions,
+    paths.reportPumpTotalizers,
+    paths.reportPumpPerformance,
+    paths.reportPumpDowntime,
+  ],
+  children: [
+    { labelKey: "Pump Status", to: paths.monitoringPumps, icon: IconGasStation },
+    { labelKey: "Pump Transactions", to: paths.reportPumpTransactions, icon: IconReceipt2 },
+    { labelKey: "Pump Totalizers", to: paths.reportPumpTotalizers, icon: IconGauge },
+    { labelKey: "Pump Performance", to: paths.reportPumpPerformance, icon: IconChartBar },
+    { labelKey: "Pump Downtime", to: paths.reportPumpDowntime, icon: IconClock },
+  ],
+};
+
+const fuelDeliveriesDropdown: DropdownItem = {
+  labelKey: "nav.fuelDeliveries",
+  icon: IconTruckDelivery,
+  to: paths.fuelDeliveries,
+  matchPaths: [paths.fuelDeliveries, paths.reportFuelDelivery, paths.fuelPosOtpOrders],
+  children: [
+    { labelKey: "nav.bySureWorkflow", to: paths.fuelDeliveries, icon: IconTruckDelivery },
+    { labelKey: "nav.monitorOtpOrders", to: paths.fuelPosOtpOrders, icon: IconKey },
+    { labelKey: "nav.fuelDelivery", to: paths.reportFuelDelivery, icon: IconFileAnalytics },
+  ],
+};
+
 const reportsDropdown: DropdownItem = {
   labelKey: "nav.reports",
   icon: IconReportAnalytics,
-  basePath: paths.reports,
+  to: paths.reports,
+  matchPaths: [paths.reports, paths.generalMaestroReport, "/day-end-report"],
   children: [
-    { labelKey: "nav.dayEndReport", to: paths.dayEndReport(new Date().toISOString().split('T')[0]), icon: IconFileAnalytics },
-    { labelKey: "nav.shiftSummary", to: paths.reportShiftSummary, icon: IconClipboardList },
-    { labelKey: "nav.dailySales", to: paths.reportDailySales, icon: IconCash },
-    { labelKey: "nav.attendantPerformance", to: paths.reportAttendantPerformance, icon: IconUserCheck },
-    { labelKey: "nav.pumpTotals", to: paths.reportPumpTotals, icon: IconEngine },
-    { labelKey: "nav.tankInventory", to: paths.reportTankInventory, icon: IconBarrel },
-    { labelKey: "nav.fuelDelivery", to: paths.reportFuelDelivery, icon: IconTruckDelivery },
-    { labelKey: "nav.varianceReport", to: paths.reportVariance, icon: IconScale },
-    { labelKey: "nav.debtorsTransactions", to: paths.fuelPosTransactions, icon: IconCash },
-    { labelKey: "nav.tankVsPump", to: paths.reportTankVsPump, icon: IconChartBar },
-    { labelKey: "nav.offlineSales", to: paths.reportExceptionOfflineSales, icon: IconWifiOff, sectionLabelKey: "nav.exceptionReports" },
-    { labelKey: "nav.tankVsPumpVariance", to: paths.reportExceptionTankVsPumpVariance, icon: IconAlertTriangle },
+    { labelKey: "Reports Overview", to: paths.reports, icon: IconReportAnalytics },
+    ...fuelLibrary.map(report => ({
+      labelKey: report.slug === 'daily-sales-summary' ? 'nav.dailySalesSummary' : report.title,
+      to: reportUrl(report.slug), icon: report.icon,
+    })),
     { labelKey: "nav.generalMaestroReports", to: paths.generalMaestroReport, icon: IconFileAnalytics },
   ],
 };
 
 const managementDropdown: DropdownItem = {
-  labelKey: "nav.management",
-  icon: IconBriefcase,
-  basePath: paths.management,
+  labelKey: "nav.attendants",
+  icon: IconUsers,
+  to: paths.attendants,
+  matchPaths: [paths.attendants, paths.management, paths.tagEnrollment],
   children: [
     { labelKey: "nav.attendants", to: paths.attendants, icon: IconUserPlus },
     { labelKey: "nav.rfidTags", to: paths.managementRfidTags, icon: IconNfc },
     { labelKey: "nav.tagEnrollment", to: paths.tagEnrollment, icon: IconDeviceFloppy },
-  ],
-};
-
-const fuelPosDropdown: DropdownItem = {
-  labelKey: "nav.posFunction",
-  icon: IconCreditCard,
-  basePath: paths.fuelPos,
-  children: [
-    { labelKey: "nav.accounts", to: paths.fuelPosAccounts, icon: IconUsers, pinProtected: true },
-    { labelKey: "nav.fleetAndDrivers", to: paths.fuelPosFleet, icon: IconCar, pinProtected: true },
-    { labelKey: "nav.transactions", to: paths.fuelPosTransactions, icon: IconGasStation },
     { labelKey: "nav.attendantsTransactions", to: paths.managementRfidTransactions, icon: IconReceipt2 },
-    { labelKey: "nav.statements", to: paths.fuelPosStatements, icon: IconFileAnalytics, pinProtected: true },
-    { labelKey: "nav.invoicesAndPayments", to: paths.fuelPosInvoices, icon: IconFileInvoice },
-    { labelKey: "nav.fuelingRules", to: paths.fuelPosRules, icon: IconShield },
-    { labelKey: "nav.reports", to: paths.fuelPosReports, icon: IconChartBar },
-    { labelKey: "nav.monitorOtpOrders", to: paths.fuelPosOtpOrders, icon: IconKey },
   ],
 };
 
-const bottomItems: Item[] = [
-  { labelKey: "nav.adminFunctions", to: paths.adminFunctions, icon: IconTool },
-  { labelKey: "nav.securityAndCompliance", to: paths.security, icon: IconShieldCheck },
-  { labelKey: "nav.settings", to: paths.settings, icon: IconSettings },
+const shiftsDropdown: DropdownItem = {
+  labelKey: "nav.shiftManagement",
+  icon: IconRocket,
+  to: paths.stationShifts,
+  matchPaths: [paths.stationShifts, paths.advancedShifts],
+  children: [
+    { labelKey: "nav.stationShifts", to: paths.stationShifts, icon: IconClockPlay },
+    { labelKey: "nav.manageShifts", to: paths.advancedShifts, icon: IconRocket },
+  ],
+};
+
+const accountsDropdown: DropdownItem = {
+  labelKey: "nav.accounts",
+  icon: IconCreditCard,
+  to: paths.fuelPosAccounts,
+  matchPaths: [paths.fuelPosAccounts, paths.banking, paths.debtors],
+  children: [
+    { labelKey: "nav.creditCustomers", to: paths.debtors, icon: IconUsers },
+    { labelKey: "nav.accounts", to: paths.fuelPosAccounts, icon: IconCreditCard },
+    { labelKey: "nav.expenses", to: paths.accountExpenses, icon: IconCash },
+    { labelKey: "nav.banking", to: paths.banking, icon: IconBuildingBank },
+  ],
+};
+
+const smartSecurityDropdown: DropdownItem = {
+  labelKey: "nav.securityAndCompliance",
+  icon: IconShieldCheck,
+  to: paths.security,
+  matchPaths: [paths.security, paths.adminFunctions],
+  children: [
+    { labelKey: "nav.securityAndCompliance", to: paths.security, icon: IconShieldCheck },
+    { labelKey: "nav.adminFunctions", to: paths.adminFunctions, icon: IconTool },
+  ],
+};
+
+const settingsDropdown:DropdownItem={
+  labelKey:'nav.settings',to:paths.settings,icon:IconSettings,matchPaths:[paths.settings],
+  children:[{labelKey:'General Settings',to:paths.settings,icon:IconSettings},
+    ...pages.map(([label,labelKey],index)=>({labelKey,to:'/settings/'+label,icon:[IconUsers,IconShieldCheck,IconBuildingBank,IconKey,IconClock][index]}))],
+};
+const financeDropdown:DropdownItem={labelKey:'Financial Reports',icon:IconChartBar,to:'/reports/revenue-summary',
+  matchPaths:financeLibrary.map(r=>reportUrl(r.slug)),children:financeLibrary.map(r=>({labelKey:r.title,to:reportUrl(r.slug),icon:r.icon}))};
+
+const moduleDropdowns = [
+  { key: "pos", dropdown: pointOfSaleDropdown },
+  { key: "forecourt", dropdown: forecourtDropdown },
+  { key: "fuelDeliveries", dropdown: fuelDeliveriesDropdown },
+  { key: "attendants", dropdown: managementDropdown },
+  { key: "shifts", dropdown: shiftsDropdown },
+  { key: "accounts", dropdown: accountsDropdown },
+  { key: "reports", dropdown: reportsDropdown },
+  { key: "security", dropdown: smartSecurityDropdown },
+];
+const navigationDropdowns = [
+  { key: "pumps", dropdown: pumpsDropdown },
+  ...moduleDropdowns,
+  {key:"settings",dropdown:settingsDropdown},
 ];
 
 function SideItem({ item, active }: { item: Item; active: boolean }) {
   const { t } = useTranslation();
+  const {allows}=useAccess();
+  if(!allows(item.to)) return null;
   const Icon = item.icon;
 
   return (
@@ -185,82 +274,112 @@ function ReportsDropdownNav({
   onProtectedClick?: (to: string, labelKey: string) => void;
 }) {
   const { t } = useTranslation();
-  const isActive = pathname.startsWith(dropdown.basePath);
+  const [expanded,setExpanded]=React.useState<Record<string,{path:string;open:boolean}>>({});
+  const {allows,can,session}=useAccess();
+  const visible=dropdown.children.filter(c=>allows(c.to));
+  if(!visible.length || (dropdown===pumpsDropdown&&!can('pumps.view')) ||
+    (dropdown===fuelDeliveriesDropdown&&!allows(paths.fuelDeliveries)) ||
+    (dropdown===pointOfSaleDropdown&&!can('pos.sell')&&!can('pos.history')) ||
+    (dropdown===reportsDropdown&&!can('reports.view'))) return null;
+  const isActive = dropdown.matchPaths.some(
+    (basePath) => pathname === basePath || pathname.startsWith(`${basePath}/`),
+  );
+  const isPumpsDropdown = dropdown === pumpsDropdown;
+  const activeBackground = isPumpsDropdown ? "#e6006d" : "var(--sidebar-active-bg)";
+  const activeText = isPumpsDropdown ? "#ffffff" : "var(--sidebar-text-active)";
   const Icon = dropdown.icon;
 
   return (
     <>
-      <UnstyledButton
-        onClick={onToggle}
-        className={isActive && !opened ? undefined : "nav-item"}
-        style={{
-          width: "100%",
-          borderRadius: 8,
-          padding: "10px 14px",
-          marginBottom: 2,
-          color: isActive ? "var(--sidebar-text-active)" : "var(--sidebar-text)",
-          background: isActive && !opened ? "var(--sidebar-active-bg)" : "transparent",
-          borderLeft: isActive ? "3px solid var(--sidebar-active-border)" : "3px solid transparent",
-          transition: "all 150ms ease",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <Group gap={12} wrap="nowrap">
-          <Icon
-            size={20}
-            stroke={1.5}
-            style={{ color: isActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
-          />
-          <Text size="sm" fw={isActive ? 600 : 400}>
-            {t(dropdown.labelKey)}
-          </Text>
-        </Group>
-        {opened ? (
-          <IconChevronDown size={16} stroke={1.5} style={{ color: "var(--sidebar-text-dim)" }} />
-        ) : (
-          <IconChevronRight size={16} stroke={1.5} style={{ color: "var(--sidebar-text-dim)" }} />
-        )}
-      </UnstyledButton>
+      <Group gap={0} wrap="nowrap" mb={2}>
+        <UnstyledButton
+          component={RRNavLink}
+          to={allows(dropdown.to)?dropdown.to:visible[0].to}
+          className={isActive ? undefined : "nav-item"}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            borderRadius: "8px 0 0 8px",
+            padding: "10px 12px",
+            color: isActive ? activeText : "var(--sidebar-text)",
+            background: isActive ? activeBackground : "transparent",
+            borderLeft: isActive ? `3px solid ${isPumpsDropdown ? "#c90068" : "var(--sidebar-active-border)"}` : "3px solid transparent",
+            transition: "all 150ms ease",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <Group gap={12} wrap="nowrap">
+            <Icon
+              size={20}
+              stroke={1.5}
+              style={{ color: isActive && isPumpsDropdown ? "#ffffff" : isActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
+            />
+            <Text size="sm" fw={isActive ? 600 : 400} truncate>
+              {t(dropdown.labelKey)}
+            </Text>
+          </Group>
+        </UnstyledButton>
+        <UnstyledButton
+          onClick={onToggle}
+          aria-label={`${opened ? "Collapse" : "Expand"} ${t(dropdown.labelKey)}`}
+          aria-expanded={opened}
+          style={{
+            alignSelf: "stretch",
+            borderRadius: "0 8px 8px 0",
+            padding: "0 10px",
+            color: isActive && isPumpsDropdown ? "#ffffff" : "var(--sidebar-text-dim)",
+            background: isActive ? activeBackground : "transparent",
+          }}
+        >
+          {opened ? <IconChevronDown size={16} stroke={1.5} /> : <IconChevronRight size={16} stroke={1.5} />}
+        </UnstyledButton>
+      </Group>
 
       <Collapse in={opened}>
         <Box pl={20} py={2}>
-          {dropdown.children.map((child) => {
-            const childActive = pathname === child.to || pathname.startsWith(child.to + '/');
+          {visible.map((child) => {
+            const childActive = pathname === child.to || (child.to !== paths.reports && pathname.startsWith(child.to + '/'));
             const ChildIcon = child.icon;
             return (
               <React.Fragment key={child.to}>
-                {child.sectionLabelKey && (
-                  <Text
-                    size="xs"
-                    fw={600}
-                    c="var(--sidebar-text-dim)"
-                    tt="uppercase"
-                    px={12}
-                    pt={10}
-                    pb={4}
-                    style={{ letterSpacing: 0.6, borderTop: "1px solid var(--sidebar-border)", marginTop: 4 }}
-                  >
-                    {t(child.sectionLabelKey)}
-                  </Text>
-                )}
+                {dropdown === reportsDropdown && child.to === paths.generalMaestroReport && <>
+                  {reportGroups.slice(1).map(({key,label,reports})=>{
+                    const GroupIcon=reports[0].icon;
+                    const open=expanded[key]?.path===pathname?expanded[key].open:reports.some(r=>pathname===reportUrl(r.slug));
+                    return <React.Fragment key={key}>
+                      <UnstyledButton aria-expanded={open} onClick={()=>setExpanded({...expanded,[key]:{path:pathname,open:!open}})}
+                        style={{display:'flex',alignItems:'center',gap:6,width:'100%',padding:'7px 4px',fontSize:13,fontWeight:650}}>
+                        <GroupIcon size={16}/>{label}{open?<IconChevronDown size={15}/>:<IconChevronRight size={15}/>}
+                      </UnstyledButton>
+                      <Collapse in={open}>
+                        {reports.map(({slug,title,icon:ReportIcon})=>
+                          <UnstyledButton key={slug} component={RRNavLink} to={reportUrl(slug)}
+                            data-report={pathname===reportUrl(slug)?'active':'item'}
+                            style={{display:'flex',alignItems:'center',gap:6,padding:7,fontSize:12,borderRadius:7,width:'100%'}}>
+                            <ReportIcon size={15}/>{title}
+                          </UnstyledButton>)}
+                      </Collapse>
+                    </React.Fragment>;
+                  })}
+                </>}
                 <UnstyledButton
                   component={RRNavLink}
                   to={child.to}
-                  onClick={child.pinProtected ? (e: React.MouseEvent) => {
+                  onClick={child.pinProtected && session.data?.legacy ? (e: React.MouseEvent) => {
                     e.preventDefault();
                     onProtectedClick?.(child.to, child.labelKey);
                   } : undefined}
+                  data-report={dropdown === reportsDropdown ? (childActive ? "active" : "item") : undefined}
                   className={childActive ? undefined : "nav-item"}
                   style={{
                     width: "100%",
                     borderRadius: 8,
                     padding: "8px 12px",
                     marginBottom: 1,
-                    color: childActive ? "var(--sidebar-text-active)" : "var(--sidebar-text)",
-                    background: childActive ? "var(--sidebar-active-bg)" : "transparent",
-                    borderLeft: childActive ? "2px solid var(--sidebar-active-border)" : "2px solid transparent",
+                    color: childActive && isPumpsDropdown ? "#c90068" : childActive ? "var(--sidebar-text-active)" : "var(--sidebar-text)",
+                    background: childActive && isPumpsDropdown ? "#fff0f7" : childActive ? "var(--sidebar-active-bg)" : "transparent",
+                    borderLeft: childActive ? `2px solid ${isPumpsDropdown ? "#e6006d" : "var(--sidebar-active-border)"}` : "2px solid transparent",
                     transition: "all 150ms ease",
                     display: "flex",
                     alignItems: "center",
@@ -270,7 +389,7 @@ function ReportsDropdownNav({
                     <ChildIcon
                       size={16}
                       stroke={1.5}
-                      style={{ color: childActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
+                      style={{ color: childActive && isPumpsDropdown ? "#c90068" : childActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
                     />
                     <Text size="xs" fw={childActive ? 600 : 400}>
                       {t(child.labelKey)}
@@ -286,18 +405,16 @@ function ReportsDropdownNav({
   );
 }
 
-const dropdownKeys = ["management", "forecourt", "reports", "fuelpos"] as const;
-type DropdownKey = typeof dropdownKeys[number];
+type DropdownKey = string;
 
 function getActiveDropdown(pathname: string): DropdownKey | null {
-  if (pathname.startsWith(managementDropdown.basePath)) return "management";
-  if (pathname.startsWith(forecourtDropdown.basePath)) return "forecourt";
-  if (pathname.startsWith(reportsDropdown.basePath)) return "reports";
-  if (pathname.startsWith(fuelPosDropdown.basePath)) return "fuelpos";
-  return null;
+  return navigationDropdowns.find(({ dropdown }) =>
+    dropdown.matchPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`)),
+  )?.key ?? null;
 }
 
 export default function SideNav() {
+  const {can}=useAccess();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -323,19 +440,18 @@ export default function SideNav() {
     }
   };
 
-  // Accordion: track which single dropdown is open
-  const [openedDropdown, setOpenedDropdown] = React.useState<DropdownKey | null>(
-    () => getActiveDropdown(pathname)
-  );
+  const [dropdownOverride, setDropdownOverride] = React.useState<{
+    pathname: string;
+    key: DropdownKey | null;
+  } | null>(null);
+  const activeDropdown = !can('reports.view')&&can('reports.finance')&&financeDropdown.matchPaths.includes(pathname)?'finance':getActiveDropdown(pathname);
+  const openedDropdown = dropdownOverride?.pathname === pathname
+    ? dropdownOverride.key
+    : activeDropdown;
 
-  // Auto-expand the matching dropdown on route changes
-  React.useEffect(() => {
-    const active = getActiveDropdown(pathname);
-    if (active) setOpenedDropdown(active);
-  }, [pathname]);
-
-  const toggleDropdown = (key: DropdownKey) =>
-    setOpenedDropdown((prev) => (prev === key ? null : key));
+  const toggleDropdown = (key: DropdownKey) => {
+    setDropdownOverride({ pathname, key: openedDropdown === key ? null : key });
+  };
 
   // Theme toggle state
   const [sidebarTheme, setSidebarTheme] = React.useState<"light" | "dark">(() => {
@@ -355,7 +471,7 @@ export default function SideNav() {
 
   return (
     <Box
-      className={sidebarTheme === "dark" ? "theme-sidebar-dark" : ""}
+      className={sidebarTheme === "dark" ? "theme-sidebar-dark" : pathname === paths.dashboard ? "pos-nav" : (pathname.startsWith(paths.monitoring) || pathname.startsWith(paths.reports)) ? "fc-nav" : ""}
       style={{
         height: "100%",
         background: "var(--sidebar-bg)",
@@ -364,30 +480,39 @@ export default function SideNav() {
       }}
     >
       {/* Brand */}
-      <Box p="md" pb="sm" style={{ borderBottom: "1px solid var(--sidebar-border)" }}>
-        <Group gap={10}>
+      <Box
+        px="sm"
+        py="md"
+        style={{
+          background: "linear-gradient(135deg, #bd005b 0%, #ed0a72 72%, #ff4b9b 100%)",
+          borderBottom: "1px solid rgba(255,255,255,0.2)",
+        }}
+      >
+        <Group gap={10} wrap="nowrap">
           <Box
             style={{
-              width: 48,
-              height: 48,
-              borderRadius: 10,
-              overflow: 'hidden',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              width: 50,
+              height: 50,
+              borderRadius: 12,
+              overflow: "hidden",
+              display: "grid",
+              placeItems: "center",
               flexShrink: 0,
-              background: '#fff',
-              border: '1px solid var(--sidebar-border)',
+              background: "#fff",
             }}
           >
-            <img src={maestroFmsLogo} alt="Maestro FMS Logo" width={44} height={44} style={{objectFit: 'contain'}} />
+            <img src={stationLion} alt="Maestro FMS" width={50} height={50} style={{ objectFit: "contain" }} />
+          </Box>
+          <Box style={{ minWidth: 0 }}>
+            <Text c="white" fw={800} size="md" lh={1.15}>Maestro Station</Text>
+            <Text c="rgba(255,255,255,0.86)" size="xs" mt={3}>Fuel Station Management</Text>
           </Box>
         </Group>
       </Box>
 
       {/* Section label */}
       <Box px="md" pt="sm" pb={4}>
-        <Text size="xs" fw={600} c="var(--sidebar-text-dim)" tt="uppercase" lh={1} style={{ letterSpacing: 0.8 }}>
+        <Text size="xs" fw={700} c="var(--sidebar-text-dim)" tt="uppercase" lh={1} style={{ letterSpacing: 0.8 }}>
           {t('nav.menu')}
         </Text>
       </Box>
@@ -395,63 +520,43 @@ export default function SideNav() {
       {/* Navigation */}
       <ScrollArea style={{ flex: 1 }} px="xs" scrollbarSize={4}>
         <Box py={4}>
-          {topItems.map((item) => (
-            <SideItem
-              key={item.to}
-              item={item}
-              active={pathname === item.to || pathname.startsWith(item.to + "/")}
+          <SideItem
+            item={dashboardItem}
+            active={pathname === dashboardItem.to || pathname.startsWith(`${dashboardItem.to}/`)}
+          />
+
+          <SideItem
+            item={monitoringItem}
+            active={false}
+          />
+
+          <ReportsDropdownNav
+            dropdown={pumpsDropdown}
+            pathname={pathname}
+            opened={openedDropdown === "pumps"}
+            onToggle={() => toggleDropdown("pumps")}
+          />
+          <SideItem item={tanksItem} active={pathname.startsWith(paths.monitoringTanks)} />
+
+          {moduleDropdowns.map(({ key, dropdown }) => (
+            <ReportsDropdownNav
+              key={key}
+              dropdown={dropdown}
+              pathname={pathname}
+              opened={openedDropdown === key}
+              onToggle={() => toggleDropdown(key)}
+              onProtectedClick={(to, labelKey) => {
+                setPinModalTarget({ to, labelKey });
+                setPinValue('');
+                setPinError(false);
+              }}
             />
           ))}
 
-          {/* Management Dropdown — below Monitoring */}
-          <ReportsDropdownNav
-            dropdown={managementDropdown}
-            pathname={pathname}
-            opened={openedDropdown === "management"}
-            onToggle={() => toggleDropdown("management")}
-          />
-
-          {mainItems.map((item) => (
-            <SideItem
-              key={item.to}
-              item={item}
-              active={pathname === item.to || pathname.startsWith(item.to + "/")}
-            />
-          ))}
-
-          {/* Reports Dropdown */}
-          <ReportsDropdownNav
-            dropdown={reportsDropdown}
-            pathname={pathname}
-            opened={openedDropdown === "reports"}
-            onToggle={() => toggleDropdown("reports")}
-          />
-
-          {/* Forecourt Dropdown */}
-          <ReportsDropdownNav
-            dropdown={forecourtDropdown}
-            pathname={pathname}
-            opened={openedDropdown === "forecourt"}
-            onToggle={() => toggleDropdown("forecourt")}
-            onProtectedClick={(to, labelKey) => { setPinModalTarget({ to, labelKey }); setPinValue(''); setPinError(false); }}
-          />
-
-          {/* Fuel POS Dropdown */}
-          <ReportsDropdownNav
-            dropdown={fuelPosDropdown}
-            pathname={pathname}
-            opened={openedDropdown === "fuelpos"}
-            onToggle={() => toggleDropdown("fuelpos")}
-            onProtectedClick={(to, labelKey) => { setPinModalTarget({ to, labelKey }); setPinValue(''); setPinError(false); }}
-          />
-
-          {bottomItems.map((item) => (
-            <SideItem
-              key={item.to}
-              item={item}
-              active={pathname === item.to || pathname.startsWith(item.to + "/")}
-            />
-          ))}
+          {workspace.map(([key,labelKey],index)=><SideItem key={key} item={{labelKey,to:'/me/'+key,icon:[IconGasStation,IconReceipt2,IconClock][index]}} active={pathname==='/me/'+key}/>)}
+          {!can('reports.view')&&can('shifts.reconcile')&&<SideItem item={{labelKey:'Shift Reconciliation',to:paths.reportShiftSummary,icon:IconClock}} active={pathname===paths.reportShiftSummary}/>}
+          {!can('reports.view')&&can('reports.finance')&&<ReportsDropdownNav dropdown={financeDropdown} pathname={pathname} opened={openedDropdown==='finance'} onToggle={()=>toggleDropdown('finance')}/>}
+          <ReportsDropdownNav dropdown={settingsDropdown} pathname={pathname} opened={openedDropdown==='settings'} onToggle={()=>toggleDropdown('settings')}/>
         </Box>
       </ScrollArea>
 
@@ -465,7 +570,7 @@ export default function SideNav() {
               borderRadius: 8,
               padding: "10px 14px",
               color: "var(--sidebar-text-dim)",
-              background: "#333",
+              background: "var(--sidebar-active-bg)",
               border: "1px solid var(--sidebar-border)",
               transition: "all 150ms ease",
               display: "flex",
@@ -476,7 +581,7 @@ export default function SideNav() {
               <IconLogout size={18} stroke={1.5} />
               <Text size="sm" fw={400}
               style={{
-                color: "orange"
+                color: "var(--sidebar-text-active)"
               }}>
                 {t('nav.logout')}
               </Text>

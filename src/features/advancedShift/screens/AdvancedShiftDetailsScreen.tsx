@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 /**
  * AdvancedShiftDetailsScreen — view live transactions grouped by attendant, cash-up per attendant.
  * Night shift (start ≥15:30, end ≤07:30): auto Z-Read banner when all attendants are cashed up.
@@ -14,14 +15,14 @@ import { IconMoon, IconFileReport } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { Screen } from '@/layouts/Screen';
 import { formatMoney, formatVolume } from '@/lib/utils/money';
-import { getStoredUser, getStoredStationId } from '@/lib/storage/secureStore';
+import { ClosingStockModal } from '../components/ClosingStockModal';
+import { loadRecords } from '../closingStock';
+import { paymentKeys, paymentLabels } from '../closingValues';
 import { paths } from '@/routes/paths';
 import {
   useRfidShift,
   useShiftTransactions,
   useShiftCashups,
-  useCloseRfidShift,
-  useOpenRfidShift,
 } from '../api/rfidShifts.hooks';
 import type { AttendantGroup, ShiftTransaction } from '../api/rfidShifts.api';
 import { CashUpModal } from '../components/CashUpModal';
@@ -53,14 +54,14 @@ function statusBadge(status: string, t: (key: string) => string) {
 }
 
 export function AdvancedShiftDetailsScreen() {
+  const {can}=useAccess();
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: shift, isLoading: shiftLoading } = useRfidShift(id);
   const { data: txData, isLoading: txLoading } = useShiftTransactions(id);
   const { data: cashups } = useShiftCashups(id);
-  const closeMut = useCloseRfidShift();
-  const openMut = useOpenRfidShift();
+  const [ending, setEnding] = useState(false);
 
   const [cashupTarget, setCashupTarget] = useState<AttendantGroup | null>(null);
   const [zReadDismissed, setZReadDismissed] = useState(false);
@@ -88,7 +89,7 @@ export function AdvancedShiftDetailsScreen() {
 
   // ── Countdown + auto-navigate ─────────────────────────────────────────────
   useEffect(() => {
-    if (!showZReadBanner) { setCountdown(5); return; }
+    if (!showZReadBanner) return;
     if (countdown <= 0) { navigate(paths.reportZRead); return; }
     const t = setTimeout(() => setCountdown(c => c - 1), 1000);
     return () => clearTimeout(t);
@@ -99,22 +100,8 @@ export function AdvancedShiftDetailsScreen() {
 
   const allTx = txData?.transactions ?? [];
 
-  const handleClose = async () => {
-    if (!confirm('End this shift? A new shift will be started automatically.')) return;
-    try {
-      await closeMut.mutateAsync(shift.id);
-      notifications.show({ color: 'orange', title: t('manageShifts.shiftEndedMsg'), message: t('manageShifts.newShiftStartedMsg') });
-      const user = getStoredUser();
-      const companyId = shift.company_id || user?.companyId || '';
-      const stationId = shift.station_id || user?.stationId || getStoredStationId() || '';
-      if (companyId && stationId) {
-        await openMut.mutateAsync({ company_id: companyId, station_id: stationId });
-        notifications.show({ color: 'green', title: t('manageShifts.newShiftStarted'), message: t('manageShifts.newShiftStartedMsg') });
-      }
-    } catch (e) {
-      notifications.show({ color: 'red', title: t('manageShifts.failed'), message: e instanceof Error ? e.message : 'Unknown error' });
-    }
-  };
+  const closing = shift.status === 'open' ? undefined : loadRecords().find(record =>
+    record.station_id === shift.station_id && record.shift_id === shift.id);
 
   // Summary stats
   const totalAmount = allTx.reduce((s, t) => s + (Number(t.amount) || 0), 0);
@@ -126,13 +113,22 @@ export function AdvancedShiftDetailsScreen() {
     <Screen
       title={t('manageShifts.title')}
       actions={
-        shift.status === 'open' ? (
-          <Button color="orange" variant="light" onClick={handleClose} loading={closeMut.isPending}>
+        shift.status === 'open' && can('shifts.close') ? (
+          <Button color="orange" variant="light" onClick={()=>setEnding(true)}>
             {t('manageShifts.endShift')}
           </Button>
         ) : undefined
       }
     >
+      {ending && <ClosingStockModal shift={shift} onClose={()=>setEnding(false)}/>}
+      {closing && <Paper withBorder p="md" mb="md">
+        <Text fw={700}>Shift closing</Text>
+        <Group my="xs">{paymentKeys.map(key=>closing.payments &&
+          <Text key={key}>{paymentLabels[key]} {formatMoney(closing.payments[key])}</Text>)}</Group>
+        {closing.tanks.map((tank,index)=><Text key={index}>
+          {tank.name} - {tank.manual_height_mm} mm / {formatVolume(tank.manual_volume_litres)}
+        </Text>)}
+      </Paper>}
       {/* Shift info bar */}
       <Group gap="lg" mb="md">
         {statusBadge(shift.status, t)}

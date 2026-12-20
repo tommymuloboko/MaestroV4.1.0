@@ -3,22 +3,17 @@ const SERVER_IP_KEY = 'maestro_server_ip';
 /**
  * Get the stored server IP/hostname. Returns null if not set.
  */
+let cachedAddress: string | null | undefined;
 export function getServerIp(): string | null {
-  return localStorage.getItem(SERVER_IP_KEY);
+  if (!window.electronAPI?.stationAddress) return localStorage.getItem(SERVER_IP_KEY);
+  if (cachedAddress===undefined) cachedAddress=window.electronAPI.stationAddress(localStorage.getItem(SERVER_IP_KEY));
+  return cachedAddress;
 }
 
-/**
- * Save the server IP/hostname.
- */
-export function setServerIp(ip: string): void {
-  localStorage.setItem(SERVER_IP_KEY, ip.trim());
-}
-
-/**
- * Clear the stored server IP (revert to default).
- */
-export function clearServerIp(): void {
-  localStorage.removeItem(SERVER_IP_KEY);
+export async function setServerIp(ip: string,key:string): Promise<boolean> {
+  if (!ip.trim() || !key || !await window.electronAPI?.saveStation(ip.trim(),key)) return false;
+  cachedAddress=ip.trim();
+  return true;
 }
 
 /**

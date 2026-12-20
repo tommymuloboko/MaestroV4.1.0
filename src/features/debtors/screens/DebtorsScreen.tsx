@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 /**
  * DebtorsScreen — main screen with debtor list + tabbed detail view.
  * Mirrors Hipos "Debtors Maintenance" window.
@@ -72,6 +73,7 @@ function formatCurrency(value: number): string {
 }
 
 export function DebtorsScreen() {
+  const {can}=useAccess();
     const { t } = useTranslation();
     const { data: debtors, isLoading } = useDebtors();
     const createDebtor = useCreateDebtor();
@@ -166,7 +168,7 @@ export function DebtorsScreen() {
         <Screen
             title={t('debtors.title')}
             actions={
-                <Button leftSection={<IconPlus size={16} />} onClick={() => { setNewName(''); setNewAccNo(''); setAddOpen(true); }}>
+                <Button leftSection={<IconPlus size={16} />} disabled={!can('accounts.post')} onClick={() => { setNewName(''); setNewAccNo(''); setAddOpen(true); }}>
                     {t('debtors.newAccount')}
                 </Button>
             }
@@ -210,7 +212,7 @@ export function DebtorsScreen() {
                                             <Table.Td>
                                                 <ActionIcon
                                                     variant="subtle" color="red" size="sm"
-                                                    onClick={(e) => { e.stopPropagation(); handleDelete(d); }}
+                                                    disabled={!can('accounts.post')} onClick={(e) => { e.stopPropagation(); handleDelete(d); }}
                                                 >
                                                     <IconTrash size={14} />
                                                 </ActionIcon>
@@ -241,7 +243,7 @@ export function DebtorsScreen() {
                                 </Group>
                                 <Group gap="sm">
                                     {hasChanges && (
-                                        <Button size="sm" loading={updateDebtor.isPending} onClick={handleSave}>
+                                        <Button size="sm" loading={updateDebtor.isPending} disabled={!can('accounts.post')} onClick={handleSave}>
                                             {t('debtors.saveChanges')}
                                         </Button>
                                     )}
@@ -321,7 +323,7 @@ export function DebtorsScreen() {
                         fullWidth
                         loading={createDebtor.isPending}
                         onClick={handleCreate}
-                        disabled={!newName.trim() || !newAccNo.trim()}
+                        disabled={!can('accounts.post') || !newName.trim() || !newAccNo.trim()}
                     >
                         Create Debtor
                     </Button>

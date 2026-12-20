@@ -92,6 +92,8 @@ export interface PtsTankMeasurement {
 
 /** Raw delivery row returned by /pts/reports/tank-deliveries (if the backend exposes it) */
 export interface PtsTankDelivery {
+  DriverName?: string;
+  DeliveryNote?: string;
   Tank: number;
   FuelGradeName: string;
   StartDateTime: string;

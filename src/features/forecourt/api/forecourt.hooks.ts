@@ -40,8 +40,8 @@ export const useFuelPrices = () =>
 export const useSchedules = () =>
   useQuery({ queryKey: forecourtKeys.schedules, queryFn: getSchedules });
 
-export const usePriceLog = (limit = 50) =>
-  useQuery({ queryKey: [...forecourtKeys.priceLog, limit], queryFn: () => getPriceLog(limit) });
+export const usePriceLog = (limit = 50, enabled = true) =>
+  useQuery({ queryKey: [...forecourtKeys.priceLog, limit], queryFn: () => getPriceLog(limit), enabled });
 
 export const usePumps = () =>
   useQuery({

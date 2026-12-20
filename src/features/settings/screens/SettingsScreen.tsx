@@ -1,3 +1,5 @@
+import { useAccess } from '@/features/access/useAccess';
+import { useSearchParams } from 'react-router-dom';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -134,13 +136,15 @@ function SettingsContent({ tab }: { tab: SettingsTab }) {
 }
 
 export function SettingsScreen() {
+  const {can}=useAccess();
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<SettingsTab>('station');
+  const [params]=useSearchParams();
+  const [activeTab, setActiveTab] = useState<SettingsTab>(can('pumps.configure')&&params.get('tab')==='pumps-config'?'pumps-config':'station');
 
   const navItems: SettingsNavItem[] = [
     { value: 'station', label: t('settings.stationConfig'), description: t('settings.stationConfigDesc'), icon: IconBuilding, color: 'blue' },
     { value: 'tanks-config', label: t('settings.tanksConfig', 'Tanks Configuration'), description: t('settings.tanksConfigDesc', 'View and manage tank setup'), icon: IconDroplet, color: 'cyan' },
-    { value: 'pumps-config', label: t('settings.pumpsConfig', 'Pumps Configuration'), description: t('settings.pumpsConfigDesc', 'View and manage pump setup'), icon: IconGasStation, color: 'teal' },
+    { value: 'pumps-config', disabled: !can('pumps.configure'), label: t('settings.pumpsConfig', 'Pumps Configuration'), description: t('settings.pumpsConfigDesc', 'View and manage pump setup'), icon: IconGasStation, color: 'teal' },
     { value: 'attendants', label: t('settings.attendantsTags'), description: t('settings.attendantsTagsDesc'), icon: IconUserPlus, color: 'green', disabled: true },
     { value: 'payments', label: t('settings.paymentTypes'), description: t('settings.paymentTypesDesc'), icon: IconCreditCard, color: 'grape' },
     { value: 'printers', label: t('settings.printers'), description: t('settings.printersDesc'), icon: IconPrinter, color: 'teal' },
@@ -204,7 +208,7 @@ export function SettingsScreen() {
 
               <Divider />
 
-              <SettingsContent tab={activeTab} />
+              <SettingsContent tab={activeTab==='pumps-config'&&!can('pumps.configure')?'station':activeTab} />
             </Stack>
           )}
         </Paper>

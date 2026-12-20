@@ -48,11 +48,25 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   //   (headers as Record<string, string>)['X-Station-Id'] = stationId;
   // }
 
-  const response = await fetch(url, {
+  let response = await fetch(url, {
     ...init,
     headers,
   });
 
+  if (response.status===428 && !skipAuthRedirect) {
+    const challenge=await response.clone().json().catch(()=>null);
+    if (challenge?.code==='SUPERVISOR_REQUIRED' && typeof challenge.action==='string') {
+      const destination=new URL(url,window.location.href);
+      if(destination.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(destination.hostname))
+        throw new ApiError('HTTPS_REQUIRED','Supervisor approval requires a secure station connection.',403);
+      const approval=await new Promise<{username:string;pin:string}|undefined>(finish=>{
+        window.dispatchEvent(new CustomEvent('maestro:approval',{detail:{action:challenge.action,finish}}));
+      });
+      if(!approval) throw new ApiError('CANCELLED','Approval cancelled',403);
+      response=await fetch(url,{...init,redirect:'error',headers:{...headers,
+        'X-Supervisor':encodeURIComponent(approval.username),'X-Supervisor-Pin':approval.pin}});
+    }
+  }
   if (!response.ok) {
     // Handle 401 Unauthorized - session expired or invalid token
     if (response.status === 401 && !skipAuthRedirect) {

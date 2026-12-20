@@ -48,9 +48,12 @@ function StatusBadge({ color, label, icon: Icon, tooltip }: { color: string; lab
 /**
  * Shows API + WebSocket connection status in the header.
  */
-export default function BackendStatusIndicator() {
+export default function BackendStatusIndicator({ dashboard = false }: { dashboard?: boolean }) {
     const { apiStatus, wsStatus } = useConnectivity();
     const { t } = useTranslation();
+    if (dashboard && apiStatus === 'connected' && wsStatus === 'connected') {
+        return <Badge size="xl" color="green" variant="light" tt="none">● System Online</Badge>;
+    }
     const apiConfig = getApiConfig(t);
     const wsConfig = getWsConfig(t);
     return (

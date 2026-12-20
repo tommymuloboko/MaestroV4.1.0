@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -49,6 +50,7 @@ function fmtDate(d: Date, endOfDay = false) {
 // ─── Screen ──────────────────────────────────────────────────
 
 export function TankDetailsScreen() {
+  const {can}=useAccess();
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const [tank, setTank] = useState<Tank | null>(null);
@@ -110,7 +112,7 @@ export function TankDetailsScreen() {
   useEffect(() => {
     const tankNum = tank?.number ?? Number(id);
     if (tankNum) {
-      fetchMeasurements(tankNum);
+      if(can('tanks.trends')) fetchMeasurements(tankNum);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tank?.number, id]);
@@ -188,11 +190,11 @@ export function TankDetailsScreen() {
     <Screen title={tank.name}>
       <Grid>
         <Grid.Col span={{ base: 12, md: 4 }}>
-          <TankCard tank={tank} showDetailsButton={false} />
+          <TankCard tank={tank} showTrend={can('tanks.trends')} showDetailsButton={false} />
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, md: 8 }}>
-          {/* ── Measurements Trend ── */}
+          {can('tanks.trends')&&<>
           <Paper p="md" radius="md" withBorder mb="md">
             <Group justify="space-between" mb="sm">
               <Group gap="xs">
@@ -292,7 +294,8 @@ export function TankDetailsScreen() {
           </Paper>
 
           {/* ── Fuel Delivery Report ── */}
-          <FuelDeliveryReport tanks={[tank]} />
+          </>}
+          {can('tanks.deliveries')&&<FuelDeliveryReport tanks={[tank]} />}
         </Grid.Col>
       </Grid>
     </Screen>

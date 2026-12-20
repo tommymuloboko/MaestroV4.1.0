@@ -1,0 +1,13 @@
+﻿.access-page { --pink:#ce005c; max-width:1450px; margin:0 auto; padding:8px 0 36px; color:#16182c }
+.access-page h2 {letter-spacing:-.04em;font-weight:800}
+.access-page nav {background:white;display:flex;flex-wrap:wrap;gap:5px;padding:6px;border:1px solid #e4e7f1;border-radius:16px;box-shadow:0 3px 8px #38245709}
+.access-page nav a {color:#35364d;display:flex;align-items:center;justify-content:center;gap:8px;flex:1 0 auto;text-decoration:none;border-radius:11px;padding:12px;font-size:14px;font-weight:650}
+.access-page nav a:hover {background:#fff0f7;color:var(--pink)}
+.access-page nav a[aria-current] {background:linear-gradient(125deg,#fa0072,#bd0056);color:white;box-shadow:0 3px 8px #ce005c22}
+.access-page .mantine-Paper-root {border-color:#e3e6f1;box-shadow:0 4px 18px #25305908}
+.access-page .mantine-Button-root[data-variant=filled]:enabled {background:var(--pink)}
+.access-page th {background:#f6f7fc;color:#575c77;font-size:13px}
+.access-row {display:grid;grid-template-columns:minmax(155px,21%) 1fr;gap:14px;padding:16px 6px;border-top:1px solid #e9ebf4;font-size:14px}
+.access-row:hover {background:#fffafd}
+.access-row label {cursor:pointer}
+@media(max-width:760px){.access-row{grid-template-columns:1fr}.access-page nav a{font-size:12px;padding:9px}}

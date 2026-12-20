@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLivePumps,usePumpConfiguration } from '@/hooks/useLivePumps';
+import { readPumpConfiguration } from '@/features/pumps/api/pumps.normalizers';
 import {
   Stack,
   Text,
@@ -18,7 +22,7 @@ import {
   IconCircleCheck,
   IconCircleX,
 } from '@tabler/icons-react';
-import { usePumps } from '@/features/pumps/api/pumps.hooks';
+
 import type { PumpStatus } from '@/types/pumps';
 
 const statusColor: Record<PumpStatus, string> = {
@@ -40,7 +44,56 @@ const statusLabel: Record<PumpStatus, string> = {
 };
 
 export function PumpsConfigPanel() {
-  const { data: pumps, isLoading, error } = usePumps();
+  const {station,key,ids,hasSavedIds}=usePumpConfiguration();
+  const client=useQueryClient();
+  const [error,setError]=useState('');
+  function save(value:number[]|null){
+    if(!station)return;
+    if(value) localStorage.setItem(key,JSON.stringify(value));
+    else localStorage.removeItem(key);
+    client.setQueryData([key],value);
+    setError('');
+  }
+  return <Stack>
+    <Alert color="blue" title="PTS-2 pump configuration">
+      The controller list takes priority. If the server only sends status readings, enter the exact configured pump numbers or load a PumpsConfiguration JSON export for this station. Only pump numbers are saved on this device. Replace the export after controller changes.
+      <form onSubmit={event=>{
+        event.preventDefault();
+        const value=String(new FormData(event.currentTarget).get('ids')??'').trim();
+        const numbers=value.split(/[,\s]+/).map(Number);
+        if(!numbers.every(n=>Number.isSafeInteger(n)&&n>0)||new Set(numbers).size!==numbers.length){
+          setError('Enter unique positive pump numbers separated by commas.');
+          return;
+        }
+        try{save(numbers);}catch{setError('Could not save pump configuration.');}
+      }}>
+        <Group mt="sm">
+          <label>PTS-2 pump numbers <input name="ids" key={ids?.join(',')??'empty'} required defaultValue={ids?.join(', ')} placeholder="Comma-separated IDs"/></label>
+          <button type="submit" disabled={!station}>Save pump numbers</button>
+        </Group>
+      </form>
+      <Group mt="sm">
+        <input aria-label="PTS-2 pump configuration JSON" type="file" disabled={!station} accept=".json" onChange={async e=>{
+          const file=e.target.files?.[0];
+          e.target.value='';
+          if(!file)return;
+          try{
+            const numbers=readPumpConfiguration(JSON.parse(await file.text()));
+            if(!numbers.length)throw new Error();
+            save(numbers);
+          }catch{setError('Could not load the file. Select a PTS-2 PumpsConfiguration export containing pump IDs.');}
+        }}/>
+        {ids&&<><Text size="sm">Fallback IDs · {ids.join(', ')}</Text>{hasSavedIds&&<button onClick={()=>save(null)}>Clear saved list</button>}</>}
+      </Group>
+      {error&&<Text c="red">{error}</Text>}
+    </Alert>
+    <PumpReadings/>
+  </Stack>;
+}
+
+function PumpReadings(){
+  const { data: pumps, isLoading, error, configurationMissing } = useLivePumps();
+  if(configurationMissing)return <Alert color="orange">Status readings received without configuration. Confirm the pump numbers above to enable monitoring and alerts.</Alert>;
 
   if (isLoading) {
     return (
@@ -74,7 +127,7 @@ export function PumpsConfigPanel() {
         variant="light"
         radius="md"
       >
-        Pump configuration is managed by the PTS controller. The values below reflect the current live configuration.
+        {pumps.every(p=>p.configurationConfirmed)?'Configured pumps · '+pumps.length:'Status readings only. Pump offline alerts are paused until the configuration is available.'}
       </Alert>
 
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
@@ -101,7 +154,7 @@ export function PumpsConfigPanel() {
                     </div>
                   </Group>
                   <Badge color={statusColor[pump.status]} variant="light" size="sm">
-                    {statusLabel[pump.status]}
+                    {pump.statusUnknown?'Unknown':statusLabel[pump.status]}
                   </Badge>
                 </Group>
 

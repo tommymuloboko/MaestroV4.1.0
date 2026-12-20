@@ -21,7 +21,7 @@ interface CartPaymentPanelProps {
   /** Total to pay */
   total: number;
   /** Callback when payment is completed successfully */
-  onPaymentComplete?: (method: PaymentMethod, reference?: string) => void;
+  onPaymentComplete?: (method: PaymentMethod, reference?: string, parts?: {method:PaymentMethod;amount:number}[], provider?:string) => void;
   /** Callback when cart is cancelled */
   onCancelCart?: () => void;
   /** Callback to remove item from cart */
@@ -49,6 +49,7 @@ export function CartPaymentPanel({
   isProcessing = false,
 }: CartPaymentPanelProps) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [provider,setProvider]=useState('');
   const [reference, setReference] = useState('');
   const [splitPayments, setSplitPayments] = useState<Array<{ method: PaymentMethod; amount: number }>>([]);
   const [accountCustomerId, setAccountCustomerId] = useState('');
@@ -66,7 +67,7 @@ export function CartPaymentPanel({
     }
 
     const ref = paymentMethod === 'account_customer' ? accountCustomerId : reference;
-    onPaymentComplete?.(paymentMethod, ref);
+    onPaymentComplete?.(paymentMethod, ref, splitPayments,provider);
   };
 
   const addSplitPayment = () => {
@@ -226,6 +227,8 @@ export function CartPaymentPanel({
           <Tabs.Panel value="mobile_money" pt="md">
             <Stack gap="sm">
               <TextInput
+                label="Provider" placeholder="Airtel Money, MTN MoMo or other" value={provider} onChange={e=>setProvider(e.currentTarget.value)}/>
+              <TextInput
                 label="Mobile Money Reference"
                 placeholder="E.g., transaction ID or phone number"
                 value={reference}
@@ -343,7 +346,7 @@ export function CartPaymentPanel({
             disabled={
               isProcessing ||
               (paymentMethod === 'split_payment' && splitRemaining > 0.01) ||
-              (paymentMethod !== 'cash' && !reference && paymentMethod !== 'split_payment') ||
+              ((paymentMethod === 'card' || paymentMethod === 'mobile_money') && !reference) ||
               (paymentMethod === 'account_customer' && !accountCustomerId)
             }
             style={{ position: 'relative' }}

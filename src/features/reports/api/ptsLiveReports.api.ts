@@ -128,6 +128,7 @@ export interface PtsSummaryResponse {
     transaction_count: number;
     total_volume: number;
     total_amount: number;
+    total_discounts?: number | null;
     tagged_count: number;
     untagged_count: number;
   };

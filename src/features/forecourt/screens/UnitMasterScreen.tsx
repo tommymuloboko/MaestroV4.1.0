@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 import {
   Card,
   Group,
@@ -51,6 +52,7 @@ const STATE_COLORS: Record<string, string> = {
 };
 
 export function UnitMasterScreen() {
+  const {can}=useAccess();
   const { data, isLoading, isError, error, refetch, isFetching } = usePumps();
   const lockMut = useLockPump();
   const unlockMut = useUnlockPump();
@@ -203,7 +205,7 @@ export function UnitMasterScreen() {
             color="red"
             variant="filled"
             leftSection={<IconAlertTriangle size={16} />}
-            onClick={handleEmergencyStopAll}
+            disabled={!can('pumps.stop')} onClick={handleEmergencyStopAll}
             loading={emergencyAllMut.isPending}
           >
             EMERGENCY STOP ALL
@@ -276,7 +278,7 @@ export function UnitMasterScreen() {
                         variant="light"
                         color="yellow"
                         size="lg"
-                        onClick={() => handleLock(pumpNum)}
+                        disabled={!can('pumps.stop')} onClick={() => handleLock(pumpNum)}
                         loading={lockMut.isPending}
                       >
                         <IconLock size={18} />
@@ -288,7 +290,7 @@ export function UnitMasterScreen() {
                         variant="light"
                         color="green"
                         size="lg"
-                        onClick={() => handleUnlock(pumpNum)}
+                        disabled={!can('pumps.authorize')} onClick={() => handleUnlock(pumpNum)}
                         loading={unlockMut.isPending}
                       >
                         <IconLockOpen size={18} />
@@ -300,7 +302,7 @@ export function UnitMasterScreen() {
                         variant="light"
                         color="violet"
                         size="lg"
-                        onClick={() => handleSuspend(pumpNum)}
+                        disabled={!can('pumps.stop')} onClick={() => handleSuspend(pumpNum)}
                         loading={suspendMut.isPending}
                       >
                         <IconPlayerPause size={18} />
@@ -312,7 +314,7 @@ export function UnitMasterScreen() {
                         variant="light"
                         color="teal"
                         size="lg"
-                        onClick={() => handleResume(pumpNum)}
+                        disabled={!can('pumps.authorize')} onClick={() => handleResume(pumpNum)}
                         loading={resumeMut.isPending}
                       >
                         <IconPlayerPlay size={18} />
@@ -324,7 +326,7 @@ export function UnitMasterScreen() {
                         variant="light"
                         color="orange"
                         size="lg"
-                        onClick={() => handleStop(pumpNum)}
+                        disabled={!can('pumps.stop')} onClick={() => handleStop(pumpNum)}
                       >
                         <IconPlayerStop size={18} />
                       </ActionIcon>
@@ -335,7 +337,7 @@ export function UnitMasterScreen() {
                         variant="filled"
                         color="red"
                         size="lg"
-                        onClick={() => handleEmergencyStop(pumpNum)}
+                        disabled={!can('pumps.stop')} onClick={() => handleEmergencyStop(pumpNum)}
                       >
                         <IconAlertTriangle size={18} />
                       </ActionIcon>

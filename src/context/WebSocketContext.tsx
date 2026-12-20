@@ -21,7 +21,7 @@ import type { Tank, TankAlert } from '@/types/tanks';
 import { queryKeys } from '@/lib/query/keys';
 import { env } from '@/config/env';
 import { normalizePtsTank } from '@/lib/api/realApiService';
-import { normalizePump, normalizePumpsResponse, normalizePumpStatus } from '@/features/pumps/api/pumps.normalizers';
+import { mergeEquipment, normalizePump, normalizePumpsResponse, normalizePumpStatus } from '@/features/pumps/api/pumps.normalizers';
 
 // ─── Context value ───────────────────────────────────────────
 
@@ -44,7 +44,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     const clientRef = useRef<WebSocketClient | null>(null);
     // Track the URL the current client was created with so we can detect changes
     const clientUrlRef = useRef<string>('');
-    const [wsStatus, setWsStatus] = useState<WsConnectionStatus>('disconnected');
+    const [{ wsStatus, activeClient }, setConnection] = useState<{ wsStatus: WsConnectionStatus; activeClient: WebSocketClient | null }>({ wsStatus: 'disconnected', activeClient: null });
 
     // Create or get the singleton client — re-creates if the server URL changed
     // (e.g. after the user sets the server address and logs in for the first time)
@@ -68,25 +68,26 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             const client = new WebSocketClient(currentUrl);
 
             client.onStatusChange = (status) => {
-                setWsStatus(status);
+                setConnection({ wsStatus: status, activeClient: client });
             };
 
             // ─── Pump events → React Query cache ─────────────────
 
             client.on('pump:status', (pumps) => {
-                queryClient.setQueryData(queryKeys.pumps.status(), normalizePumpsResponse(pumps));
+                queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(),prev=>mergeEquipment(prev,normalizePumpsResponse(pumps)));
             });
 
             client.on<Pump>('pump:update', (pump) => {
                 if (!pump || !pump.id) return;
                 queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(), (prev) => {
                     if (!prev) return prev;
-                    return prev.map((p) => (p.id === pump.id ? { ...p, ...pump } : p));
+                    return prev.map((p) => (p.id === pump.id ? { ...p, ...pump, configurationConfirmed:p.configurationConfirmed, statusUnknown:pump.status ? false : p.statusUnknown } : p));
                 });
             });
 
             client.on('connected', () => {
                 void queryClient.invalidateQueries({ queryKey: queryKeys.pumps.all });
+                void queryClient.invalidateQueries({queryKey:queryKeys.tanks.list()});
             });
 
             // PTS broadcasts can carry a full packet or only a status string.
@@ -98,12 +99,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
                         : envelope;
                     if ((d.status && typeof d.status === 'object') || d.Data) {
                         const updated = normalizePump(d.Data ? d : d.status);
-                        queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(), (prev) => {
-                            const pumps = prev ?? [];
-                            return pumps.some((pump) => pump.number === updated.number)
-                                ? pumps.map((pump) => pump.number === updated.number ? updated : pump)
-                                : [...pumps, updated];
-                        });
+                        queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(),prev=>mergeEquipment(prev,[updated]));
                         return;
                     }
                     const status = normalizePumpStatus(d.status);
@@ -118,7 +114,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
                         if (!pumpNum) return prev;
                         return prev.map((p) =>
                             p.number === pumpNum
-                                ? { ...p, status, lastUpdated: new Date().toISOString() }
+                                ? { ...p, status, currentTransaction:status==='fueling' && p.status!=='fueling'?undefined:p.currentTransaction, statusUnknown:false, lastUpdated: new Date().toISOString() }
                                 : p
                         );
                     });
@@ -129,7 +125,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
 
             client.on<Tank[]>('tank:status', (tanks) => {
                 if (Array.isArray(tanks) && tanks.length > 0) {
-                    queryClient.setQueryData(queryKeys.tanks.list(), tanks);
+                    queryClient.setQueryData<Tank[]>(queryKeys.tanks.list(),prev=>mergeEquipment(prev,tanks));
                 }
             });
 
@@ -154,20 +150,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
                     .filter((t): t is Tank => t !== null);
                 if (normalized.length === 0) return;
 
-                queryClient.setQueryData<Tank[]>(queryKeys.tanks.list(), (prev) => {
-                    // No prior cache — seed it with whatever WS delivered
-                    if (!prev) return normalized;
-
-                    const byNumber = new Map(normalized.map((t) => [t.number, t]));
-                    const merged = prev.map((t) => {
-                        const next = byNumber.get(t.number);
-                        if (!next) return t;
-                        byNumber.delete(t.number);
-                        return { ...t, ...next };
-                    });
-                    // Append any tanks not already in cache
-                    return [...merged, ...byNumber.values()];
-                });
+                queryClient.setQueryData<Tank[]>(queryKeys.tanks.list(),prev=>mergeEquipment(prev,normalized));
             });
 
             // ─── Tank alerts → React Query cache ─────────────────
@@ -227,7 +210,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
                 client.connect();
             } catch (err) {
                 console.error('[WS] connect() threw unexpectedly:', err);
-                setWsStatus('error');
+                client.onStatusChange?.('error');
             }
         } else {
             try {
@@ -263,7 +246,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             value={{
                 wsStatus,
                 reconnect,
-                client: clientRef.current,
+                client: activeClient,
             }}
         >
             {children}

@@ -22,13 +22,42 @@ const DEV_URL = 'http://localhost:5173';
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
+let setupWindow;
+let support;
+function showSupportSetup() {
+  if (setupWindow && !setupWindow.isDestroyed()) return setupWindow.focus();
+  setupWindow = new BrowserWindow({
+    width:480,height:550,parent:mainWindow,modal:true,autoHideMenuBar:true,
+    webPreferences:{preload:path.join(__dirname,'support-preload.cjs'),contextIsolation:true,sandbox:true},
+  });
+  setupWindow.webContents.on('will-navigate',event=>event.preventDefault());
+  setupWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  setupWindow.loadFile(path.join(__dirname,'support-setup.html'));
+}
+function trusted(event,win) {
+  if (!win || win.isDestroyed() || event.sender!==win.webContents || event.senderFrame!==win.webContents.mainFrame) return false;
+  const url=new URL(event.senderFrame.url);
+  if(win===mainWindow && isDev) return url.origin===DEV_URL && url.pathname==='/';
+  const file=win===mainWindow ? path.join(__dirname,'..','dist','index.html') : path.join(__dirname,'support-setup.html');
+  return url.protocol==='file:' && require('node:url').fileURLToPath(url)===file;
+}
+ipcMain.on('station:read',(event,legacy)=>{
+  try {event.returnValue=trusted(event,mainWindow)?support.address(legacy):null;}
+  catch {event.returnValue=null;}
+});
+ipcMain.handle('station:unlock',(event,password)=>trusted(event,mainWindow)?support.unlock(password):{error:'Access denied'});
+ipcMain.handle('station:save',(event,value,key)=>trusted(event,mainWindow)&&support.save(value,key));
+ipcMain.on('station:lock',event=>{if(trusted(event,mainWindow)) support.lock();});
+ipcMain.handle('support:configured',event=>trusted(event,setupWindow)&&support.configured());
+ipcMain.handle('support:setup',(event,old,next)=>trusted(event,setupWindow)?support.setup(old,next):{error:'Access denied'});
 
 // ─── Single instance lock ─────────────────────────────────────
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event,args) => {
+    if (mainWindow && args.includes('--setup-support')) return showSupportSetup();
     // Someone tried to open a second instance — focus existing window
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
@@ -65,6 +94,9 @@ function createWindow() {
       spellcheck: false,
     },
   });
+
+  mainWindow.webContents.on('did-start-navigation',(_e,_url,inPlace,main)=>{if(main&&!inPlace)support.lock();});
+  if(process.argv.includes('--setup-support')) mainWindow.webContents.once('did-finish-load',showSupportSetup);
 
   // Disable DevTools in production
   if (!isDev) {
@@ -213,6 +245,7 @@ ipcMain.handle('window:isMaximized', () => mainWindow?.isMaximized() ?? false);
 // ─── App lifecycle ────────────────────────────────────────────
 
 app.whenReady().then(() => {
+  support=require('./support.cjs').supportStore(app.getPath('userData'));
   console.log('[Main] App ready, creating window...');
 
   // ─── Production CORS / null-origin fix ──────────────────────────────────

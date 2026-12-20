@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 import { useRef } from 'react';
 import { Table, Pagination, Group, Text, Loader, Center, Button } from '@mantine/core';
 import { IconDownload, IconPrinter } from '@tabler/icons-react';
@@ -52,6 +53,7 @@ export function DataTable<T extends object>({
   exportFilename,
   printTitle,
 }: DataTableProps<T>) {
+  const {can}=useAccess();
   const { exportToCsv } = useExportCsv<T>();
   const { isPrinting, printById } = usePrint();
   const printRef = useRef<string>(`print-table-${Math.random().toString(36).slice(2, 9)}`);
@@ -90,7 +92,7 @@ export function DataTable<T extends object>({
     <>
       {showToolbar && (
         <Group justify="flex-end" mb="xs" gap="xs">
-          {csvColumns && exportFilename && (
+          {can('reports.export') && csvColumns && exportFilename && (
             <Button
               variant="light"
               size="xs"
@@ -100,7 +102,7 @@ export function DataTable<T extends object>({
               Export CSV
             </Button>
           )}
-          {printTitle && (
+          {can('reports.print') && printTitle && (
             <Button
               variant="light"
               size="xs"
@@ -140,7 +142,7 @@ export function DataTable<T extends object>({
       </Table>
 
       {/* Hidden print-ready table */}
-      {printTitle && (
+      {can('reports.print') && printTitle && (
         <div id={printRef.current} style={{ display: 'none' }}>
           <PrintLayout title={printTitle}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>

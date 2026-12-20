@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useAccess } from '@/features/access/useAccess';
+
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Paper, Group, Button } from '@mantine/core';
@@ -7,6 +8,7 @@ import { Screen } from '@/layouts/Screen';
 import { usePrint } from '@/hooks/usePrint';
 import { ReportPicker } from '../components/ReportPicker';
 import { ShiftSummaryReport } from '../components/ShiftSummaryReport';
+import { DailySalesSummary } from '../components/DailySalesSummary';
 import { DailySalesByPaymentReport } from '../components/DailySalesByPaymentReport';
 import { AttendantPerformanceReport } from '../components/AttendantPerformanceReport';
 import { PumpTotalsReport } from '../components/PumpTotalsReport';
@@ -17,12 +19,12 @@ import { TankVsPumpReport } from '../components/TankVsPumpReport';
 import { ExceptionOfflineSalesReport } from '../components/ExceptionOfflineSalesReport';
 import { ExceptionTankVsPumpVarianceReport } from '../components/ExceptionTankVsPumpVarianceReport';
 import { UntaggedTransactionsReport } from '../components/UntaggedTransactionsReport';
-import { ZReadReport } from '../components/ZReadReport';
 import { FuelDeliveryReportView } from '../components/FuelDeliveryReportView';
 import type { ReportType } from '@/types/reports';
 
 const pathToReport: Record<string, ReportType> = {
   '/reports/shift-summary': 'shift-summary',
+  '/reports/daily-sales-summary': 'daily-sales-summary',
   '/reports/daily-sales': 'daily-sales-by-payment',
   '/reports/attendant-performance': 'attendant-performance',
   '/reports/pump-totals': 'pump-totals',
@@ -39,6 +41,7 @@ const pathToReport: Record<string, ReportType> = {
 
 const reportToPath: Record<ReportType, string> = {
   'shift-summary': '/reports/shift-summary',
+  'daily-sales-summary': '/reports/daily-sales-summary',
   'daily-sales-by-payment': '/reports/daily-sales',
   'attendant-performance': '/reports/attendant-performance',
   'pump-totals': '/reports/pump-totals',
@@ -54,32 +57,27 @@ const reportToPath: Record<ReportType, string> = {
 };
 
 export function ReportsScreen() {
+  const {can}=useAccess();
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { isPrinting, printById } = usePrint();
-  const [selectedReport, setSelectedReport] = useState<ReportType>(() => {
-    return pathToReport[pathname] ?? 'pump-totals';
-  });
-
-  // Sync report selection when navigating via sidebar
-  useEffect(() => {
-    const mapped = pathToReport[pathname];
-    if (mapped) setSelectedReport(mapped);
-  }, [pathname]);
-
+  const selectedReport = pathToReport[pathname] ?? 'pump-totals';
   const handleReportChange = (report: ReportType) => {
-    setSelectedReport(report);
+
     const targetPath = reportToPath[report];
     if (targetPath && targetPath !== pathname) {
       navigate(targetPath);
     }
   };
 
+  if (selectedReport === "daily-sales-summary") return <DailySalesSummary onChange={handleReportChange} />;
+
   const renderReport = () => {
     switch (selectedReport) {
       case 'shift-summary':
         return <ShiftSummaryReport />;
+
       case 'daily-sales-by-payment':
         return <DailySalesByPaymentReport />;
       case 'attendant-performance':
@@ -103,7 +101,7 @@ export function ReportsScreen() {
       case 'untagged-transactions':
         return <UntaggedTransactionsReport />;
       case 'z-read':
-        return <ZReadReport />;
+        return null;
       default:
         return null;
     }
@@ -118,7 +116,7 @@ export function ReportsScreen() {
             variant="light"
             leftSection={<IconPrinter size={16} />}
             onClick={() => printById('report-content')}
-            loading={isPrinting}
+            hidden={!can('reports.print')} loading={isPrinting}
           >
             {t('common.print')}
           </Button>
@@ -126,7 +124,7 @@ export function ReportsScreen() {
       }
     >
       <div className="no-print">
-        <ReportPicker value={selectedReport} onChange={handleReportChange} />
+        {can('reports.view')&&<ReportPicker value={selectedReport} onChange={handleReportChange} />}
       </div>
 
       <Paper p="md" radius="md" withBorder mt="md" id="report-content">

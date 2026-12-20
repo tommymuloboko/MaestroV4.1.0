@@ -1,3 +1,4 @@
+import { useAuth } from '@/hooks/useAuth';
 import { useState } from 'react';
 import {
   Stack,
@@ -17,14 +18,15 @@ import { endpoints } from '@/lib/api/endpoints';
 
 // ─── Change Password ────────────────────────────────────────
 
-function ChangePasswordForm() {
+export function ChangePasswordForm() {
+  const {logout}=useAuth();
   const [loading, setLoading] = useState(false);
 
   const form = useForm({
     initialValues: { current_password: '', new_password: '', confirm_password: '' },
     validate: {
       current_password: (v) => (v.length < 1 ? 'Required' : null),
-      new_password: (v) => (v.length < 6 ? 'Must be at least 6 characters' : null),
+      new_password: (v) => (v.trim().length < 12 ? 'Must be at least 12 characters' : new TextEncoder().encode(v).length>72 ? 'Use at most 72 UTF-8 bytes' : null),
       confirm_password: (v, values) =>
         v !== values.new_password ? 'Passwords do not match' : null,
     },
@@ -39,11 +41,12 @@ function ChangePasswordForm() {
       });
       notifications.show({
         title: 'Password Updated',
-        message: 'Your password has been changed successfully.',
+        message: 'Password changed. Sign in again with your new password.',
         color: 'green',
         icon: <IconCheck size={16} />,
       });
       form.reset();
+      logout();
     } catch (err) {
       notifications.show({
         title: 'Failed',
@@ -68,7 +71,7 @@ function ChangePasswordForm() {
           />
           <PasswordInput
             label="New Password"
-            placeholder="At least 6 characters"
+            placeholder="At least 12 characters"
             {...form.getInputProps('new_password')}
           />
           <PasswordInput

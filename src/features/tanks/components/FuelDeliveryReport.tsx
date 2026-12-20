@@ -1,30 +1,23 @@
+import { useAccess } from '@/features/access/useAccess';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Paper, Group, Text, Button, Table, Badge, Stack, Loader,
   Center, Select, ThemeIcon, Box, Modal, ScrollArea, Divider,
 } from '@mantine/core';
-import { IconRefresh, IconTruck, IconDownload, IconPrinter, IconFileTypePdf, IconMail, IconEye } from '@tabler/icons-react';
+import { IconSearch, IconDatabase, IconTruck, IconDownload, IconPrinter, IconFileTypePdf, IconMail, IconEye } from '@tabler/icons-react';
+import { DeliveryInsights } from './DeliveryInsights';
+import { productColor } from '../productColor';
 import { printHtml } from '@/lib/utils/print';
 import { DateRangePicker } from '@/components/common/DateRangePicker';
-import type { Tank, PtsTankMeasurement, PtsTankDelivery } from '@/types/tanks';
+import type { Tank } from '@/types/tanks';
 import type { DateRange } from '@/types/common';
 import { getApiService } from '@/lib/api/apiAdapter';
 import { formatDateTime } from '@/lib/utils/dates';
 
 // ─── Types ──────────────────────────────────────────────────
 
-export interface DetectedDelivery {
-  tank: number;
-  fuelGrade: string;
-  startTime: string;
-  endTime: string;
-  volumeBefore: number;
-  volumeAfter: number;
-  volumeDelivered: number;
-  durationMinutes: number;
-  source: 'pts-delivery' | 'pts-scan';
-}
-
+import { detectDeliveries, mapPtsDelivery, DELIVERY_THRESHOLD_L, type DetectedDelivery } from '../deliveryData';
+export type { DetectedDelivery } from '../deliveryData';
 // ─── Helpers ────────────────────────────────────────────────
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -33,73 +26,11 @@ function fmtDate(d: Date, endOfDay = false) {
   return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
 }
 
-const DELIVERY_THRESHOLD_L = 200; // min volume rise to count as a delivery
-
-/** Map a PtsTankDelivery row (direct PTS-2 report) to DetectedDelivery */
-function mapPtsDelivery(d: PtsTankDelivery, fuelGradeFallback: string): DetectedDelivery {
-  const startMs = new Date(d.StartDateTime).getTime();
-  const endMs = new Date(d.EndDateTime).getTime();
-  return {
-    tank: d.Tank,
-    fuelGrade: d.FuelGradeName || fuelGradeFallback,
-    startTime: d.StartDateTime,
-    endTime: d.EndDateTime,
-    volumeBefore: d.VolumeStart,
-    volumeAfter: d.VolumeEnd,
-    volumeDelivered: Math.round(d.VolumeDelivered),
-    durationMinutes: Math.round((endMs - startMs) / 60_000),
-    source: 'pts-delivery',
-  };
-}
-
-function detectDeliveries(measurements: PtsTankMeasurement[]): DetectedDelivery[] {
-  if (measurements.length < 2) return [];
-
-  const sorted = [...measurements].sort((a, b) => a.DateTime.localeCompare(b.DateTime));
-  const deliveries: DetectedDelivery[] = [];
-
-  let i = 0;
-  while (i < sorted.length - 1) {
-    // Only start a delivery when volume is strictly increasing
-    if (sorted[i + 1].ProductVolume > sorted[i].ProductVolume) {
-      const delivStart = sorted[i];
-      let j = i + 1;
-      // Extend the delivery window only while volume keeps increasing
-      while (j < sorted.length - 1 && sorted[j + 1].ProductVolume >= sorted[j].ProductVolume) {
-        j++;
-      }
-      const delivEnd = sorted[j];
-      const volumeDelivered = delivEnd.ProductVolume - delivStart.ProductVolume;
-
-      if (volumeDelivered >= DELIVERY_THRESHOLD_L) {
-        const startMs = new Date(delivStart.DateTime).getTime();
-        const endMs = new Date(delivEnd.DateTime).getTime();
-        deliveries.push({
-          tank: delivStart.Tank,
-          fuelGrade: delivStart.FuelGradeName,
-          startTime: delivStart.DateTime,
-          endTime: delivEnd.DateTime,
-          volumeBefore: delivStart.ProductVolume,
-          volumeAfter: delivEnd.ProductVolume,
-          volumeDelivered: Math.round(volumeDelivered),
-          durationMinutes: Math.round((endMs - startMs) / 60_000),
-          source: 'pts-scan' as const,
-        });
-        i = j + 1;
-        continue;
-      }
-    }
-    i++;
-  }
-
-  return deliveries;
-}
-
 function fmtDuration(minutes: number) {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, tankLabel: string) {
+function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, tankLabel: string, simulated: boolean) {
   const total = deliveries.reduce((s, d) => s + d.volumeDelivered, 0);
   const rows = deliveries.map((d, i) => `
     <tr>
@@ -112,7 +43,7 @@ function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, t
       <td class="num">${d.volumeAfter.toLocaleString()}</td>
       <td class="num green">+${d.volumeDelivered.toLocaleString()}</td>
       <td class="num">${fmtDuration(d.durationMinutes)}</td>
-      <td>${d.source === 'pts-delivery' ? 'PTS-2' : 'Scan'}</td>
+      <td>${simulated ? 'Sim' : d.source === 'pts-delivery' ? 'PTS-2' : 'Scan'}</td>
     </tr>
   `).join('');
 
@@ -160,7 +91,7 @@ function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, t
   `;
 }
 
-function exportCsv(deliveries: DetectedDelivery[]) {
+function exportCsv(deliveries: DetectedDelivery[], simulated: boolean) {
   const header = 'Tank,Fuel Grade,Start Time,End Time,Vol Before (L),Vol After (L),Delivered (L),Duration (min),Source\n';
   const rows = deliveries.map((d) =>
     [
@@ -172,7 +103,7 @@ function exportCsv(deliveries: DetectedDelivery[]) {
       d.volumeAfter,
       d.volumeDelivered,
       d.durationMinutes,
-      d.source === 'pts-delivery' ? 'PTS-2 Report' : 'Measurement Scan',
+      simulated ? 'Simulator' : d.source === 'pts-delivery' ? 'PTS-2 Report' : 'Measurement Scan',
     ].join(',')
   );
   const blob = new Blob([header + rows.join('\n')], { type: 'text/csv' });
@@ -188,14 +119,18 @@ function exportCsv(deliveries: DetectedDelivery[]) {
 
 interface FuelDeliveryReportProps {
   tanks: Tank[];
+  dashboard?: boolean;
+  simulated?: boolean;
 }
 
-export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
-  const startOfDay = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
+export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false }: FuelDeliveryReportProps) {
+  const {can}=useAccess();
+  const startOfDay = useMemo(() => { const d = new Date(); if (dashboard) d.setDate(d.getDate() - 8); d.setHours(0, 0, 0, 0); return d; }, [dashboard]);
   const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
   const [dateRange, setDateRange] = useState<DateRange>({ start: startOfDay, end: endOfDay });
   const [selectedTankId, setSelectedTankId] = useState<string | null>(null);
+  const [applied, setApplied] = useState({ dateRange, selectedTankId });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deliveries, setDeliveries] = useState<DetectedDelivery[]>([]);
@@ -221,12 +156,13 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
 
     if (tanksToQuery.length === 0) return;
 
+    setApplied({ dateRange, selectedTankId });
     setLoading(true);
     setError(null);
     setHasSearched(true);
 
     try {
-      const api = await getApiService();
+      const api = simulated ? null : await getApiService();
       const start = fmtDate(dateRange.start!);
       const end = fmtDate(dateRange.end!, true);
 
@@ -235,6 +171,17 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
       await Promise.all(
         tanksToQuery.map(async (tank) => {
           // ── Stage 1: try the dedicated PTS-2 delivery report endpoint ──
+          if (!api) {
+            for (const event of tank.deliveries ?? []) {
+              const time = new Date(event.startTime);
+              if (time >= new Date(start) && time <= new Date(end)) {
+                allDeliveries.push({ ...event, tank: tank.number, fuelGrade: tank.fuelType,
+                  durationMinutes: Math.round((Date.parse(event.endTime) - time.getTime()) / 60000),
+                  source: 'pts-delivery' });
+              }
+            }
+            return;
+          }
           const ptsDeliveries = await api.getTankDeliveries(tank.number, start, end);
 
           if (ptsDeliveries.length > 0) {
@@ -264,24 +211,25 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
     } finally {
       setLoading(false);
     }
-  }, [tanks, selectedTankId, dateRange]);
+  }, [tanks, selectedTankId, dateRange, simulated]);
 
   // Auto-fetch when tanks become available
   useEffect(() => {
     if (tanks.length > 0 && !hasSearched) {
-      fetchDeliveries();
+      const timer=window.setTimeout(fetchDeliveries, 100);
+      return ()=>window.clearTimeout(timer);
     }
   }, [tanks, hasSearched, fetchDeliveries]);
 
   const totalDelivered = deliveries.reduce((s, d) => s + d.volumeDelivered, 0);
 
-  const tankLabel = selectedTankId
-    ? (tankOptions.find((o) => o.value === selectedTankId)?.label ?? `Tank ${selectedTankId}`)
+  const tankLabel = applied.selectedTankId
+    ? (tankOptions.find((o) => o.value === applied.selectedTankId)?.label ?? `Tank ${applied.selectedTankId}`)
     : 'All Tanks';
 
   const reportHtml = useMemo(
-    () => deliveries.length > 0 ? buildReportHtml(deliveries, dateRange, tankLabel) : '',
-    [deliveries, dateRange, tankLabel]
+    () => deliveries.length > 0 ? buildReportHtml(deliveries, applied.dateRange, tankLabel, simulated) : '',
+    [deliveries, applied.dateRange, tankLabel, simulated]
   );
 
   async function handlePrint() {
@@ -292,42 +240,44 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
   function handleEmail() {
     const subject = encodeURIComponent('Fuel Delivery Report');
     const body = encodeURIComponent(
-      `Fuel Delivery Report\nPeriod: ${dateRange.start?.toLocaleDateString()} – ${dateRange.end?.toLocaleDateString()}\nTank: ${tankLabel}\nDeliveries: ${deliveries.length}\nTotal Received: ${totalDelivered.toLocaleString()} L\n\nPlease see attached CSV for full details.`
+      `Fuel Delivery Report\nPeriod: ${applied.dateRange.start?.toLocaleDateString()} – ${applied.dateRange.end?.toLocaleDateString()}\nTank: ${tankLabel}\nDeliveries: ${deliveries.length}\nTotal Received: ${totalDelivered.toLocaleString()} L\n\nPlease see attached CSV for full details.`
     );
     window.open(`mailto:?subject=${subject}&body=${body}`);
   }
 
   return (
     <>
-    <Paper p="md" radius="md" withBorder>
+    <Paper className={dashboard ? "tm-panel delivery-report" : undefined} p="md" radius="md" withBorder>
       {/* Header */}
       <Group justify="space-between" mb="md">
         <Group gap="xs">
           <ThemeIcon size={32} radius="md" variant="light" color="orange">
-            <IconTruck size={16} />
+            <IconTruck size={dashboard ? 30 : 16} />
           </ThemeIcon>
           <Stack gap={0}>
-            <Text fw={700} size="sm">Fuel Delivery Report</Text>
+            <Text fw={700} size={dashboard ? "lg" : "sm"}>Fuel Delivery Report</Text>
             <Text size="xs" c="dimmed">Auto-detected from tank level readings</Text>
           </Stack>
         </Group>
-        {deliveries.length > 0 && (
+        {(dashboard || deliveries.length > 0) && (
           <Group gap="xs">
             <Button
-              size="xs"
-              variant="light"
-              color="orange"
+              size={dashboard ? "sm" : "xs"}
+              disabled={loading || !deliveries.length}
+              variant={dashboard ? "light" : "light"}
+              color={dashboard ? "pink" : "orange"}
               leftSection={<IconEye size={13} />}
               onClick={() => setReportOpen(true)}
             >
               View Report
             </Button>
             <Button
-              size="xs"
-              variant="subtle"
-              color="gray"
-              leftSection={<IconDownload size={13} />}
-              onClick={() => exportCsv(deliveries)}
+              size={dashboard ? "sm" : "xs"}
+              disabled={loading || !deliveries.length}
+              variant={dashboard ? "default" : "subtle"}
+              color={dashboard ? "pink" : "gray"}
+              hidden={!can('reports.export')} leftSection={<IconDownload size={13} />}
+              onClick={() => exportCsv(deliveries, simulated)}
             >
               CSV
             </Button>
@@ -336,7 +286,7 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
       </Group>
 
       {/* Filters */}
-      <Group align="flex-end" gap="sm" mb="md" wrap="wrap">
+      <Group className="delivery-filters" align="flex-end" gap="sm" mb="md" wrap="wrap">
         <Select
           label="Tank"
           placeholder="All tanks"
@@ -350,9 +300,10 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
         <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
         <Button
           size="sm"
-          variant="light"
-          color="orange"
-          leftSection={<IconRefresh size={14} />}
+          variant={dashboard ? "filled" : "light"}
+          color={dashboard ? "pink" : "orange"}
+          disabled={!dateRange.start || !dateRange.end || !tanks.length}
+          leftSection={<IconSearch size={14} />}
           onClick={fetchDeliveries}
           loading={loading}
         >
@@ -360,6 +311,10 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
         </Button>
       </Group>
 
+      {dashboard && <div className="delivery-totals">
+        <IconTruck/><div>Deliveries<strong>{loading || error ? '-' : deliveries.length}</strong></div>
+        <IconDatabase/><div>Total Received<strong>{loading || error ? '-' : totalDelivered.toLocaleString('en-US') + ' L'}</strong></div>
+      </div>}
       {/* Results */}
       {loading && (
         <Center h={120}>
@@ -384,7 +339,7 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
       {!loading && deliveries.length > 0 && (
         <>
           {/* Summary row */}
-          <Group gap="xl" mb="sm" px="xs">
+          {!dashboard && <Group gap="xl" mb="sm" px="xs">
             <Box>
               <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>Deliveries</Text>
               <Text fw={700} size="lg">{deliveries.length}</Text>
@@ -393,9 +348,9 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
               <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>Total Received</Text>
               <Text fw={700} size="lg" c="green">{totalDelivered.toLocaleString()} L</Text>
             </Box>
-          </Group>
-
-          <Table striped highlightOnHover fz="xs" withTableBorder>
+          </Group>}
+          <div className={dashboard ? "delivery-rows" : undefined}>
+          <Table striped={!dashboard} highlightOnHover fz="xs" withTableBorder>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Tank</Table.Th>
@@ -413,7 +368,7 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
               {deliveries.map((d, i) => (
                 <Table.Tr key={i}>
                   <Table.Td>
-                    <Badge size="xs" variant="dot" color="blue">Tank {d.tank}</Badge>
+                    <Badge size="xs" variant="dot" color={dashboard ? productColor(d.fuelGrade) : "blue"}>Tank {d.tank}</Badge>
                   </Table.Td>
                   <Table.Td>{d.fuelGrade}</Table.Td>
                   <Table.Td>{formatDateTime(d.startTime)}</Table.Td>
@@ -429,17 +384,20 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
                       : `${Math.floor(d.durationMinutes / 60)}h ${d.durationMinutes % 60}m`}
                   </Table.Td>
                   <Table.Td>
-                    <Badge size="xs" variant="light" color={d.source === 'pts-delivery' ? 'teal' : 'gray'}>
-                      {d.source === 'pts-delivery' ? 'PTS-2' : 'Scan'}
+                    <Badge size="xs" variant="light" color={d.source === 'pts-delivery' ? 'teal' : dashboard ? 'violet' : 'gray'}>
+                      {simulated ? 'Sim' : d.source === 'pts-delivery' ? 'PTS-2' : 'Scan'}
                     </Badge>
                   </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </Table></div>
         </>
       )}
     </Paper>
+    {dashboard && !loading && !error && hasSearched && <DeliveryInsights
+      tanks={tanks.filter(t => !applied.selectedTankId || String(t.number) === applied.selectedTankId)}
+      range={applied.dateRange} deliveries={deliveries} />}
 
       {/* ── Report Viewer Modal ── */}
       <Modal
@@ -455,7 +413,7 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
             size="sm"
             variant="filled"
             color="blue"
-            leftSection={<IconPrinter size={15} />}
+            hidden={!can('reports.print')} leftSection={<IconPrinter size={15} />}
             onClick={handlePrint}
             loading={printing}
           >
@@ -465,7 +423,7 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
             size="sm"
             variant="light"
             color="red"
-            leftSection={<IconFileTypePdf size={15} />}
+            hidden={!can('reports.print')} leftSection={<IconFileTypePdf size={15} />}
             onClick={handlePrint}
             loading={printing}
           >
@@ -475,7 +433,7 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
             size="sm"
             variant="light"
             color="teal"
-            leftSection={<IconMail size={15} />}
+            hidden={!can('reports.export')} leftSection={<IconMail size={15} />}
             onClick={handleEmail}
           >
             Email
@@ -484,8 +442,8 @@ export function FuelDeliveryReport({ tanks }: FuelDeliveryReportProps) {
             size="sm"
             variant="subtle"
             color="gray"
-            leftSection={<IconDownload size={15} />}
-            onClick={() => exportCsv(deliveries)}
+            hidden={!can('reports.export')} leftSection={<IconDownload size={15} />}
+            onClick={() => exportCsv(deliveries, simulated)}
           >
             Export CSV
           </Button>

@@ -5,6 +5,9 @@ export interface Pump {
   number: number;
   name: string;
   status: PumpStatus;
+  configurationConfirmed?: boolean;
+  statusUnknown?: boolean;
+  offlineSince?: string;
   nozzles: Nozzle[];
   currentTransaction?: CurrentTransaction;
   lastUpdated: string;
@@ -19,6 +22,14 @@ export interface Nozzle {
 }
 
 export interface CurrentTransaction {
+  nozzle?: number;
+  price?: number;
+  targetVolume?: number;
+  attendant?: string;
+  attendantId?: string;
+  tag?: string;
+  transactionNumber?: string;
+  vehicle?: string;
   volume: number;
   amount: number;
   fuelType: string;

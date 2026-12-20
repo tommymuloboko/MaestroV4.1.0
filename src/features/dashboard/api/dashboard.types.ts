@@ -87,6 +87,8 @@ export interface PumpTransactionRecord {
   FlowRate: number;
   IsOffline: boolean;
   IsPaid: boolean;
+  AttendantName?: string;
+  PaymentMethod?: string;
   Tag: string;
 }
 

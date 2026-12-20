@@ -1,3 +1,4 @@
+import { AccessGate } from '@/features/access/AccessGate';
 import { Outlet } from 'react-router-dom';
 import { StationConfigProvider } from '@/context/StationConfigContext';
 import { ConnectivityProvider } from '@/context/ConnectivityContext';
@@ -6,7 +7,7 @@ import { WebSocketProvider } from '@/context/WebSocketContext';
 
 export function AppProvidersOutlet() {
   return (
-    <StationConfigProvider>
+    <AccessGate><StationConfigProvider>
       <WebSocketProvider>
         <ConnectivityProvider>
           <DataSourceProvider>
@@ -14,6 +15,6 @@ export function AppProvidersOutlet() {
           </DataSourceProvider>
         </ConnectivityProvider>
       </WebSocketProvider>
-    </StationConfigProvider>
+    </StationConfigProvider></AccessGate>
   );
 }

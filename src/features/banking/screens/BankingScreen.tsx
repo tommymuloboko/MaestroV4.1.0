@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 /**
  * BankingScreen — 3-stage banking workflow:
  *  Stage 1 – Select a closed/reconciled shift from the table
@@ -22,18 +23,7 @@ import { formatMoney } from '@/lib/utils/money';
 import { usePrint } from '@/hooks/usePrint';
 
 // ── Denomination config ───────────────────────────────────────────────────────
-const DENOMINATIONS = [
-  { label: '50 Ngwee (Coin)',   value: 0.50,  type: 'coin' },
-  { label: '1 Kwacha (Coin)',   value: 1.00,  type: 'coin' },
-  { label: '2 Kwacha (Coin)',   value: 2.00,  type: 'coin' },
-  { label: '5 Kwacha (Note)',   value: 5.00,  type: 'note' },
-  { label: '10 Kwacha (Note)',  value: 10.00, type: 'note' },
-  { label: '20 Kwacha (Note)',  value: 20.00, type: 'note' },
-  { label: '50 Kwacha (Note)',  value: 50.00, type: 'note' },
-  { label: '100 Kwacha (Note)', value: 100.00, type: 'note' },
-  { label: '200 Kwacha (Note)', value: 200.00, type: 'note' },
-  { label: '500 Kwacha (Note)', value: 500.00, type: 'note' },
-] as const;
+import { DENOMINATIONS } from '../denominations';
 
 const BANKS = ['Zanaco', 'FNB Zambia', 'Stanbic', 'Absa', 'Atlas Mara', 'Indo Zambia Bank'];
 
@@ -192,6 +182,7 @@ function depositStatusColor(s: string) {
 const PRINT_ID = 'banking-cash-count-print';
 
 export function BankingScreen() {
+  const {can}=useAccess();
   const { t } = useTranslation();
   const [activeStep, setActiveStep] = useState(0);
   const [selectedShift, setSelectedShift] = useState<BankedShift | null>(null);
@@ -650,7 +641,7 @@ export function BankingScreen() {
               color="teal"
               leftSection={<IconCheck size={16} />}
               onClick={handleSaveCashCount}
-              disabled={grandTotal === 0}
+              disabled={!can('accounts.post')||grandTotal === 0}
             >
               {t('banking.saveContinue')}
             </Button>
@@ -751,7 +742,7 @@ export function BankingScreen() {
               <Button
                 color="blue"
                 leftSection={<IconBuildingBank size={16} />}
-                onClick={handleSubmitDeposit}
+                disabled={!can('accounts.approve')} onClick={handleSubmitDeposit}
               >
                 {t('banking.confirmDeposit')}
               </Button>

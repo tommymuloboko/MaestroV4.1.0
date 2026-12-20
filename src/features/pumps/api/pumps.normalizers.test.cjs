@@ -109,6 +109,10 @@ test('pump service calls the controller list, detail, and transaction endpoints'
   const api = {
     get: async (url) => {
       calls.push(url);
+      if (url === '/pts/tanks') return {
+        configuration:{Probes:[{Id:3},{Id:7},{Id:9,Enabled:false}]},
+        data:[{Probe:3,Status:'OK',ProductVolume:600},{Probe:3,Status:'OK',ProductVolume:650},{Probe:8,Status:'OK'}]
+      };
       if (url === '/pts/pumps') return { data: [packet] };
       if (url === '/pts/pumps/2') return { data: packet };
       if (url === '/pts/pumps/2/transactions') return [transaction];
@@ -133,5 +137,126 @@ test('pump service calls the controller list, detail, and transaction endpoints'
   assert.equal((await service.getPumps())[0].currentTransaction.volume, 12.5);
   assert.equal((await service.getPump('2')).number, 2);
   assert.equal((await service.getPumpTransactions('2'))[0].id, 'tx-15');
-  assert.deepEqual(calls, ['/pts/pumps', '/pts/pumps/2', '/pts/pumps/2/transactions']);
+  const tanks=await service.getTanks();
+  assert.equal(tanks.length,2);
+  assert.equal(tanks[0].number,3);
+  assert.equal(tanks[0].currentVolume,650);
+  assert.equal(tanks[1].number,7);
+  assert.equal(tanks[1].status,'offline');
+  assert.deepEqual(calls, ['/pts/pumps', '/pts/pumps/2', '/pts/pumps/2/transactions','/pts/tanks']);
+});
+
+test('controller roster includes configured offline pumps, excludes disabled and unconfigured slots',()=>{
+  const pumps=normalizePumpsResponse({configuration:{Pumps:[{Id:5},{Id:2},{Id:4,Enabled:false}]},data:[packet,packet,{pump:4},{pump:7}]});
+  assert.equal(pumps.length,2);
+  assert.equal(pumps[0].number,2);
+  assert.equal(pumps[0].status,'fueling');
+  assert.equal(pumps[1].number,5);
+  assert.equal(pumps[1].status,'offline');
+  assert.equal(normalizePumpsResponse({configuredPumps:[],data:[packet]}).length,0);
+  assert.equal(normalizePumpsResponse([packet,packet,{pump:5},{pump:0}]).length,2);
+});
+test('partial broadcasts neither add unconfigured devices nor remove missing ones',()=>{
+  const pumps=normalizePumpsResponse({configuredPumps:[2,9]});
+  const updated=exportsObject.mergeEquipment(pumps,normalizePumpsResponse([packet,{pump:4}]));
+  assert.equal(updated.length,2);
+  assert.equal(updated[0].status,'fueling');
+  assert.equal(updated[1].number,9);
+  assert.equal(exportsObject.mergeEquipment(undefined,updated),undefined);
+});
+
+test('20 status slots never produce a 20-pump outage without a roster',()=>{
+  const data=Array.from({length:20},(_,i)=>({pump:i+1,Type:'PumpOfflineStatus'}));
+  const {pumpAlertData,applyPumpConfiguration,readPumpConfiguration}=exportsObject;
+  const statuses=normalizePumpsResponse(data);
+  assert.equal(pumpAlertData(statuses),undefined);
+  const Packets=[{Type:'PumpsConfiguration',Data:{Pumps:[{Id:2},{Id:7},{Id:8,Enabled:false}]}}];
+  const ids=readPumpConfiguration({Packets});
+  const live=normalizePumpsResponse({Packets,data});
+  for(const list of [live,applyPumpConfiguration(statuses,ids),applyPumpConfiguration(live,[9])]){
+    const alert=pumpAlertData(list);
+    assert.equal(alert.total,2);
+    assert.equal(alert.reported.map(p=>p.number).join(','),'2,7');
+  }
+});
+test('missing status does not imply an outage and broadcasts retain configuration',()=>{
+  const pumps=normalizePumpsResponse({configuredPumps:[2,5,9],data:[{pump:2,state:'ready'},{pump:5,state:'unknown'}]});
+  const {pumpAlertData,mergeEquipment}=exportsObject;
+  assert.equal(pumpAlertData(pumps).unknown,2);
+  const updated=mergeEquipment(pumps,normalizePumpsResponse([{pump:9,Type:'PumpOfflineStatus'},{pump:20,status:'offline'}]));
+  const alert=pumpAlertData(updated);
+  assert.equal(alert.total,3);
+  assert.equal(alert.unknown,1);
+  assert.equal(alert.reported.filter(p=>p.status==='offline').map(p=>p.number).join(','),'9');
+});
+test('explicit configuration flags exclude unused status slots',()=>{
+  const list=normalizePumpsResponse([{pump:2,is_configured:1,status:'offline'},{pump:3,configured:false},{pump:7}]);
+  assert.equal(exportsObject.pumpAlertData(list).total,1);
+});
+
+test('20 status slots yield exactly the six PTS-2 IDs, including offline and missing readings',()=>{
+  const {applyPumpConfiguration,pumpAlertData}=exportsObject;
+  const data=Array.from({length:20},(_,i)=>({pump:i+1,status:i===6?'offline':'idle'}));
+  const ids=[1,3,5,7,12,22];
+  const statuses=normalizePumpsResponse(data);
+  assert.equal(applyPumpConfiguration(statuses,null).length,0);
+  const configured=normalizePumpsResponse({configuration:{Packets:[{Type:'PumpsConfiguration',Data:{Pumps:ids.map(Id=>({Id}))}}]},data});
+  for(const list of [configured,applyPumpConfiguration(statuses,ids),applyPumpConfiguration(configured,[4])]){
+    assert.equal(list.map(p=>p.number).join(','),ids.join(','));
+    const info=pumpAlertData(list);
+    assert.equal(info.total,6);
+    assert.equal(info.unknown,1);
+    assert.equal(info.reported.filter(p=>p.status==='offline')[0].number,7);
+  }
+});
+test('dispensing gauge uses the volume preset supplied by PTS-2',()=>{
+  const pump=normalizePump({...packet,Data:{...packet.Data,PresetVolume:20,Volume:5.78}});
+  assert.equal(Math.round(pump.currentTransaction.volume/pump.currentTransaction.targetVolume*100),29);
+});
+
+test('Surya Mumbwa Road fallback uses pumps 1–6 only and yields to the controller',()=>{
+  const {stationPumpIds,applyPumpConfiguration}=exportsObject;
+  const ids=stationPumpIds('Surya Mumbwa Road',null);
+  const data=Array.from({length:20},(_,i)=>({pump:i+1,status:i===4?'offline':'idle'}));
+  const list=applyPumpConfiguration(normalizePumpsResponse(data),ids);
+  assert.equal(list.map(p=>p.number).join(','),'1,2,3,4,5,6');
+  assert.equal(list[4].status,'offline');
+  assert.equal(stationPumpIds('Another station',null),null);
+  assert.equal(stationPumpIds('Surya Mumbwa Road',[3,8]).join(','),'3,8');
+  assert.equal(applyPumpConfiguration(normalizePumpsResponse({configuredPumps:[2,9],data}),ids).map(p=>p.number).join(','),'2,9');
+});
+
+test('exclude missing readings from reported pumps during and after dispensing',()=>{
+  const read=(first,second)=>exportsObject.pumpAlertData(normalizePumpsResponse({
+    configuredPumps:[1,2,3,4],
+    data:[{pump:1,status:first},{pump:2,status:second},{pump:3,status:'offline'}],
+  }));
+  for(const info of [read('dispensing','fueling'),read('idle','PumpFillingStatus'),read('idle','idle')]){
+    assert.equal(info.reported.some(p=>p.number===4),false);
+    assert.equal(info.unknown,1);
+    assert.equal(info.reported.find(p=>p.number===3).status,'offline');
+  }
+});
+
+const lookup={};
+vm.runInNewContext(ts.transpileModule(readFileSync(path.join(__dirname,'dispensingAttendant.ts'),'utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,{exports:lookup});
+test('dispensing names resolve from live identity, active tag and staff ID',()=>{
+  const resolve=(fields,staff=[],tags=[])=>lookup.dispensingAttendant(normalizePump({...packet,Data:{...packet.Data,...fields}}),staff,tags,[]);
+  assert.equal(resolve({attendant_name:'Jane'}),'Jane');
+  assert.equal(resolve({AttendantId:7},[{id:'7',full_name:'Sam'}]),'Sam');
+  const tag={tag_number:'AB12',attendant_name:'Chris',is_active:true};
+  assert.equal(resolve({Tag:'ab12'},[],[tag]),'Chris');
+  assert.equal(resolve({Tag:'ab12'},[],[{...tag,is_active:false}]),undefined);
+  assert.equal(resolve({LastTag:'AB12'},[],[tag]),undefined);
+});
+test('RFID fallback requires the same sale and pump and excludes closed transactions',()=>{
+  const pump=normalizePump({...packet,Data:{...packet.Data,Transaction:37}});
+  const row={pump_name:'Pump 02',pts_transaction_number:'37',attendant_name:'Jane',status:'active'};
+  const resolve=(override)=>lookup.dispensingAttendant(pump,[],[],[{...row,...override}]);
+  assert.equal(resolve({}),'Jane');
+  assert.equal(resolve({pts_transaction_number:'36'}),undefined);
+  assert.equal(resolve({pump_name:'Pump 01'}),undefined);
+  assert.equal(resolve({status:'completed'}),undefined);
 });

@@ -1,0 +1,29 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 140">
+ <defs>
+  <linearGradient id="steel">
+   <stop stop-color="#50547a"/><stop offset=".12" stop-color="#9a9cc4"/><stop offset=".51" stop-color="#d2d7ef"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#cbcbe3"/>
+  </linearGradient>
+  <linearGradient id="band">
+   <stop stop-color="#760044"/><stop offset=".62" stop-color="#df0061"/><stop offset=".8" stop-color="#ff62a2"/><stop offset="1" stop-color="#b90050"/>
+  </linearGradient>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#b2d9ff" stop-opacity="0"/><stop offset=".7" stop-color="#b4d6ff"/><stop offset="1" stop-color="#fff"/>
+  </linearGradient>
+  <pattern id="rail" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M1 0V16" stroke="#a36726" stroke-width="2"/></pattern>
+  <g id="tank">
+   <path d="M0 38Q92 -4 184 22V155H0Z" fill="url(#steel)" stroke="#727499"/>
+   <path d="M0 96Q92 54 184 80V100Q92 74 0 116Z" fill="url(#band)"/>
+   <path d="M0 38Q92 -4 184 22" stroke="#484266" fill="none" stroke-width="5"/>
+   <path d="M0 36Q92 -6 184 20V6Q92 -20 0 22Z" fill="url(#rail)" stroke="#eb9b28" stroke-width="2" transform="translate(0 2)"/>
+   <path d="M14 31V152M23 28V152" stroke="#434468" stroke-width="3"/>
+   <path d="M19 30V150" stroke="#565474" stroke-width="8" stroke-dasharray="2 6"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H540V140H0Z"/>
+ <path fill="white" opacity=".65" d="M0 99L350 43 205 78 540 21 540 30 280 92Z"/>
+ <use href="#tank" transform="translate(430 84) scale(.54)"/>
+ <use href="#tank" transform="translate(75 82) scale(.72)"/>
+ <path d="M0 136L85 104M192 108L307 74" stroke="#655272" stroke-width="8"/>
+ <path d="M0 130L86 98M192 102L307 68" stroke="#ffa729" stroke-width="4"/>
+ <use href="#tank" transform="translate(258 39) scale(1.06)"/>
+</svg>

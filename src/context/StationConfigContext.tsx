@@ -49,6 +49,7 @@ export function StationConfigProvider({ children }: { children: ReactNode }) {
         if (response.ok) {
           const data = await response.json();
           if (data.station?.name) {
+            localStorage.setItem('maestro-station-label:'+env.apiUrl,data.station.name);
             setConfig((prev) => ({
               ...prev,
               stationId,

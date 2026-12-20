@@ -1,3 +1,24 @@
+import { AccessScreen } from '@/features/access/AccessScreen';
+import { PersonalScreen } from '@/features/access/PersonalScreen';
+import { RunDayEnd } from '@/features/dayEnd/RunDayEnd';
+import { LiveTransactionsScreen } from '@/features/reports/screens/LiveTransactionsScreen';
+import { fraudLibrary } from '@/features/reports/fraudLibrary';
+import { FraudReportScreen } from '@/features/reports/screens/FraudReportScreen';
+import { financeLibrary } from '@/features/reports/financeLibrary';
+import { FinanceReportScreen } from '@/features/reports/screens/FinanceReportScreen';
+import { shopLibrary } from '@/features/reports/shopLibrary';
+import { ShopReportScreen } from '@/features/reports/screens/ShopReportScreen';
+import { paymentLibrary } from '@/features/reports/paymentLibrary';
+import { PaymentReportScreen } from '@/features/reports/screens/PaymentReportScreen';
+import { tankLibrary } from '@/features/reports/tankLibrary';
+import { TankReportScreen } from '@/features/reports/screens/TankReportScreen';
+import { pumpLibrary } from '@/features/reports/pumpLibrary';
+import { PumpReportScreen } from '@/features/reports/screens/PumpReportScreen';
+import { shiftLibrary } from '@/features/reports/shiftLibrary';
+import { ShiftReportScreen } from '@/features/reports/screens/ShiftReportScreen';
+import { ReportsOverview } from '@/features/reports/screens/ReportsOverview';
+import { FuelReportScreen } from '@/features/reports/screens/FuelReportScreen';
+import { fuelLibrary } from '@/features/reports/fuelLibrary';
 import { createHashRouter, Navigate } from 'react-router-dom';
 import { paths } from './paths';
 import { RequireAuth } from './guards/RequireAuth';
@@ -8,8 +29,6 @@ import DemoModeScreen from '@/features/dashboard/screens/DemoModeScreen';
 import DashboardScreen from '@/features/dashboard/screens/DashboardScreen';
 import AppShellLayout from '@/layouts/AppShellLayout';
 import { AuthProvider } from '@/context/AuthContext';
-import { MonitoringScreen } from '@/features/monitoring/screens/MonitoringScreen';
-import { MonitoringOverview } from '@/features/monitoring/components/MonitoringOverview';
 import { StationShiftsScreen } from '@/features/shifts/screens/StationShiftsScreen';
 import { StationShiftDetailsScreen } from '@/features/shifts/screens/StationShiftDetailsScreen';
 import { PumpsScreen } from '@/features/pumps/screens/PumpsScreen';
@@ -45,6 +64,10 @@ import { FuelPosReportsScreen } from '@/features/fuelPos/screens/FuelPosReportsS
 import { MonitorOtpOrdersScreen } from '@/features/fuelPos/screens/MonitorOtpOrdersScreen';
 import { PosTerminalScreen } from '@/features/fuelPos/screens/PosTerminalScreen';
 import { FuelDeliveryReportScreen } from '@/features/reports/screens/FuelDeliveryReportScreen';
+import { InventoryScreen } from '@/features/inventory/screens/InventoryScreen';
+import { FuelDeliveriesScreen } from '@/features/fuelDeliveries/screens/FuelDeliveriesScreen';
+import { ExpensesScreen } from '@/features/accounts/screens/ExpensesScreen';
+import { DebtorsScreen } from '@/features/debtors/screens/DebtorsScreen';
 
 export const router = createHashRouter([
   {
@@ -82,16 +105,27 @@ export const router = createHashRouter([
             element: <DashboardScreen />,
           },
           {
+            path: paths.inventory,
+            element: <InventoryScreen />,
+          },
+          {
+            path: paths.fuelDeliveries,
+            element: <FuelDeliveriesScreen />,
+          },
+          {
+            path: paths.accountExpenses,
+            element: <ExpensesScreen />,
+          },
+          {
+            path: paths.debtors,
+            element: <DebtorsScreen />,
+          },
+          {
             path: 'monitoring',
             children: [
-              {
-                element: <MonitoringScreen />,
-                children: [
-                  { index: true, element: <MonitoringOverview /> },
-                  { path: 'pumps', element: <PumpsScreen /> },
-                  { path: 'tanks', element: <TanksScreen /> },
-                ],
-              },
+              { index: true, element: <Navigate to={paths.monitoringPumps} replace /> },
+              { path: 'pumps', element: <PumpsScreen /> },
+              { path: 'tanks', element: <TanksScreen /> },
               { path: 'pumps/:id/transactions', element: <PumpTransactionsScreen /> },
               { path: 'tanks/:id', element: <TankDetailsScreen /> },
             ],
@@ -127,6 +161,9 @@ export const router = createHashRouter([
             element: <XReadReportScreen />,
           },
           {
+            path: 'run-day-end', element: <RunDayEnd/>,
+          },
+          {
             path: 'day-end-report/:date',
             element: <DayEndReportScreen />,
           },
@@ -157,8 +194,13 @@ export const router = createHashRouter([
           {
             path: 'reports',
             children: [
-              { index: true, element: <ReportsScreen /> },
+              { index: true, element: <ReportsOverview /> },
+              ...fuelLibrary.slice(1).map(report => ({
+                path: report.slug,
+                element: <FuelReportScreen key={report.slug} report={report} />,
+              })),
               { path: 'shift-summary', element: <ReportsScreen /> },
+              { path: 'daily-sales-summary', element: <ReportsScreen /> },
               { path: 'daily-sales', element: <ReportsScreen /> },
               { path: 'attendant-performance', element: <ReportsScreen /> },
               { path: 'pump-totals', element: <ReportsScreen /> },
@@ -168,7 +210,16 @@ export const router = createHashRouter([
               { path: 'debtors-transactions', element: <ReportsScreen /> },
               { path: 'tank-vs-pump', element: <ReportsScreen /> },
               { path: 'untagged-transactions', element: <ReportsScreen /> },
-              { path: 'z-read', element: <ReportsScreen /> },
+              ...fraudLibrary.map(report => ({path:report.slug,element:<FraudReportScreen key={report.slug} report={report}/>})),
+              ...financeLibrary.map(report => ({path:report.slug,element:<FinanceReportScreen key={report.slug} report={report}/>})),
+              ...shopLibrary.map(report => ({path:report.slug,element:<ShopReportScreen key={report.slug} report={report}/>})),
+              ...paymentLibrary.map(report => ({path:report.slug,element:<PaymentReportScreen key={report.slug} report={report}/>})),
+              ...tankLibrary.map(report => ({path:report.slug,element:<TankReportScreen key={report.slug} report={report}/>})),
+              ...pumpLibrary.map(report => ({path:report.slug,element:report.slug==='live-transactions'?<LiveTransactionsScreen/>:<PumpReportScreen key={report.slug} report={report}/>})),
+              ...shiftLibrary.map(report => ({
+                path: report.slug,
+                element: <ShiftReportScreen key={report.slug} report={report} />,
+              })),
               {
                 path: 'exception',
                 children: [
@@ -204,6 +255,10 @@ export const router = createHashRouter([
             path: paths.adminFunctions,
             element: <AdminFunctionsScreen />,
           },
+          {
+            path: 'settings/:section', element:<AccessScreen/>,
+          },
+          { path:'me/:section', element:<PersonalScreen/> },
           {
             path: paths.settings,
             element: <SettingsScreen />,

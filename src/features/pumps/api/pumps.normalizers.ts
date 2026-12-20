@@ -19,7 +19,8 @@ function text(value: unknown, fallback: string): string {
 export function normalizePumpStatus(value: unknown): PumpStatus | undefined {
   if (typeof value !== 'string') return undefined;
   const status = value.toLowerCase();
-  if (/offline|finished|closed/.test(status)) return 'offline';
+  if (/offline|disconnected/.test(status)) return 'offline';
+  if (/finished|closed|ready/.test(status)) return 'idle';
   if (/error|fault|alarm/.test(status)) return 'error';
   if (/filling|fueling|dispensing/.test(status)) return 'fueling';
   if (/calling|nozzle/.test(status)) return 'calling';
@@ -33,14 +34,14 @@ export function normalizePump(payload: unknown): Pump {
   const pump = record(root?.data) ?? record(root?.pump) ?? root;
   if (!pump) throw new Error('Invalid controller pump response');
   const data = record(pump.Data) ?? pump;
-  const pumpNumber = number(data.Pump ?? pump.pump ?? pump.number ?? pump.pumpNumber ?? pump.pumpId ?? pump.Id);
+  const pumpNumber = number(data.Pump ?? pump.pump ?? pump.number ?? pump.pumpNumber ?? pump.pumpId ?? pump.Id ?? pump.id);
   if (pumpNumber === undefined || !Number.isInteger(pumpNumber) || pumpNumber <= 0) {
     throw new Error('Controller pump response is missing a valid pump number');
   }
 
   const now = new Date().toISOString();
-  const status = normalizePumpStatus(pump._resolvedStatus ?? data._resolvedStatus ?? data.State ?? pump.status)
-    ?? normalizePumpStatus(pump.Type) ?? 'offline';
+  const status = normalizePumpStatus(pump._resolvedStatus ?? data._resolvedStatus ?? data.State ?? data.Status ?? pump.status ?? pump.state)
+    ?? normalizePumpStatus(pump.Type);
   const nozzles: Pump['nozzles'] = [];
   if (Array.isArray(data.nozzles)) {
     for (const entry of data.nozzles) {
@@ -84,11 +85,13 @@ export function normalizePump(payload: unknown): Pump {
     id: String(pumpNumber),
     number: pumpNumber,
     name: text(pump.name, `Pump ${pumpNumber}`),
-    status,
+    status: status ?? 'offline',
+    statusUnknown: !status,
+    offlineSince: status==='offline'?text(data.OfflineSince??pump.offlineSince,''):undefined,
     nozzles,
     lastUpdated: text(pump.lastUpdate ?? pump.lastUpdated ?? data.LastDateTime, now),
   };
-  const transaction = record(data.currentTransaction);
+  const transaction = record(data.currentTransaction??pump.currentTransaction);
   if (transaction) {
     const volume = number(transaction.volume);
     const amount = number(transaction.amount);
@@ -97,34 +100,140 @@ export function normalizePump(payload: unknown): Pump {
       volume,
       amount,
       fuelType: text(transaction.fuelType, 'Unknown'),
-      startTime: text(transaction.startTime, now),
+      startTime: text(transaction.startTime, ''),
     };
   } else if (status === 'fueling' && number(data.Volume) !== undefined) {
     result.currentTransaction = {
       volume: number(data.Volume) ?? 0,
       amount: number(data.Amount) ?? 0,
       fuelType: text(data.FuelGradeName, 'Unknown'),
-      startTime: text(data.DateTimeStart, now),
+      startTime: text(data.DateTimeStart, ''),
     };
-  } else if ((number(data.LastVolume) ?? 0) > 0) {
+  } else if (status!=='fueling' && (number(data.LastVolume) ?? 0) > 0) {
     result.currentTransaction = {
       volume: number(data.LastVolume) ?? 0,
       amount: number(data.LastAmount) ?? 0,
       fuelType: text(data.LastFuelGradeName, 'Unknown'),
-      startTime: text(data.LastDateTimeStart, now),
+      startTime: text(data.LastDateTimeStart??data.LastDateTime, ''),
     };
+  }
+  if(status==='fueling' && result.currentTransaction){
+    const live=transaction??data;
+    result.currentTransaction.nozzle=number(live.nozzle??live.Nozzle??data.Nozzle);
+    result.currentTransaction.price=number(live.price??live.Price??data.Price);
+    result.currentTransaction.targetVolume=number(live.targetVolume??live.PresetVolume??live.TargetVolume??data.PresetVolume??data.TargetVolume);
+    const fields=[live,data,pump];
+    function read(...keys:string[]){
+      for(const source of fields)for(const key of keys){
+        const value=source[key];
+        if(typeof value==='string' && value.trim())return value.trim();
+        if(typeof value==='number'&&value>0)return String(value);
+      }
+    }
+    const person=record(live.attendant??live.Attendant);
+    result.currentTransaction.attendant=read('AttendantName','attendantName','attendant_name','attendant')??text(person?.full_name??person?.name,'');
+    result.currentTransaction.attendantId=read('AttendantId','attendantId','attendant_id')??text(person?.id,'');
+    result.currentTransaction.tag=read('Tag','tag','TagNumber','tag_number','rfidTag','tagNumber');
+    result.currentTransaction.transactionNumber=read('Transaction','transactionNumber','transaction_no','pts_transaction_number');
+    result.currentTransaction.vehicle=text(live.vehicle??live.VehicleNumber,'');
   }
   return result;
 }
 
+function pumpRoster(payload:unknown):unknown[]|undefined {
+  const root=record(payload);
+  const data=record(root?.data);
+  for(const source of [root,data]){
+    if(!source) continue;
+    const nested=record(source.configuration??source.config??source.Configuration);
+    const packets=[source,source.PumpsConfiguration,nested,...[source.Packets,nested?.Packets,source.data].flatMap(value=>Array.isArray(value)?value:[])];
+    const packet=packets.map(record).find(p=>p?.Type==='PumpsConfiguration');
+    const config=record(source.configuration ?? source.config ?? source.Configuration);
+    const roster=[source.configuredPumpIds,source.configured_pump_ids,source.configuredPumpNumbers,source.configuredPumps,source.configured_pumps,source.ConfiguredPumps,
+      config?.Pumps,config?.pumps,record(config?.Data)?.Pumps,source.PumpsConfiguration,record(source.PumpsConfiguration)?.Pumps,record(source.pumpsConfiguration)?.Pumps,
+      record(packet?.Data)?.Pumps].find(Array.isArray);
+    if(roster) return roster;
+  }
+}
+
+function markedConfigured(item:Record<string,unknown>|null){
+  return [item?.configured,item?.isConfigured,item?.is_configured,item?.Configured,item?.IsConfigured]
+    .some(flag=>flag===true||flag===1||flag==='1'||flag==='true');
+}
+
+// A controller roster may include offline devices with no status packet.
+// Use device numbers as identities. Never infer a range from the highest ID.
+export function equipmentList<T extends {number:number}>(
+  payload:unknown,kind:'pumps'|'tanks',normalize:(value:unknown)=>T|null,
+):T[]{
+  const root=record(payload);
+  if(root?.success===false)throw new Error('Controller equipment request failed');
+  const data=record(root?.data);
+  const config=record(root?.configuration??data?.configuration??root?.config??data?.config);
+  const keys=kind==='pumps'?['pumps','Pumps']:['tanks','Tanks','probes','Probes'];
+  const configured=kind==='pumps'?'configuredPumps':'configuredTanks';
+  const roster=kind==='pumps'?pumpRoster(payload):[root?.[configured],data?.[configured],root?.['configured_'+kind],data?.['configured_'+kind],...keys.map(k=>config?.[k])].find(Array.isArray);
+  const rows=Array.isArray(payload)?payload:[root?.data,...keys.flatMap(k=>[root?.[k],data?.[k]]),root?.items,root?.results,data?.items,data?.results].find(Array.isArray);
+  if(!rows&&!roster)throw new Error('Invalid controller '+kind+' response: expected an array');
+  const marked=kind==='pumps' && !roster && rows?.some(entry=>markedConfigured(record(entry)));
+  const devices=new Map<number,T>();
+  function add(value:unknown,configuration:boolean){
+    const item=record(value);
+    if ([item?.enabled, item?.Enabled, item?.is_enabled, item?.Configured, item?.IsConfigured, item?.configured, item?.isConfigured, item?.is_configured].some(flag => flag === false || flag === 0 || flag === '0' || flag === 'false')) return;
+    if(marked && !markedConfigured(item)) return;
+    const numberField=kind==='pumps'?'Pump':'Tank';
+    const id=item?(item[numberField]??item[kind==='pumps'?'pump':'tank']??item.Probe??item.number??item.Id??item.id):value;
+    if(id===0||id==='0')return;
+    const device=normalize(item??{[numberField]:id});
+    if(!device)throw new Error('Invalid controller '+kind+' entry');
+    if(kind==='pumps') Object.assign(device,{configurationConfirmed:!!roster||markedConfigured(item)});
+    if(configuration||!roster||devices.has(device.number))devices.set(device.number,device);
+  }
+  for(const entry of roster??[])add(entry,true);
+  for(const entry of rows??[]){
+    if(kind==='pumps' && record(entry)?.Type==='PumpsConfiguration')continue;
+    add(entry,false);
+  }
+  return [...devices.values()].sort((a,b)=>a.number-b.number);
+}
+
 export function normalizePumpsResponse(payload: unknown): Pump[] {
-  const root = record(payload);
-  const data = record(root?.data);
-  const collection = Array.isArray(payload) ? payload
-    : [root?.data, root?.pumps, root?.items, root?.results, data?.pumps, data?.items, data?.results]
-      .find(Array.isArray);
-  if (!collection) throw new Error('Invalid controller pumps response: expected an array');
-  return collection.map(normalizePump);
+  return equipmentList(payload,'pumps',normalizePump);
+}
+
+export function mergeEquipment<T extends {number:number}>(devices:T[]|undefined,updates:T[]){
+  if(!devices)return devices;
+  const byNumber=new Map(updates.map(item=>[item.number,item]));
+  return devices.map(item=>{
+    const update=byNumber.get(item.number);
+    if(!update) return item;
+    return 'configurationConfirmed' in item ? {...update,configurationConfirmed:item.configurationConfirmed} : update;
+  });
+}
+
+export function pumpAlertData(pumps:Pump[]|undefined){
+  if(!pumps || pumps.some(p=>!p.configurationConfirmed)) return undefined;
+  const reported=pumps.filter(p=>!p.statusUnknown);
+  const unknown=pumps.length-reported.length;
+  return {total:pumps.length,reported,unknown};
+}
+
+export function readPumpConfiguration(payload:unknown){
+  const roster=pumpRoster(payload) ?? record(payload)?.Pumps;
+  if(!Array.isArray(roster)) throw new Error('Missing PTS-2 PumpsConfiguration');
+  return normalizePumpsResponse({configuredPumps:roster}).map(p=>p.number);
+}
+
+// Site-confirmed fallback for status-only servers. Never constrain a live roster.
+export function stationPumpIds(name:string,saved:number[]|null){
+  if(saved)return saved;
+  return name.toLowerCase().replace(/[^a-z0-9]/g,'')==='suryamumbwaroad'?[1,2,3,4,5,6]:null;
+}
+
+export function applyPumpConfiguration(pumps:Pump[],ids:number[]|null){
+  if(!pumps.length || pumps.some(p=>p.configurationConfirmed))return pumps.filter(p=>p.configurationConfirmed);
+  if(!ids)return [];
+  return mergeEquipment(normalizePumpsResponse({configuredPumps:ids}),pumps)!;
 }
 
 export interface ControllerPumpTransaction {

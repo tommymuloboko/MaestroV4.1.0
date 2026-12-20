@@ -1,30 +1,34 @@
 @tailwind utilities;
 
 :root {
-  /* ─── Light Theme — Professional Grey, Green, Red/Orange ─── */
+  /* ─── Maestro Station — magenta brand with operational status colors ─── */
 
-  /* ─── Sidebar Default (Light/White) ─── */
-  --sidebar-bg: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);
-  --sidebar-hover: rgba(0, 0, 0, 0.04);
-  --sidebar-active-bg: rgba(34, 197, 94, 0.1);
-  --sidebar-active-border: #22c55e;
-  --sidebar-text: #495057;
-  --sidebar-text-dim: #868e96;
-  --sidebar-text-active: #15803d;
-  --sidebar-icon-active: #22c55e;
-  --sidebar-border: #e9ecef;
+  --sidebar-bg: #ffffff;
+  --sidebar-hover: rgba(214, 0, 102, 0.06);
+  --sidebar-active-bg: #fff0f7;
+  --sidebar-active-border: #e6006d;
+  --sidebar-text: #182033;
+  --sidebar-text-dim: #778198;
+  --sidebar-text-active: #c9005e;
+  --sidebar-icon-active: #e6006d;
+  --sidebar-border: #e8ebf2;
+  --brand-magenta: #e6006d;
+  --brand-magenta-deep: #b90058;
+  --brand-magenta-light: #fff0f7;
+  --content-bg: #f5f7fb;
+  --card-bg: #ffffff;
 }
 
 /* ─── Sidebar Dark Theme Wrapper ─── */
 .theme-sidebar-dark {
   --sidebar-bg: #1c252b;
   --sidebar-hover: rgba(255, 255, 255, 0.08);
-  --sidebar-active-bg: rgba(44, 160, 28, 0.15);
-  --sidebar-active-border: #2ca01c;
+  --sidebar-active-bg: rgba(230, 0, 109, 0.18);
+  --sidebar-active-border: #ff3b94;
   --sidebar-text: #b0b4b8;
   --sidebar-text-dim: #8b9298;
   --sidebar-text-active: #ffffff;
-  --sidebar-icon-active: #2ca01c;
+  --sidebar-icon-active: #ff3b94;
   --sidebar-border: #2b363d;
 
   /* ─── Header — clean light ─── */
@@ -63,7 +67,7 @@
   --grey-900: #212529;
 
   /* ─── Content area — clean off-white ─── */
-  --content-bg: #f1f3f5;
+  --content-bg: #f5f7fb;
   --card-bg: #ffffff;
 }
 
@@ -103,4 +107,133 @@ body {
 /* Global button icon spacing improvements */
 .mantine-Button-section {
   margin-right: 6px;
+}
+
+.dashboard-pump-tile {
+  width: 100%;
+  min-height: 80px;
+  padding: 8px 6px;
+  border: 1px solid #dfe7ef;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #ffffff 0%, #f5fbf7 100%);
+  text-align: center;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.dashboard-pump-tile:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(27, 39, 67, 0.08);
+}
+
+.dashboard-pump-tile[data-status='fueling'] {
+  border-color: #f4b4d0;
+  background: linear-gradient(145deg, #fff5f9 0%, #ffedf5 100%);
+}
+
+.dashboard-pump-tile[data-status='calling'] {
+  border-color: #f5d2a4;
+  background: linear-gradient(145deg, #fffaf1 0%, #fff4e3 100%);
+}
+
+.dashboard-pump-tile[data-status='offline'] {
+  border-color: #dce2e9;
+  background: linear-gradient(145deg, #fbfcfd 0%, #f1f3f6 100%);
+}
+
+.dashboard-tank-visual {
+  position: relative;
+  flex: 0 0 54%;
+  max-width: 180px;
+  min-width: 128px;
+  height: 106px;
+}
+
+.dashboard-tank-vessel {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 0;
+  left: 0;
+  height: 84px;
+  overflow: visible;
+  border: 3px solid #8996a5;
+  border-radius: 48% / 25%;
+  background: linear-gradient(180deg, #f8fafc, #cbd4df 12%, #f8fafc 24%, #d7dfe8 80%, #aeb8c4);
+  box-shadow: 0 3px 5px rgba(37, 48, 65, 0.22), inset 0 1px 3px #fff;
+}
+
+.dashboard-tank-interior {
+  position: absolute;
+  inset: 3px;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(100, 116, 139, 0.2), rgba(255, 255, 255, 0.3) 12%, rgba(255, 255, 255, 0.05) 50%, rgba(100, 116, 139, 0.25));
+}
+
+.dashboard-tank-interior::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent 12%, rgba(76, 86, 101, 0.48) 13%, rgba(255, 255, 255, 0.45) 15%, transparent 17%, transparent 82%, rgba(76, 86, 101, 0.38) 84%, rgba(255, 255, 255, 0.5) 86%, transparent 88%);
+  content: '';
+  pointer-events: none;
+}
+
+.dashboard-tank-fuel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  min-height: 0;
+  border-radius: 0 0 45% 45% / 0 0 18% 18%;
+  transition: height 300ms ease;
+}
+
+.dashboard-tank-reading {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+}
+
+.dashboard-tank-reading[data-low='true'] {
+  color: #263445;
+  text-shadow: none;
+}
+
+.dashboard-tank-neck {
+  position: absolute;
+  z-index: 2;
+  top: 2px;
+  left: 50%;
+  width: 24px;
+  height: 12px;
+  border: 2px solid #8996a5;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(90deg, #b9c3cf, #fff 45%, #aab5c2);
+  transform: translateX(-50%);
+}
+
+.dashboard-tank-supports {
+  position: absolute;
+  right: 18%;
+  bottom: 7px;
+  left: 18%;
+  z-index: 0;
+  display: flex;
+  justify-content: space-between;
+  border-top: 3px solid #8996a5;
+}
+
+.dashboard-tank-supports span {
+  width: 8px;
+  height: 12px;
+  border-right: 2px solid #8996a5;
+  border-bottom: 2px solid #8996a5;
+  border-left: 2px solid #8996a5;
+  background: linear-gradient(90deg, #aeb8c4, #fff, #aeb8c4);
 }

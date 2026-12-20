@@ -8,6 +8,9 @@
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
+    "station:integrate": "node server/access/integrate.cjs",
+    "station:test": "node --test server/access/postgres.test.cjs",
+    "support:setup": "electron . --setup-support",
     "dev:electron": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron . --no-sandbox --disable-gpu --disable-software-rasterizer\"",
     "build": "tsc -b && vite build",
     "build:electron": "tsc -b && vite build && electron-builder --win --x64",

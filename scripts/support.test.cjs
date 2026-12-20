@@ -1,0 +1,50 @@
+﻿const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const {supportStore}=require('../electron/support.cjs');
+const password='fixture-only-12345';
+function fixture(t){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'maestro-support-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  return dir;
+}
+test('migration, password verification, single use, expiry and persistence',async t=>{
+  const folder=fixture(t);
+  let now=0;
+  const store=supportStore(folder,()=>now);
+  assert.equal(store.address('existing'),'existing');
+  assert.equal(store.save('other',''),false);
+  assert.ok((await store.unlock(password)).error);
+  assert.ok((await store.setup('','short')).error);
+  assert.ok((await store.setup('',password)).saved);
+  assert.ok((await store.setup('wrong','another-test-password')).error);
+  assert.ok((await store.unlock('wrong')).error);
+  const first=await store.unlock(password);
+  now+=120001;
+  assert.equal(store.save('changed',first.key),false);
+  const cancelled=await store.unlock(password);
+  store.lock();
+  assert.equal(store.save('changed',cancelled.key),false);
+  assert.equal(store.address('override'),'existing');
+  const valid=await store.unlock(password);
+  assert.equal(store.save('changed',valid.key),true);
+  assert.equal(store.save('again',valid.key),false);
+  assert.equal(supportStore(folder).address('override'),'changed');
+  assert.ok(!fs.readFileSync(path.join(folder,'station-connection.json'),'utf8').includes(password));
+});
+test('failed attempts survive restart and a verified password change invalidates the old password',async t=>{
+  const folder=fixture(t);
+  let now=0;
+  const store=supportStore(folder,()=>now);
+  store.address(null);
+  await store.setup('',password);
+  for(let i=0;i<5;i++) await store.unlock('no');
+  const restart=supportStore(folder,()=>now);
+  assert.match((await restart.unlock(password)).error,/Too many/);
+  now+=60001;
+  assert.ok((await restart.setup(password,'new-fixture-password')).saved);
+  assert.ok((await restart.unlock(password)).error);
+  assert.ok((await restart.unlock('new-fixture-password')).key);
+});

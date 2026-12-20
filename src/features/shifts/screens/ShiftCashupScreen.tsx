@@ -1,22 +1,24 @@
+import { useClosingTanks } from '../../advancedShift/useClosingTanks';
 /**
  * ShiftCashupScreen
  *
  * Manager-facing screen that appears when "End Shift" is clicked.
  * Loads shift financial data from PTS cashups, lets manager:
  *  - Review / edit every payment-type line
- *  - Enter Tank Dip readings for Petrol and Diesel
+ *  - Enter closing dips for each tank
  *  - Save as Draft (localStorage) for later reconciliation
  *  - Load a saved Draft and enter Actual Cash Counted
  *  - Submit → generates and stores an X-Read report
  *  - For the Night Shift, also produce a Z-Read / Day-End bundle
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { PaymentFields, DipFields } from '../../advancedShift/components/ClosingFields';
+import { completeDips, completePayments, closingEntries, type Dips } from '../../advancedShift/closingValues';
+import { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Paper, Stack, Group, Text, Button, NumberInput,
   Divider, Badge, Alert, Loader, Center, Title, SegmentedControl,
-  Box,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
@@ -76,6 +78,9 @@ export interface CashupDraft {
   savedAt: string;
   status: 'draft' | 'submitted';
 
+  moneySold?: number;
+  dips?: Dips;
+  closingTanks?: ReturnType<typeof closingEntries>;
   openingCashFloat: number;
   cashSales: number;
   cardSales: number;
@@ -148,8 +153,8 @@ function buildDefaultDraft(shiftId: string): CashupDraft {
     shiftType: 'day',
     savedAt: new Date().toISOString(),
     status: 'draft',
-    openingCashFloat: 2000,
-    cashSales: 13380.23,
+    openingCashFloat: 0,
+    cashSales: 0,
     cardSales: 0,
     mobileMoney: 0,
     creditSales: 0,
@@ -175,35 +180,27 @@ export function ShiftCashupScreen() {
   const { data: cashupsData } = useShiftCashups(shiftId);
   const closeShiftMut = useCloseShift();
 
+  const source = useClosingTanks();
+  const [edited, setEdited] = useState(false);
   const shift = shiftData?.shift;
 
   // ── State ──────────────────────────────────────────────────────────────────
-  const [form, setForm] = useState<CashupDraft>(() => buildDefaultDraft(shiftId));
-  const [hasDraft, setHasDraft] = useState(false);
+  const [draftForm, setForm] = useState<CashupDraft>(() => buildDefaultDraft(shiftId));
+  const [hasDraft, setHasDraft] = useState(()=>!!loadDraft(shiftId));
   const [draftLoaded, setDraftLoaded] = useState(false);
-  const [xreadExists, setXreadExists] = useState(false);
+  const [xreadExists, setXreadExists] = useState(()=>!!loadXRead(shiftId));
   const [submitting, setSubmitting] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
 
-  // ── On mount: check for draft & populate from PTS cashup totals ────────────
-  useEffect(() => {
-    if (!shiftId) return;
-
-    const draft = loadDraft(shiftId);
-    setHasDraft(!!draft);
-    setXreadExists(!!loadXRead(shiftId));
-
-    if (cashupsData?.totals) {
-      const t = cashupsData.totals;
-      setForm((prev) => ({
-        ...prev,
-        cashSales: t.total_cash ?? prev.cashSales,
-        cardSales: t.total_card ?? prev.cardSales,
-        mobileMoney: t.total_mobile ?? prev.mobileMoney,
-        creditSales: t.total_debtor ?? prev.creditSales,
-      }));
-    }
-  }, [shiftId, cashupsData]);
+  // Keep live payment totals until the operator edits a payment or recalls a draft.
+  const totals = cashupsData?.totals;
+  const form = edited || !totals ? draftForm : {
+    ...draftForm,
+    cashSales: totals.total_cash ?? draftForm.cashSales,
+    cardSales: totals.total_card ?? draftForm.cardSales,
+    mobileMoney: totals.total_mobile ?? draftForm.mobileMoney,
+    creditSales: totals.total_debtor ?? draftForm.creditSales,
+  };
 
   // ── Computed values ────────────────────────────────────────────────────────
   const totalSales =
@@ -213,10 +210,10 @@ export function ShiftCashupScreen() {
   const expectedCash = form.openingCashFloat + form.cashSales - form.cashPaidOuts;
   const cashVariance = form.actualCashCounted - expectedCash;
 
-  const petrolUsed = form.tankDip.petrol.opening - form.tankDip.petrol.closing;
-  const dieselUsed = form.tankDip.diesel.opening - form.tankDip.diesel.closing;
+  const closingVolume = (grade: RegExp) => source.tanks
+    .filter(t => grade.test(t.fuelType))
+    .reduce((sum,t) => sum + (form.dips?.[t.id]?.litres ?? 0), 0);
 
-  // ── Helpers ────────────────────────────────────────────────────────────────
   const setField = useCallback(
     <K extends keyof CashupDraft>(key: K, value: CashupDraft[K]) => {
       setForm((prev) => ({ ...prev, [key]: value }));
@@ -241,6 +238,7 @@ export function ShiftCashupScreen() {
   const handleLoadDraft = () => {
     const draft = loadDraft(shiftId);
     if (draft) {
+      setEdited(true);
       setForm(draft);
       setDraftLoaded(true);
       notifications.show({ color: 'blue', title: 'Draft Loaded', message: 'Previous cashup draft has been loaded.' });
@@ -270,6 +268,10 @@ export function ShiftCashupScreen() {
 
   // ── Submit & generate X-Read ───────────────────────────────────────────────
   const handleSubmit = async () => {
+    if (!completePayments(form) || !completeDips(source.tanks, form.dips ?? {})) {
+      notifications.show({color:'orange',message:'Enter Money Sold, payments and all tank closing dips before submitting.'});
+      return;
+    }
     if (form.actualCashCounted === 0) {
       const yes = window.confirm('Actual Cash Counted is ZMW 0. Continue?');
       if (!yes) return;
@@ -277,6 +279,14 @@ export function ShiftCashupScreen() {
 
     setSubmitting(true);
     try {
+      const captured = {
+        ...form, closingTanks: closingEntries(source.tanks, form.dips ?? {}),
+        tankDip: {
+          petrol: {...form.tankDip.petrol, closing: closingVolume(/petrol|unleaded|gasoline/i)},
+          diesel: {...form.tankDip.diesel, closing: closingVolume(/diesel|gasoil/i)},
+        },
+      };
+      saveDraft(shiftId, {...captured, status:'draft'});
       await ensureShiftClosed();
 
       const xread: XReadReport = {
@@ -284,16 +294,16 @@ export function ShiftCashupScreen() {
         shiftType: form.shiftType,
         generatedAt: new Date().toISOString(),
         stationName: 'Maestro Station',
-        cashup: { ...form, status: 'submitted' },
+        cashup: { ...captured, status: 'submitted' },
         totalSales,
         expectedCash,
         cashVariance,
-        petrolUsed,
-        dieselUsed,
+        petrolUsed: captured.tankDip.petrol.opening - captured.tankDip.petrol.closing,
+        dieselUsed: captured.tankDip.diesel.opening - captured.tankDip.diesel.closing,
       };
 
       saveXRead(shiftId, xread);
-      saveDraft(shiftId, { ...form, status: 'submitted' });
+      saveDraft(shiftId, { ...captured, status: 'submitted' });
       setXreadExists(true);
 
       // If night shift → also build Day End Report
@@ -503,42 +513,10 @@ export function ShiftCashupScreen() {
 
               <Divider label="Sales by Payment Type" labelPosition="center" my={4} />
 
-              <NumberInput
-                label="Cash Sales"
-                prefix="K "
-                value={form.cashSales}
-                onChange={(v) => setField('cashSales', Number(v) || 0)}
-                min={0}
-                decimalScale={2}
-                thousandSeparator=","
-              />
-              <NumberInput
-                label="Card Sales"
-                prefix="ZMW "
-                value={form.cardSales}
-                onChange={(v) => setField('cardSales', Number(v) || 0)}
-                min={0}
-                decimalScale={2}
-                thousandSeparator=","
-              />
-              <NumberInput
-                label="Mobile Money"
-                prefix="ZMW "
-                value={form.mobileMoney}
-                onChange={(v) => setField('mobileMoney', Number(v) || 0)}
-                min={0}
-                decimalScale={2}
-                thousandSeparator=","
-              />
-              <NumberInput
-                label="Credit Sales"
-                prefix="ZMW "
-                value={form.creditSales}
-                onChange={(v) => setField('creditSales', Number(v) || 0)}
-                min={0}
-                decimalScale={2}
-                thousandSeparator=","
-              />
+              <PaymentFields values={form} onChange={(key,value)=>{
+                setEdited(true);
+                setForm({...form,[key]:key === 'moneySold' ? value : value ?? 0});
+              }}/>
               <NumberInput
                 label="Lubricant Sales"
                 prefix="ZMW "
@@ -602,66 +580,14 @@ export function ShiftCashupScreen() {
 
             {/* Tank Dip */}
             <Paper withBorder radius="md" p="md">
-              <Title order={5} mb="sm">Tank Dip Readings (Litres)</Title>
-
-              <Stack gap="md">
-                <Box>
-                  <Text fw={600} size="sm" mb={6} c="blue">⛽ Petrol</Text>
-                  <Group grow>
-                    <NumberInput
-                      label="Opening Dip"
-                      suffix=" L"
-                      value={form.tankDip.petrol.opening}
-                      onChange={(v) => setTankDip('petrol', 'opening', Number(v) || 0)}
-                      min={0}
-                      decimalScale={0}
-                      thousandSeparator=","
-                    />
-                    <NumberInput
-                      label="Closing Dip"
-                      suffix=" L"
-                      value={form.tankDip.petrol.closing}
-                      onChange={(v) => setTankDip('petrol', 'closing', Number(v) || 0)}
-                      min={0}
-                      decimalScale={0}
-                      thousandSeparator=","
-                    />
-                  </Group>
-                  <Text size="xs" c="dimmed" mt={4}>
-                    Petrol Used: <strong>{petrolUsed.toLocaleString()} L</strong>
-                    {petrolUsed < 0 && <span style={{ color: 'red' }}> (closing &gt; opening — check readings)</span>}
-                  </Text>
-                </Box>
-
-                <Divider />
-
-                <Box>
-                  <Text fw={600} size="sm" mb={6} c="orange">🛢 Diesel</Text>
-                  <Group grow>
-                    <NumberInput
-                      label="Opening Dip"
-                      suffix=" L"
-                      value={form.tankDip.diesel.opening}
-                      onChange={(v) => setTankDip('diesel', 'opening', Number(v) || 0)}
-                      min={0}
-                      decimalScale={0}
-                      thousandSeparator=","
-                    />
-                    <NumberInput
-                      label="Closing Dip"
-                      suffix=" L"
-                      value={form.tankDip.diesel.closing}
-                      onChange={(v) => setTankDip('diesel', 'closing', Number(v) || 0)}
-                      min={0}
-                      decimalScale={0}
-                      thousandSeparator=","
-                    />
-                  </Group>
-                  <Text size="xs" c="dimmed" mt={4}>
-                    Diesel Used: <strong>{dieselUsed.toLocaleString()} L</strong>
-                    {dieselUsed < 0 && <span style={{ color: 'red' }}> (closing &gt; opening — check readings)</span>}
-                  </Text>
-                </Box>
+              <Stack>
+                <Group grow>
+                  {(['petrol','diesel'] as const).map(fuel=>
+                    <NumberInput key={fuel} label={(fuel === 'petrol' ? 'Petrol' : 'Diesel') + ' opening dip (L)'}
+                      value={form.tankDip[fuel].opening} min={0} decimalScale={2}
+                      onChange={v=>setTankDip(fuel,'opening',Number(v) || 0)}/>)}
+                </Group>
+                <DipFields source={source} dips={form.dips ?? {}} onChange={value=>setField('dips',value)}/>
               </Stack>
             </Paper>
 

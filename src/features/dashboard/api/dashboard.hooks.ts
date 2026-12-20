@@ -6,12 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query/keys';
 import { getDashboardAlerts, getDashboardSummary, getPumpTransactionsReport } from '../api/dashboard.api';
 
-function getLocalDayKey(now: Date): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
+import { getLocalDayKey } from '@/lib/utils/dayKey';
+export { getLocalDayKey };
 
 export function useDashboardSummary() {
   return useQuery({
@@ -21,18 +17,26 @@ export function useDashboardSummary() {
   });
 }
 
-export function useDashboardPumpPerformance() {
-  const dayKey = getLocalDayKey(new Date());
+function reportRange(day: string, days: number) {
+  const start = new Date(day + 'T00:00:00');
+  start.setDate(start.getDate() - days + 1);
+  const end = new Date(Math.min(Date.now(), new Date(day + 'T23:59:59').getTime()));
+  return { pump: 0, start, end };
+}
 
+export function useDashboardPumpPerformance(day = getLocalDayKey(new Date())) {
   return useQuery({
-    queryKey: queryKeys.dashboard.pumpPerformance(dayKey),
-    queryFn: () => {
-      const end = new Date();
-      const start = new Date(end);
-      start.setHours(0, 0, 0, 0);
-      return getPumpTransactionsReport({ pump: 0, start, end });
-    },
-    refetchInterval: 30_000, // refresh every 30 s
+    queryKey: queryKeys.dashboard.pumpPerformance(day),
+    queryFn: () => getPumpTransactionsReport(reportRange(day, 1)),
+    refetchInterval: 30_000,
+  });
+}
+
+export function useDashboardFuelSalesTrend(day = getLocalDayKey(new Date()), days = 7) {
+  return useQuery({
+    queryKey: ['dashboard', 'fuel-sales-trend', day, days],
+    queryFn: () => getPumpTransactionsReport(reportRange(day, days)),
+    refetchInterval: 60_000,
   });
 }
 

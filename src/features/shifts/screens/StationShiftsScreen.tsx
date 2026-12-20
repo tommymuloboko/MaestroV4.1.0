@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 /**
  * StationShiftsScreen — manage station-level shifts.
  *
@@ -17,7 +18,7 @@ import { useStationShifts, useOpenShift } from '../api/stationShifts.hooks';
 import type { StationShiftDto } from '../api/stationShifts.api';
 import { useNavigate } from 'react-router-dom';
 import { paths } from '@/routes/paths';
-import { ShiftCashUpModal, type ShiftCashUpSubmitValues } from '../components/ShiftCashUpModal';
+import { ShiftCashUpModal } from '../components/ShiftCashUpModal';
 import { AttendantBalancingModal, type AttendantBalancingSubmitValues } from '../components/AttendantBalancingModal';
 
 function formatDateTime(iso: string | null): string {
@@ -71,6 +72,7 @@ const MOCK_PUMP_TOTALS = [
 ];
 
 export function StationShiftsScreen() {
+  const {can}=useAccess();
   const user = getStoredUser();
   const stationId = user?.stationId || getStoredStationId() || '';
   const companyId = user?.companyId || '';
@@ -84,13 +86,13 @@ export function StationShiftsScreen() {
   const [demoShiftCashupOpen, setDemoShiftCashupOpen] = useState(false);
   const [demoBalancingOpen, setDemoBalancingOpen] = useState(false);
 
-  const handleDemoDraft = async (_values: ShiftCashUpSubmitValues) => {
+  const handleDemoDraft = async () => {
     notifications.show({ color: 'blue', title: 'Draft Saved (Demo)', message: 'Opening attendant balancing…' });
     setDemoShiftCashupOpen(false);
     setDemoBalancingOpen(true);
   };
 
-  const handleDemoSubmitCashup = async (_values: ShiftCashUpSubmitValues) => {
+  const handleDemoSubmitCashup = async () => {
     notifications.show({ color: 'green', title: 'Cash-Up Submitted (Demo)', message: 'This was a demo — nothing was saved.' });
     setDemoShiftCashupOpen(false);
   };
@@ -146,7 +148,7 @@ export function StationShiftsScreen() {
             >
               Details
             </Button>
-            {s.status === 'open' && (
+            {s.status === 'open' && can('shifts.close') && (
               <Button
                 size="xs"
                 color="orange"
@@ -170,8 +172,7 @@ export function StationShiftsScreen() {
         ),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [navigate],
+    [navigate,can],
   );
 
   const csvColumns: CsvColumnDef<StationShiftDto>[] = useMemo(
@@ -207,14 +208,14 @@ export function StationShiftsScreen() {
           >
             Demo Cash-Up
           </Button>
-          <Button
+          {can('shifts.open')&&<Button
             leftSection={<IconPlus size={16} />}
             onClick={handleOpenShift}
             loading={openShiftMut.isPending}
             disabled={hasOpenShift}
           >
             {hasOpenShift ? 'Shift Already Open' : 'Open Shift'}
-          </Button>
+          </Button>}
         </Group>
       }
     >

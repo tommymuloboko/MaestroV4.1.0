@@ -25,7 +25,7 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <MantineProvider theme={mantineTheme}>
         <ModalsProvider>
-        <Notifications position="top-right" />
+        <Notifications position="bottom-right" limit={2} containerWidth={448} notificationMaxHeight={580} />
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
         </QueryClientProvider>

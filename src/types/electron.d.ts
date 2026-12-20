@@ -4,6 +4,10 @@
  */
 
 export interface ElectronAPI {
+  stationAddress: (legacy:string|null)=>string|null;
+  unlockStation: (password:string)=>Promise<{key?:string;error?:string}>;
+  saveStation: (address:string,key:string)=>Promise<boolean>;
+  lockStation: ()=>void;
   // App info
   getVersion: () => Promise<string>;
   getName: () => Promise<string>;

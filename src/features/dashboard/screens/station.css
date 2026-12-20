@@ -1,0 +1,206 @@
+.station .dashboard-pump-tile {padding:4px; border-radius:16px}
+.station .dashboard-pump-tile .mantine-Stack-root {gap:1px}
+.station .dashboard-pump-tile svg {height:clamp(24px,2vw,38px); width:auto; stroke-width:2.4}
+.station .dashboard-pump-tile p {font-size:clamp(14px,1vw,19px)}
+.station .dashboard-pump-tile .mantine-Badge-root {min-width:5vw}
+.station .mantine-Paper-root .mantine-Paper-root {padding:0!important; border:0; box-shadow:none!important; background:white!important}
+.station .dashboard-tank-visual {flex-basis:62%; max-width:295px; min-width:100px; height:clamp(125px,9.3vw,180px)}
+.station .dashboard-tank-vessel {
+  top:13%; height:78%; border-radius:19% / 45%; border-color:#949294;
+  background:linear-gradient(#777,#fff 9%,#fafafa 30%,#a4a5a9 78%,#444);
+  box-shadow:inset 0 0 6px #333,0 10px 9px -6px #492d4373;
+}
+.station .dashboard-tank-neck {left:35%; height:15%; width:16%; border-color:#777}
+.station .dashboard-tank-supports {bottom:1%; z-index:2}
+.station .dashboard-tank-supports span {width:14%; height:15px; border-color:#777}
+.station .dashboard-tank-fuel {border-radius:0; box-shadow:inset 0 5px 3px #ffffff68,inset 0 -10px 12px #0004}
+.station .dashboard-tank-vessel:after,.station .dashboard-tank-vessel:before {
+  content:""; position:absolute; top:-5%; bottom:-4%; left:18%; width:5%;
+  border:1px solid #666; background:linear-gradient(90deg,#777,#fffa,#666); box-shadow:0 0 2px white;
+}
+.station .dashboard-tank-vessel:after {left:77%; background:repeating-linear-gradient(#777,#fff 1px,#555 2px,transparent 3px 10px); border-inline:3px ridge #ccc}
+.station .dashboard-tank-reading {top:21%}
+.station .dashboard-tank-reading p:first-child {font-size:clamp(23px,1.9vw,37px)}
+.station .dashboard-tank-reading p:last-child {font-size:clamp(14px,1.13vw,21px)}
+.station-readings>div {position:relative; padding:2px 0 2px 2.1vw; border-bottom:1px solid #edf1fa}
+.station-readings svg {position:absolute; left:0; top:20%; width:1.6vw; color:#183758}
+.station-readings p {font-size:clamp(11px,.85vw,16px); line-height:1.15}
+.station-readings p:last-child {font-size:clamp(13px,.97vw,18px); font-weight:800}
+@media(min-width:1150px) {
+  .station-row>.mantine-Grid-inner>.mantine-Grid-col:first-of-type {flex-basis:47%; max-width:47%}
+  .station-row>.mantine-Grid-inner>.mantine-Grid-col:last-of-type {flex-basis:53%; max-width:53%}
+}
+
+.pos-shell {color:#09161d; font-family:Inter,"Segoe UI",sans-serif}
+.pos-nav {
+  --sidebar-bg:white; --sidebar-text:#262c32; --sidebar-text-dim:#1e2c34;
+  --sidebar-active-bg:#f6f6f6; --sidebar-active-border:#ff542c; --sidebar-text-active:#121a21;
+  --sidebar-icon-active:#121a21;
+}
+.pos-nav>div:first-child {background:white!important; height:98px; display:flex; align-items:center}
+.pos-nav>div:first-child p {color:#ff5029!important; font-size:17px; letter-spacing:-.6px}
+.pos-nav>div:first-child p+p {font-size:11px; color:#74747e!important; letter-spacing:0}
+.pos-nav>div:first-child img {width:41px; height:41px}
+.pos-nav>div:nth-child(2) {display:none}
+.pos-nav .mantine-ScrollArea-root :is(a,button) {min-height:46px; margin-bottom:5px}
+.pos-nav .mantine-ScrollArea-root svg {stroke-width:1.55}
+.pos-title {font-size:clamp(19px,1.65vw,27px); font-weight:550; line-height:1.25; white-space:nowrap}
+.pos-title small {display:block; font-size:13px; margin-top:7px; font-weight:400}
+.pos-search {flex:0 1 365px; min-width:155px; margin:0 12px}
+.pos-search input {height:46px; background:#f7f7f7; font-size:14px}
+.pos-shell header .mantine-Badge-root {font-size:12px; padding:0 9px}
+.pos-shell header [aria-label="Notifications"] {border-radius:50%; background:#f2f2f2!important}
+.station {--pink:#6c5ced; color:#07181e}
+.pos-grid {display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:15px}
+.pos-grid>section,.station .mantine-Paper-root {
+  border:1px solid #eaeaec; border-radius:11px; background:#fff;
+  min-width:0; box-shadow:none!important; color:#0b1920;
+}
+.sales-panel {padding:20px 18px}
+.sales-heading {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:11px}
+.pos-grid h2 {margin:0; font-size:18px; font-weight:600; letter-spacing:-.45px}
+.pos-grid p {font-size:14px; color:#747287; padding:20px}
+.pos-grid button,.pos-grid input {
+  background:white; border:1px solid #ebeaef; font:inherit; font-size:12px; padding:6px 10px;
+  border-radius:4px; color:#474454; cursor:pointer;
+}
+.pos-grid button:hover {background:#f6f5ff}
+.sales-heading strong,.pos-metrics strong {font-weight:500; letter-spacing:-1px; font-size:clamp(22px,1.85vw,34px)}
+.sales-period {display:flex}
+.sales-period button {border-radius:0; margin-left:-1px; padding:4px 8px}
+.sales-period button[aria-pressed=true] {background:linear-gradient(120deg,#ebbdff,#b1b4ff); color:#171626; font-weight:600}
+.pos-metrics {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:20px}
+.pos-metrics>div {padding:14px 8%; display:flex; justify-content:center; align-items:flex-start; flex-direction:column; gap:6px; --tone:#0aacbf}
+.pos-metrics>div:nth-child(even) {border-left:1px solid #eee}
+.pos-metrics>div:nth-child(-n+2) {border-bottom:1px solid #eee}
+.pos-metrics>div:nth-child(2) {--tone:#fa43df}
+.pos-metrics>div:nth-child(3) {--tone:#5c98fa}
+.pos-metrics>div:nth-child(4) {--tone:#ff7228}
+.pos-metrics svg {
+  background:linear-gradient(155deg,#ffffff90,transparent 55%),var(--tone); color:white;
+  border-radius:50%; width:43px; height:43px; padding:11px; margin-bottom:9px;
+  box-shadow:inset 0 0 7px #ffffff80,0 6px 18px color-mix(in srgb,var(--tone) 40%,transparent);
+}
+.pos-metrics span {font-size:14px}
+.pos-metrics strong {overflow-wrap:anywhere; line-height:1.2}
+.sales-products .sales-heading {padding:20px 16px 5px}
+.sales-table {overflow:auto}
+.sales-table table {width:100%; border-collapse:collapse; text-align:left; white-space:nowrap; font-size:13px}
+.sales-table th {background:#fafafa; font-size:12px; color:#62626a; font-weight:400; padding:9px 14px}
+.sales-table td {padding:19px 14px; border-bottom:1px solid #eee; font-weight:500}
+.sales-table td:first-child {font-size:15px}
+.sales-table svg {vertical-align:middle; padding:10px; width:42px; height:42px; border-radius:50%; background:#f3f0ff; margin-right:12px}
+.sales-breakdown h3 {font-size:15px; font-weight:500; margin:22px 0 10px}
+.sales-breakdown>div {display:flex; gap:14px; align-items:center}
+.sales-ring {position:relative; width:46%; max-width:180px}
+.sales-ring span {position:absolute; inset:0; display:grid; place-content:center; text-align:center; color:#595674; font-size:12px; pointer-events:none}
+.sales-ring strong {font-size:clamp(12px,1vw,17px); color:#09161d}
+.sales-breakdown ul {padding:0; flex:1; margin:0; min-width:0}
+.sales-breakdown li {display:flex; gap:8px; align-items:center; color:#484459; font-size:13px; padding:5px 0; overflow-wrap:anywhere}
+.sales-breakdown li i {width:10px; height:10px; border-radius:3px; flex-shrink:0}
+.sales-breakdown li b {margin-left:auto; font-weight:500}
+.station .mantine-ThemeIcon-root {background:#f4f2ff; color:#7357e8}
+.station .mantine-Button-root {color:#6550d5}
+.station .mantine-Badge-root {text-transform:capitalize; letter-spacing:0}
+.station .mantine-Paper-root .mantine-Paper-root {padding:0!important; border:none}
+@media(max-width:1350px){
+  .pos-grid {grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}
+  .pos-metrics {padding:10px}
+  .pos-metrics>div {padding:14px 6%}
+  .pos-shell header .mantine-Badge-root {display:none}
+  .station .station-row>.mantine-Grid-inner>.mantine-Grid-col {flex-basis:100%; max-width:100%}
+}
+@media(max-width:1120px){
+  .pos-grid {grid-template-columns:minmax(0,1fr)}
+  .pos-metrics {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pos-metrics>div:nth-child(n) {border:0}
+  .pos-shell header [aria-label="User menu"] .mantine-Text-root {display:none}
+}
+@media(max-width:960px){
+  .pos-search {display:none}
+  .station-readings>div {padding-left:24px}
+  .station-readings svg {width:20px}
+  .pos-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .pos-shell header {padding:0 9px!important}
+  .pos-title {font-size:15px; white-space:normal}
+  .pos-title small {font-size:11px}
+  .sales-panel {padding:14px 10px}
+  .pos-grid h2 {font-size:16px}
+  .pos-metrics strong {font-size:19px}
+  .sales-breakdown>div {gap:6px}
+  .sales-breakdown li {font-size:12px}
+}
+
+@media(max-width:768px){
+  .pos-shell>.no-print {transition:none!important}
+  .pos-shell .main-content {margin-left:0!important; transition:none!important}
+}
+.pos-grid .sales-period button {white-space:nowrap}
+.sales-products .sales-heading span {font-size:12px; color:#474454}
+
+.trend-canvas {height:245px}
+.sales-ring {height:156px}
+.product-pages {display:flex; align-items:center; justify-content:center; gap:10px; font-size:12px; padding:4px}
+.product-pages button {padding:2px 6px}
+.product-pages button:disabled {opacity:.5; cursor:default}
+
+@media(min-width:980px) and (min-height:580px) {
+  .pos-shell {--bar:clamp(56px,8vh,80px); --space:clamp(8px,1.25vh,17px)}
+  .pos-shell header {height:var(--bar)!important}
+  .pos-shell main {padding:var(--space)!important}
+  .dashboard-page {
+    height:calc(100dvh - var(--bar) - 2 * var(--space));
+    gap:var(--space)!important;
+  }
+  .dashboard-page .pos-grid {
+    flex:1; min-height:0; gap:var(--space);
+    grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) minmax(0,1fr);
+  }
+  .sales-panel,.pos-metrics {padding:var(--space)}
+  .sales-heading {margin-bottom:5px; gap:4px}
+  .sales-overview {display:flex; flex-direction:column}
+  .trend-canvas {flex:1; min-height:0; height:auto}
+  .pos-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pos-metrics>div {padding:3px 6%; gap:3px}
+  .pos-metrics svg {width:clamp(26px,4.2vh,44px); height:auto; padding:clamp(5px,1vh,10px); margin-bottom:1px}
+  .pos-metrics strong,.sales-heading strong {font-size:clamp(18px,1.65vw,30px)}
+  .sales-products .sales-heading {padding:var(--space) var(--space) 0}
+  .sales-table table {white-space:normal; font-size:clamp(11px,.92vw,14px)}
+  .sales-table td,.sales-table th {padding:clamp(4px,1vh,14px) .6vw}
+  .sales-table td:first-child {font-size:inherit; overflow-wrap:anywhere}
+  .sales-table svg {width:clamp(22px,3.6vh,42px); height:auto; padding:5px; margin-right:6px}
+  .sales-split {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto minmax(0,1fr)}
+  .sales-split>h2,.sales-split>p {grid-column:1/-1}
+  .sales-breakdown {display:flex; flex-direction:column; align-items:center}
+  .sales-breakdown h3 {margin:5px 0 2px; font-size:13px}
+  .sales-breakdown>div {flex:1; min-height:0; width:100%; flex-direction:column; gap:3px}
+  .sales-ring {flex:1; min-height:0; width:100%}
+  .sales-ring strong {font-size:clamp(11px,1.65vh,16px)}
+  .sales-breakdown ul {width:90%; flex:none; max-width:210px}
+  .sales-breakdown li {line-height:1.1; padding:1px 0; font-size:clamp(11px,1.45vh,14px)}
+  #station-activity {padding:6px var(--space)!important}
+  #station-activity>.mantine-Group-root {margin-bottom:4px!important}
+  #station-activity .mantine-Text-root {line-height:1.3}
+  .pos-nav .mantine-ScrollArea-root :is(a,button) {min-height:clamp(30px,4.8vh,46px); margin-bottom:1px; padding-block:clamp(2px,.65vh,10px)!important}
+  .pos-nav>div:first-child {height:var(--bar); padding:4px!important}
+}
+@media(min-width:980px) and (max-height:760px) {
+  .sales-ring span {display:none}
+  .pos-nav .mantine-ScrollArea-root p {font-size:13px}
+  .sales-table td,.sales-table th {padding:4px 6px}
+  .sales-heading strong {font-size:18px}
+  .pos-grid h2 {font-size:15px}
+  .pos-grid input,.sales-period button {padding:3px 5px; font-size:11px}
+  .sales-table svg {display:none}
+}
+@media(min-width:980px) and (max-width:1210px) {
+  .pos-grid h2 {font-size:15px}
+  .pos-metrics span,.sales-table th {font-size:11px}
+  .sales-period button {padding:3px 4px; font-size:11px}
+  .sales-table svg,#station-activity .mantine-ThemeIcon-root {display:none}
+  .pos-metrics strong {font-size:17px}
+  .sales-table td,.sales-table th {padding-inline:4px}
+}

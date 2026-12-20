@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { useNavigate, Navigate, Link } from "react-router-dom";
-import { Box, Button, Paper, Text } from "@mantine/core";
+import { useNavigate, Navigate } from "react-router-dom";
+
 import { notifications } from "@mantine/notifications";
-import { IconCheck, IconX, IconGasStation } from "@tabler/icons-react";
+import { IconCheck, IconX, IconGasStation, IconDatabase, IconChartBar, IconSettings } from "@tabler/icons-react";
 import LoginForm from "../components/LoginForm";
 import { useAuth } from "@/hooks/useAuth";
 import { paths } from "@/routes/paths";
-import { clearServerIp } from "@/lib/storage/serverConfig";
-import gasBg from "/Gas-dispensers.jpg";
+import "./login.css";
 
 export default function LoginScreen() {
   const navigate = useNavigate();
@@ -48,16 +47,8 @@ export default function LoginScreen() {
       });
 
       navigate(paths.dashboard);
+      return true;
     } catch (error) {
-      // If the server is unreachable (network error, not a 401/403), the stored
-      // IP may be stale — clear it so the user is prompted to re-enter it.
-      const isNetworkError =
-        error instanceof TypeError ||
-        (error instanceof Error && error.message.toLowerCase().includes('network'));
-      if (isNetworkError) {
-        clearServerIp();
-      }
-
       const errorMessage = error instanceof Error
         ? error.message
         : "Invalid username or password";
@@ -72,191 +63,29 @@ export default function LoginScreen() {
         autoClose: 5000,
         withCloseButton: true,
       });
+      return false;
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <Box
-      style={{
-        minHeight: "100vh",
-        display: "grid",
-        placeItems: "center",
-        padding: 24,
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      {/* Full-page background image */}
-      <Box
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: `url('${gasBg}')`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          filter: "blur(4px) brightness(0.55) saturate(1.1)",
-          transform: "scale(1.05)",
-        }}
-      />
-      <Box
-        style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "linear-gradient(130deg, rgba(255,255,255,0.48) 0%, rgba(255,247,237,0.42) 40%, rgba(255,255,255,0.38) 100%)",
-        }}
-      />
-      <Paper
-        radius="xl"
-        shadow="xl"
-        style={{
-          width: "min(980px, 95vw)",
-          overflow: "hidden",
-          border: "1px solid rgba(255,255,255,0.45)",
-          background: "rgba(255, 255, 255, 0.92)",
-          position: "relative",
-        }}
-      >
-        <Box
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            minHeight: 540,
-          }}
-        >
-          {/* Left — glossy transparent login form */}
-          <Box
-            style={{
-              padding: "40px 36px",
-              background:
-                "linear-gradient(160deg, rgba(255,255,255,0.86) 0%, rgba(255,250,245,0.8) 100%)",
-              borderRight: "1px solid rgba(255, 255, 255, 0.6)",
-              color: "#1f2937",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-            }}
-          >
-            <LoginForm onSubmit={handleLogin} loading={loading} />
-            <Button
-              component={Link}
-              to={paths.demo}
-              variant="subtle"
-              color="gray"
-              mt="sm"
-            >
-              Explore local demo
-            </Button>
-          </Box>
 
-          {/* Right — brand panel with gas station photo */}
-          <Box
-            visibleFrom="sm"
-            style={{
-              position: "relative",
-              overflow: "hidden",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              textAlign: "center",
-            }}
-          >
-            {/* Background image */}
-            <Box
-              style={{
-                position: "absolute",
-                inset: 0,
-                backgroundImage: `url('${gasBg}')`,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-                filter: "saturate(1.15)",
-              }}
-            />
-
-            {/* Warm fuel-toned overlay for readability */}
-            <Box
-              style={{
-                position: "absolute",
-                inset: 0,
-                background:
-                  "linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(194,65,12,0.36) 100%)",
-              }}
-            />
-
-            {/* Fuel icon */}
-            <Box
-              style={{
-                width: 88,
-                height: 88,
-                borderRadius: 20,
-                background: "rgba(255, 247, 237, 0.38)",
-                border: "1px solid rgba(255, 255, 255, 0.38)",
-                backdropFilter: "blur(12px)",
-                display: "grid",
-                placeItems: "center",
-                marginBottom: 28,
-                position: "relative",
-              }}
-            >
-              <IconGasStation size={44} stroke={1.3} color="#f97316" />
-            </Box>
-
-            {/* Brand text */}
-            <Text
-              fw={800}
-              size="xl"
-              c="white"
-              lh={1.3}
-              style={{ letterSpacing: -0.3, position: "relative", textShadow: "0 2px 8px rgba(0,0,0,0.35)" }}
-            >
-              Maestro Lite
-            </Text>
-            <Text
-              fw={600}
-              size="md"
-              c="rgba(255,255,255,0.85)"
-              mt={4}
-              style={{ position: "relative", textShadow: "0 1px 4px rgba(0,0,0,0.35)" }}
-            >
-              Fuel System
-            </Text>
-
-            <Box
-              mt={32}
-              px="lg"
-              py={8}
-              style={{
-                background: "rgba(255,255,255,0.22)",
-                backdropFilter: "blur(8px)",
-                borderRadius: 8,
-                border: "1px solid rgba(255,255,255,0.3)",
-                position: "relative",
-              }}
-            >
-              <Text size="xs" c="rgba(255,255,255,0.7)">
-                Backoffice v1.0
-              </Text>
-            </Box>
-
-            {/* Footer */}
-            <Box
-              style={{
-                position: "absolute",
-                left: 36,
-                right: 36,
-                bottom: 24,
-              }}
-            >
-              <Text size="xs" c="rgba(255,255,255,0.65)" ta="center" style={{ textShadow: "0 1px 3px rgba(0,0,0,0.35)" }}>
-                © {new Date().getFullYear()} Maestro Systems
-              </Text>
-            </Box>
-          </Box>
-        </Box>
-      </Paper>
-    </Box>
-  );
+  const features = [
+    ['Fuel Sales', IconGasStation], ['Tank Monitoring', IconDatabase],
+    ['Reports & Analytics', IconChartBar], ['Station Operations', IconSettings],
+  ] as const;
+  return <main className="station-login">
+    <svg className="login-ribbon" viewBox="0 0 1672 940" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="loginPink" x2="0" y2="1"><stop stopColor="#f7bcf4"/><stop offset=".55" stopColor="#ffafd9"/><stop offset=".74" stopColor="#fc1389"/><stop offset="1" stopColor="#d50062"/></linearGradient>
+      </defs>
+      <path d="M0 0H198Q-180 630 915 940H0Z" fill="url(#loginPink)"/>
+      <path d="M0 0H195Q-130 630 826 940H0Z" fill="white" opacity=".23"/>
+      <path d="M0 380Q115 821 812 940H0Z" fill="url(#loginPink)"/>
+      <path d="M0 543Q180 835 778 940H0Z" fill="#e60071"/>
+    </svg>
+    <LoginForm onSubmit={handleLogin} loading={loading}/>
+    <ul className="login-features">{features.map(([label,Icon])=>
+      <li key={label}><Icon stroke={1.7}/>{label}</li>)}</ul>
+  </main>;
 }

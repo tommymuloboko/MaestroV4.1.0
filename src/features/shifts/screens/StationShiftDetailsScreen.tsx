@@ -1,3 +1,4 @@
+import { useAccess } from '@/features/access/useAccess';
 /**
  * StationShiftDetailsScreen — view a shift's full details,
  * assign attendants, do per-pump cash-ups, and view summary.
@@ -44,6 +45,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function StationShiftDetailsScreen() {
+  const {can}=useAccess();
   const { id } = useParams<{ id: string }>();
   const shiftId = id ?? '';
 
@@ -146,14 +148,14 @@ export function StationShiftDetailsScreen() {
               <Button
                 variant="light"
                 leftSection={<IconUsers size={16} />}
-                onClick={() => setAssignOpen(true)}
+                disabled={!can('attendants.assign')} onClick={() => setAssignOpen(true)}
               >
                 Assign Attendants
               </Button>
               <Button
                 color="orange"
                 variant="light"
-                onClick={handleCloseShift}
+                disabled={!can('shifts.close')} onClick={handleCloseShift}
                 loading={closeMut.isPending}
               >
                 Close Shift
@@ -273,7 +275,7 @@ export function StationShiftDetailsScreen() {
                               size="xs"
                               variant="light"
                               color="green"
-                              onClick={() => openCashupForPump(p.pump)}
+                              disabled={!can('shifts.reconcile')} onClick={() => openCashupForPump(p.pump)}
                             >
                               Cash-Up
                             </Button>

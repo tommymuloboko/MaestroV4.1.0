@@ -67,8 +67,7 @@ function toFiniteNumber(value: unknown, fallback = 0): number {
 
 function formatNum(n: unknown): string {
   return toFiniteNumber(n).toLocaleString('en-US', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
+    maximumFractionDigits: 0,
   });
 }
 

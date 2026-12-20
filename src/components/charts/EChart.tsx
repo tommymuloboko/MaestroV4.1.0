@@ -7,9 +7,10 @@ interface EChartProps {
   option: EChartsOption;
   height?: number | string;
   loading?: boolean;
+  notMerge?: boolean;
 }
 
-export function EChart({ option, height = 300, loading }: EChartProps) {
+export function EChart({ option, height = 300, loading, notMerge = false }: EChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
   const { colorScheme } = useMantineColorScheme();
@@ -19,14 +20,18 @@ export function EChart({ option, height = 300, loading }: EChartProps) {
 
     chartInstance.current = echarts.init(chartRef.current, colorScheme);
 
+    let frame = 0;
     const handleResize = () => {
-      chartInstance.current?.resize();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => chartInstance.current?.resize());
     };
 
-    window.addEventListener('resize', handleResize);
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(chartRef.current);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
       chartInstance.current?.dispose();
     };
   }, [colorScheme]);
@@ -37,10 +42,10 @@ export function EChart({ option, height = 300, loading }: EChartProps) {
         chartInstance.current.showLoading();
       } else {
         chartInstance.current.hideLoading();
-        chartInstance.current.setOption(option);
+        chartInstance.current.setOption(option, { notMerge });
       }
     }
-  }, [option, loading]);
+  }, [option, loading, notMerge]);
 
   return <div ref={chartRef} style={{ width: '100%', height }} />;
 }

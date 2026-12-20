@@ -1,0 +1,18 @@
+﻿<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Maestro · Support setup</title>
+<style>
+body{font:15px 'Segoe UI',sans-serif;color:#1c1931;margin:32px}h2{margin:0;color:#cb005b}
+label{display:block;font-weight:600;margin:16px 0}input,button{border-radius:9px;padding:11px 14px;font:inherit;width:100%;box-sizing:border-box}
+input{border:1px solid #ccd2de;margin-top:5px}button{background:#ce005a;color:white;border:none;font-weight:600;cursor:pointer}
+p{color:#525572}#result{color:#aa0040}
+</style></head>
+<body><h2>Server support password</h2>
+<p>This password protects station connection changes for this Windows profile. Use at least 12 characters.</p>
+<form>
+<div id="existing" hidden><label>Current support password<input type="password" id="old" autocomplete="off"></label></div>
+<label>New support password<input type="password" id="next" required minlength="12" maxlength="256" autocomplete="new-password"></label>
+<label>Confirm password<input type="password" id="repeat" required autocomplete="new-password"></label>
+<button type="submit">Save support password</button></form>
+<p role="status" id="result"></p>
+<script src="support-setup.js"></script></body></html>
