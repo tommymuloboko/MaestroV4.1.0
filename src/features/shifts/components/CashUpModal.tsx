@@ -1,5 +1,5 @@
 /**
- * CashUpModal — per-pump cash-up declaration form.
+ * CashUpModal - per-pump cash-up declaration form.
  *
  * Manager enters how the pump total breaks down by payment type.
  * System shows PTS total and auto-calculates variance.
@@ -47,7 +47,7 @@ export interface CashUpValues {
   declared_mobile: number;
   declared_debtor: number;
   debtor_id?: string;
-  /** NEW — detailed debtor transactions array */
+  /** NEW - detailed debtor transactions array */
   debtor_transactions?: DebtorLineItem[];
 }
 

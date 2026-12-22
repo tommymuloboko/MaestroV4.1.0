@@ -74,12 +74,12 @@ function InvoicesTab() {
       <DataTable data={invoices} columns={columns} isLoading={false} getRowKey={i => i.id} emptyMessage="No invoices yet." exportFilename="invoices" printTitle="Invoices" />
 
       {/* Invoice Detail Modal */}
-      <Modal opened={!!selected} onClose={() => setSelected(null)} title={<Text fw={700}>Invoice — {selected?.invoice_number}</Text>} size="lg" centered>
+      <Modal opened={!!selected} onClose={() => setSelected(null)} title={<Text fw={700}>Invoice - {selected?.invoice_number}</Text>} size="lg" centered>
         {selected && (
           <Stack gap="sm" id={PRINT_ID}>
             <Grid>
               <Grid.Col span={6}><Text size="sm"><b>Account:</b> {selected.account_name}</Text></Grid.Col>
-              <Grid.Col span={6}><Text size="sm"><b>Period:</b> {selected.period_start} – {selected.period_end}</Text></Grid.Col>
+              <Grid.Col span={6}><Text size="sm"><b>Period:</b> {selected.period_start} - {selected.period_end}</Text></Grid.Col>
               <Grid.Col span={6}><Text size="sm"><b>Issued:</b> {selected.issued_date}</Text></Grid.Col>
               <Grid.Col span={6}><Text size="sm"><b>Due:</b> {selected.due_date}</Text></Grid.Col>
             </Grid>
@@ -120,7 +120,7 @@ const METHOD_ICONS: Record<string, React.ReactNode> = {
 
 function PaymentsTab() {
   const accounts = AccountsStore.list();
-  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} – ${a.account_name}` }));
+  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} - ${a.account_name}` }));
   const [payments, setPayments] = useState<FuelPayment[]>(() => PaymentsStore.list());
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({ account_id: '', amount: 0, method: 'bank_transfer' as PaymentMethod, reference: '', notes: '' });
@@ -171,7 +171,7 @@ function PaymentsTab() {
     { key: 'amount', header: 'Amount', render: (p: FuelPayment) => <Text size="sm" fw={700} c="green">{fmtZMW(p.amount)}</Text> },
     { key: 'method', header: 'Method', render: (p: FuelPayment) => <Group gap={4}>{METHOD_ICONS[p.method]}<Text size="sm">{p.method.replace('_', ' ')}</Text></Group> },
     { key: 'reference', header: 'Reference', render: (p: FuelPayment) => <Text size="sm" c="blue">{p.reference}</Text> },
-    { key: 'notes', header: 'Notes', render: (p: FuelPayment) => <Text size="xs" c="dimmed">{p.notes ?? '—'}</Text> },
+    { key: 'notes', header: 'Notes', render: (p: FuelPayment) => <Text size="xs" c="dimmed">{p.notes ?? '-'}</Text> },
   ], []);
 
   return (
@@ -222,7 +222,7 @@ function PaymentsTab() {
 
 export function FuelPosInvoicesScreen() {
   return (
-    <Screen title="Fuel POS — Invoices & Payments">
+    <Screen title="Fuel POS - Invoices & Payments">
       <Tabs defaultValue="invoices" variant="outline">
         <Tabs.List mb="md">
           <Tabs.Tab value="invoices" leftSection={<IconReceipt2 size={15} />}>Invoices</Tabs.Tab>

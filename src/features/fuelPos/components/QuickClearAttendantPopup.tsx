@@ -2,8 +2,8 @@
  * Quick Clear Attendant Popup
  *
  * Two-panel workflow:
- *  1. LEFT  – Attendant summary cards (all attendants with pending sales)
- *  2. RIGHT – Detailed transaction table for the selected attendant
+ *  1. LEFT  - Attendant summary cards (all attendants with pending sales)
+ *  2. RIGHT - Detailed transaction table for the selected attendant
  *
  * Cashier can:
  *  - Add All to Cart (all pending for that attendant across every pump)
@@ -253,7 +253,7 @@ export function QuickClearAttendantPopup({
     const ids = Array.from(selectedTxIds);
     onAddToCart(
       ids,
-      `${selectedAttendant.attendantName} – ${ids.length} selected txn(s)`,
+      `${selectedAttendant.attendantName} - ${ids.length} selected txn(s)`,
       selectedTotal,
     );
   };
@@ -263,7 +263,7 @@ export function QuickClearAttendantPopup({
     const ids = activeTxns.map(t => t.id);
     onAddToCart(
       ids,
-      `${selectedAttendant.attendantName} – All Pumps (${ids.length} txn)`,
+      `${selectedAttendant.attendantName} - All Pumps (${ids.length} txn)`,
       attendantTotal,
     );
   };
@@ -273,7 +273,7 @@ export function QuickClearAttendantPopup({
     const ids = activeTxns.map(t => t.id);
     onAddToCart(
       ids,
-      `${selectedAttendant.attendantName} – All Pumps`,
+      `${selectedAttendant.attendantName} - All Pumps`,
       attendantTotal,
     );
   };

@@ -326,7 +326,7 @@ export function PumpTotalsReport() {
                 <Paper p="md" radius="md" withBorder>
                   <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={4}>{t('reports.pumpTotals.avgPerTxn')}</Text>
                   <Text size="xl" fw={800}>
-                    {summary.txCount > 0 ? formatMoney(summary.totalAmount / summary.txCount) : '—'}
+                    {summary.txCount > 0 ? formatMoney(summary.totalAmount / summary.txCount) : '-'}
                   </Text>
                 </Paper>
               </SimpleGrid>

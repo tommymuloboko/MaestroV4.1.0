@@ -76,7 +76,7 @@ export async function printHtml(
 ): Promise<void> {
   void options;
 
-  // Electron: use IPC bridge — window.open() is blocked in Electron
+  // Electron: use IPC bridge - window.open() is blocked in Electron
   if (window.electronAPI?.printHtml) {
     await window.electronAPI.printHtml(html);
     return;

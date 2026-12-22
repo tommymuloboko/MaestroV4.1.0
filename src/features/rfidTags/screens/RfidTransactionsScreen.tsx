@@ -34,7 +34,7 @@ function fuelBadgeColor(grade: string | null) {
 }
 
 function formatDate(value: string | null) {
-  if (!value) return '—';
+  if (!value) return '-';
   return new Date(value).toLocaleString('en-ZM', {
     day: '2-digit',
     month: 'short',
@@ -234,12 +234,12 @@ export function RfidTransactionsScreen() {
                   <Table.Tr key={`${tx.transaction_no}-${tx.pump}-${idx}`}>
                     <Table.Td>{tx.transaction_no}</Table.Td>
                     <Table.Td fw={500}>
-                      {tx.attendant_name ?? <Text span c="dimmed" size="sm">—</Text>}
+                      {tx.attendant_name ?? <Text span c="dimmed" size="sm">-</Text>}
                     </Table.Td>
                     <Table.Td ff="monospace">
                       {tx.tag ? (
                         <Badge variant="light" color="violet" size="sm">{tx.tag}</Badge>
-                      ) : '—'}
+                      ) : '-'}
                     </Table.Td>
                     <Table.Td>Pump {tx.pump}</Table.Td>
                     <Table.Td>

@@ -2,7 +2,7 @@
  * UntaggedTransactionsReport
  *
  * Shows PTS transactions where Tag is null / empty / "0".
- * These are dispensed volumes with no RFID/tag association —
+ * These are dispensed volumes with no RFID/tag association -
  * cash/walk-in sales that need manual reconciliation.
  *
  * Data source: same /pts/reports/pump-transactions endpoint used
@@ -71,7 +71,7 @@ function fmtApiDate(d: Date, endOfDay = false) {
 }
 
 function fmtDisplay(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   try {
     return new Date(iso).toLocaleString('en-ZM', { dateStyle: 'short', timeStyle: 'short' });
   } catch {
@@ -299,7 +299,7 @@ export function UntaggedTransactionsReport() {
                     <Text size="sm" fw={500}>{formatVolume(t.Volume)}</Text>
                   </Table.Td>
                   <Table.Td ta="right">
-                    <Text size="xs">{t.Price != null ? `K ${t.Price.toFixed(4)}` : '—'}</Text>
+                    <Text size="xs">{t.Price != null ? `K ${t.Price.toFixed(4)}` : '-'}</Text>
                   </Table.Td>
                   <Table.Td ta="right">
                     <Text size="sm" fw={600}>{formatMoney(t.Amount)}</Text>
@@ -308,7 +308,7 @@ export function UntaggedTransactionsReport() {
                     <Badge color="red" variant="dot" size="sm">No Tag</Badge>
                   </Table.Td>
                   <Table.Td>
-                    {t.IsOffline ? <Badge color="yellow" size="xs">Offline</Badge> : <Text size="xs" c="dimmed">—</Text>}
+                    {t.IsOffline ? <Badge color="yellow" size="xs">Offline</Badge> : <Text size="xs" c="dimmed">-</Text>}
                   </Table.Td>
                   <Table.Td>
                     {t.IsPaid

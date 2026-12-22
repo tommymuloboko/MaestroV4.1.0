@@ -1,5 +1,5 @@
 /**
- * Pump Sales Types – Attendant Transaction Management in POS
+ * Pump Sales Types - Attendant Transaction Management in POS
  */
 
 export type TransactionStatus = 'Pending' | 'Added to Cart' | 'Cleared';

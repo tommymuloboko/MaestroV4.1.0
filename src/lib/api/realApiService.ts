@@ -1,5 +1,5 @@
 /**
- * Real API Service — calls the cloud backend API.
+ * Real API Service - calls the cloud backend API.
  *
  * Uses the shared `api` client (fetch wrapper with auth headers).
  */
@@ -55,7 +55,7 @@ import { getStoredStationId, getStoredUser } from '@/lib/storage/secureStore';
 //
 // The frontend Tank type uses camelCase and includes derived fields
 // (capacity, currentLevel, status enum, thresholds). Offline probes
-// return only the minimal subset — most fields are absent.
+// return only the minimal subset - most fields are absent.
 export function normalizePtsTank(raw: unknown): Tank | null {
   if (!raw || typeof raw !== 'object') return null;
   const packet = raw as Record<string, unknown>;
@@ -78,7 +78,7 @@ export function normalizePtsTank(raw: unknown): Tank | null {
   const ullage = d.ProductUllage != null
     ? num(d.ProductUllage)
     : num(d.ProductUllageFloat) * 100;
-  // PTS2 doesn't send capacity on the live endpoint — derive from volume + ullage
+  // PTS2 doesn't send capacity on the live endpoint - derive from volume + ullage
   const capacity = currentVolume + ullage;
   const currentLevel = num(
     d.TankFillingPercentage,
@@ -191,7 +191,7 @@ export class RealApiService implements IApiService {
 
   async logout(): Promise<void> {
     try {
-      // skipAuthRedirect: true — a 401 here (expired token) must not trigger
+      // skipAuthRedirect: true - a 401 here (expired token) must not trigger
       // window.location navigation, since the app is already logging out
       await api.post(endpoints.auth.logout, undefined, { skipAuthRedirect: true });
     } catch {
@@ -420,7 +420,7 @@ export class RealApiService implements IApiService {
       );
       return Array.isArray(res) ? res : (res as { data?: PtsTankDelivery[] }).data ?? [];
     } catch {
-      // Endpoint may not exist on older backends — caller falls back to measurement scan
+      // Endpoint may not exist on older backends - caller falls back to measurement scan
       return [];
     }
   }

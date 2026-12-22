@@ -1,7 +1,7 @@
 /**
  * API wrapper for the attendant-shift lifecycle.
  *
- * Uses the shared `api` client – no custom HTTP logic.
+ * Uses the shared `api` client - no custom HTTP logic.
  * All endpoints confirmed working against maestro-lite.onrender.com.
  */
 
@@ -80,7 +80,7 @@ export const attendantShiftsApi = {
   listShifts: async (params?: { limit?: number; offset?: number }) => {
     const stationId = getStationId();
     if (!stationId) {
-      console.warn('[attendantShiftsApi] No stationId — cannot list shifts');
+      console.warn('[attendantShiftsApi] No stationId - cannot list shifts');
       return { success: true as const, count: 0, shifts: [] as Shift[] };
     }
 

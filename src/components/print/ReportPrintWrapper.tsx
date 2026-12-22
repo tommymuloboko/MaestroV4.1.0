@@ -69,7 +69,7 @@ export function ReportPrintWrapper({
 
       {/* Footer */}
       <div className="report-print-footer">
-        <span>Maestro-Lite &mdash; Confidential</span>
+        <span>Maestro-Lite - Confidential</span>
         <span>Report generated on {new Date().toLocaleDateString()}</span>
       </div>
     </div>

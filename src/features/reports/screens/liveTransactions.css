@@ -75,3 +75,8 @@
 
 .lt-page .print-only{display:none}
 @media print{.lt-page .print-only{display:block}}
+
+/* Filters dropdown toggle */
+.lt-tools .lt-filter-toggle{margin-left:auto}
+.lt-filter-chevron{transition:transform 150ms ease}
+.lt-filter-toggle[aria-expanded="true"] .lt-filter-chevron{transform:rotate(180deg)}

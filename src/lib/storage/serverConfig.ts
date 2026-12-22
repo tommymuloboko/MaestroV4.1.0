@@ -49,13 +49,13 @@ export function buildApiUrl(address: string): string {
           base = base.replace(/^http:\/\//, 'https://');
         }
       } catch {
-        // Malformed URL — leave as-is
+        // Malformed URL - leave as-is
       }
     }
     return base.endsWith('/api') ? base : `${base}/api`;
   }
 
-  // Plain IP or hostname — choose scheme based on locality
+  // Plain IP or hostname - choose scheme based on locality
   const scheme = isLocalAddress(trimmed.split(':')[0]) ? 'http' : 'https';
   return `${scheme}://${trimmed}/api`;
 }
@@ -83,7 +83,7 @@ export function buildWsUrl(address: string): string {
 }
 
 /**
- * Get the resolved API URL — from localStorage override or env fallback.
+ * Get the resolved API URL - from localStorage override or env fallback.
  */
 export function getResolvedApiUrl(envFallback: string): string {
   const ip = getServerIp();
@@ -92,7 +92,7 @@ export function getResolvedApiUrl(envFallback: string): string {
 }
 
 /**
- * Get the resolved WS URL — from localStorage override or env fallback.
+ * Get the resolved WS URL - from localStorage override or env fallback.
  */
 export function getResolvedWsUrl(envFallback: string): string {
   const ip = getServerIp();

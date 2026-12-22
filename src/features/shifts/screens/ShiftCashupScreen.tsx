@@ -394,7 +394,7 @@ export function ShiftCashupScreen() {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <Screen
-      title="Shift End — Cashup"
+      title="Shift End - Cashup"
       actions={
         <Group gap="sm">
           <Button
@@ -613,7 +613,7 @@ export function ShiftCashupScreen() {
               <Alert
                 icon={<IconMoon size={16} />}
                 color="violet"
-                title="Night Shift — Z-Read"
+                title="Night Shift - Z-Read"
               >
                 Submitting this shift will generate a Z-Read and combine with today's Day Shift in the Day End Report.
               </Alert>

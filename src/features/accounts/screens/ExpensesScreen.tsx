@@ -48,7 +48,7 @@ function Expenses({station}:{station:string}){
 
   if(!expenses)return <Alert color="red">Unable to read saved expenses.</Alert>;
   return (
-    <Screen title="Accounts — Expenses">
+    <Screen title="Accounts - Expenses">
       <Stack gap="md">
         <Alert icon={<IconAlertTriangle size={18} />} color="blue" title="Station expenses">
           Saved on this device and included in the Expense Report.

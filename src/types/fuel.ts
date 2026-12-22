@@ -9,7 +9,7 @@ export interface FuelType {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   RAW transaction – straight from PTS2 controller.
+   RAW transaction - straight from PTS2 controller.
    Has NO payment_type (payment is assigned during verification).
    Maps to DB table: FUEL_TRANSACTIONS_RAW
    ───────────────────────────────────────────────────────────── */
@@ -31,7 +31,7 @@ export interface RawFuelTransaction {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   VERIFIED transaction – created by manager during shift verify.
+   VERIFIED transaction - created by manager during shift verify.
    Maps to DB table: FUEL_TRANSACTIONS_VERIFIED
    ALL REPORTS use this table only.
    ───────────────────────────────────────────────────────────── */

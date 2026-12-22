@@ -18,7 +18,7 @@ interface PumpSalesPopupProps {
   opened: boolean;
   /** Close handler */
   onClose: () => void;
-  /** Called when "Add Selected" clicked – returns selected transaction IDs */
+  /** Called when "Add Selected" clicked - returns selected transaction IDs */
   onAddSelected?: (transactionIds: string[], description: string) => void;
   /** Called when "Add Attendant Sales" clicked */
   onAddAttendantSales?: (transactionIds: string[], attendantName: string) => void;
@@ -140,7 +140,7 @@ export function PumpSalesPopup({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={`Pump ${pumpId} — Attendant Sales`}
+      title={`Pump ${pumpId} - Attendant Sales`}
       size="lg"
       centered
       styles={{

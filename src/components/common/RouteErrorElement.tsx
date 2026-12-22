@@ -1,5 +1,5 @@
 /**
- * RouteErrorElement — Error element for React Router.
+ * RouteErrorElement - Error element for React Router.
  * Displays a user-friendly error page when a route fails.
  */
 

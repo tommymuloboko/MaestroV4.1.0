@@ -62,11 +62,11 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
   const discount=reported??(invalid || !entered?null:Number(entered));
   const net=revenue!=null && discount!=null ? (Math.round(revenue*100)-Math.round(discount*100))/100 : null;
   const stats=[
-    {label:'Total Litres Sold',value:totals?formatVolume(totals.total_volume):'—',icon:IconGasStation,amount:totals?.total_volume,prior:previous?.volume},
-    {label:'Revenue',value:revenue!=null?formatMoney(revenue):'—',icon:IconDatabase,amount:revenue,prior:previous?.amount},
-    {label:'Discounts',value:discount!=null?formatMoney(discount):'—',icon:IconTag},
-    {label:'Net Sales',value:net!=null?formatMoney(net):'—',icon:IconReceipt},
-    {label:'Transactions',value:totals?.transaction_count?.toLocaleString()??'—',icon:IconTicket},
+    {label:'Total Litres Sold',value:totals?formatVolume(totals.total_volume):'-',icon:IconGasStation,amount:totals?.total_volume,prior:previous?.volume},
+    {label:'Revenue',value:revenue!=null?formatMoney(revenue):'-',icon:IconDatabase,amount:revenue,prior:previous?.amount},
+    {label:'Discounts',value:discount!=null?formatMoney(discount):'-',icon:IconTag},
+    {label:'Net Sales',value:net!=null?formatMoney(net):'-',icon:IconReceipt},
+    {label:'Transactions',value:totals?.transaction_count?.toLocaleString()??'-',icon:IconTicket},
   ];
 
   const source=reported!=null?'Station':discount==null?'Unavailable':'Manual';
@@ -101,7 +101,7 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
         }}/>
         <button onClick={refresh} disabled={refreshing}><IconRefresh size={20}/>{refreshing?'Refreshing…':'Refresh'}</button>
       </div>
-      <div className="print-only">{stationName} · {day} · Discounts — {source}</div>
+      <div className="print-only">{stationName} · {day} · Discounts - {source}</div>
     </div>
     <div className="fr-stats">
       {stats.map(({label,icon:Icon,value,amount,prior})=>{
@@ -132,7 +132,7 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
           <tbody>{rows.map((r,i)=><tr key={i}>
             <td>{i<grades.length && <IconDroplet size={18} color={['#09b82d','#a00071','#ff8200','#0092f8'][i%4]}/>}{r.name}</td>
             <td>{r.count}</td><td>{formatVolume(r.volume)}</td><td>{formatMoney(r.amount)}</td>
-            <td>{r.deduction==null?'—':formatMoney(r.deduction)}</td><td>{r.balance==null?'—':formatMoney(r.balance)}</td>
+            <td>{r.deduction==null?'-':formatMoney(r.deduction)}</td><td>{r.balance==null?'-':formatMoney(r.balance)}</td>
           </tr>)}</tbody>
         </table></div>
         {totals && reported==null && <label className="ds-discount no-print">Unreported discounts (ZMW)
@@ -145,8 +145,8 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
         {records.map((s,i)=><div key={s.id} className="ds-shift">
           <div><IconStack/>Shift <b>Shift {i+1} · {s.status}</b></div>
           <div><IconClock/>Opened <b>{dateTime(s.start_datetime)}</b></div>
-          <div><IconClock/>Closed <b>{s.end_datetime?dateTime(s.end_datetime):s.status==='open'?'— (Open)':'—'}</b></div>
-          <div><IconUser/>Opened by <b>{s.created_by===user?.id?user?.name||user?.username:s.created_by||'—'}</b></div>
+          <div><IconClock/>Closed <b>{s.end_datetime?dateTime(s.end_datetime):s.status==='open'?'- (Open)':'-'}</b></div>
+          <div><IconUser/>Opened by <b>{s.created_by===user?.id?user?.name||user?.username:s.created_by||'-'}</b></div>
         </div>)}
       </section>
     </div>

@@ -1,6 +1,28 @@
 import { useEffect, useRef } from 'react';
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts';
+import {
+  GraphicComponent,
+  GridComponent,
+  LegendComponent,
+  LegendScrollComponent,
+  MarkLineComponent,
+  MarkPointComponent,
+  TitleComponent,
+  TooltipComponent,
+} from 'echarts/components';
+import { LabelLayout } from 'echarts/features';
+import { CanvasRenderer } from 'echarts/renderers';
 import type { EChartsOption } from 'echarts';
+
+// Register only what the app's charts use, instead of the full echarts bundle.
+// Add the matching chart/component here when a new series type is introduced.
+echarts.use([
+  BarChart, LineChart, PieChart, ScatterChart,
+  GraphicComponent, GridComponent, LegendComponent, LegendScrollComponent,
+  MarkLineComponent, MarkPointComponent, TitleComponent, TooltipComponent,
+  LabelLayout, CanvasRenderer,
+]);
 import { useMantineColorScheme } from '@mantine/core';
 
 interface EChartProps {

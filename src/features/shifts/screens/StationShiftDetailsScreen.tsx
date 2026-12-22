@@ -1,6 +1,6 @@
 import { useAccess } from '@/features/access/useAccess';
 /**
- * StationShiftDetailsScreen — view a shift's full details,
+ * StationShiftDetailsScreen - view a shift's full details,
  * assign attendants, do per-pump cash-ups, and view summary.
  */
 
@@ -72,7 +72,7 @@ export function StationShiftDetailsScreen() {
 
   const debtorOptions = (allDebtors ?? []).map((d) => ({
     value: d.id,
-    label: `${d.accountNumber} — ${d.companyName}`,
+    label: `${d.accountNumber} - ${d.companyName}`,
   }));
 
   const openCashupForPump = (pumpId: number) => {
@@ -248,7 +248,7 @@ export function StationShiftDetailsScreen() {
               <>
                 {isOpen && (
                   <Badge color="green" variant="light" mb="sm" size="lg">
-                    Live from PTS — auto-refreshes
+                    Live from PTS - auto-refreshes
                   </Badge>
                 )}
                 <Text fw={600} mb="sm">Totals per Pump</Text>

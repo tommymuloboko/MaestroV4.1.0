@@ -46,12 +46,12 @@ export function FuelPosStatementsScreen() {
         const t = item.data as FuelPosTransaction;
         const debit = t.total_amount;
         runningBalance += debit;
-        return { id: t.id, date: t.date_time.slice(0, 10), ref: t.reference, description: `${t.product} – Pump ${t.pump_number}`, vehicle: t.vehicle_plate ?? '—', product: t.product, litres: t.litres > 0 ? `${t.litres.toFixed(2)} L` : '—', debit, credit: 0, balance: runningBalance, isPayment: false };
+        return { id: t.id, date: t.date_time.slice(0, 10), ref: t.reference, description: `${t.product} - Pump ${t.pump_number}`, vehicle: t.vehicle_plate ?? '-', product: t.product, litres: t.litres > 0 ? `${t.litres.toFixed(2)} L` : '-', debit, credit: 0, balance: runningBalance, isPayment: false };
       } else {
         const p = item.data as FuelPayment;
         const credit = p.amount;
         runningBalance -= credit;
-        return { id: p.id, date: p.date, ref: p.reference, description: `Payment – ${p.method.replace('_', ' ')}`, vehicle: '—', product: '—', litres: '—', debit: 0, credit, balance: runningBalance, isPayment: true };
+        return { id: p.id, date: p.date, ref: p.reference, description: `Payment - ${p.method.replace('_', ' ')}`, vehicle: '-', product: '-', litres: '-', debit: 0, credit, balance: runningBalance, isPayment: true };
       }
     });
   }, [account, transactions, payments]);
@@ -60,11 +60,11 @@ export function FuelPosStatementsScreen() {
   const totalCredit = lines.reduce((s, l) => s + l.credit, 0);
   const closingBalance = totalDebit - totalCredit;
 
-  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} – ${a.account_name}` }));
+  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} - ${a.account_name}` }));
 
   return (
     <Screen
-      title="Fuel POS — Account Statements"
+      title="Fuel POS - Account Statements"
       actions={
         <Group gap="sm">
           <Select data={accountOptions} value={selectedId} onChange={v => setSelectedId(v ?? accounts[0]?.id ?? '')} w={300} placeholder="Select account…" searchable />
@@ -94,7 +94,7 @@ export function FuelPosStatementsScreen() {
                 <Group justify="space-between" mb="sm">
                   <Group gap="xs">
                     <IconFileText size={18} color="#FB7E14" />
-                    <Text fw={700}>Customer Statement — {account.account_name}</Text>
+                    <Text fw={700}>Customer Statement - {account.account_name}</Text>
                   </Group>
                   <Text size="xs" c="dimmed">Printed: {new Date().toLocaleDateString('en-ZM')}</Text>
                 </Group>
@@ -130,8 +130,8 @@ export function FuelPosStatementsScreen() {
                             <Table.Td>{line.vehicle}</Table.Td>
                             <Table.Td>{line.product}</Table.Td>
                             <Table.Td ta="right">{line.litres}</Table.Td>
-                            <Table.Td ta="right" c="red">{line.debit > 0 ? line.debit.toLocaleString('en-ZM', { minimumFractionDigits: 2 }) : '—'}</Table.Td>
-                            <Table.Td ta="right" c="green">{line.credit > 0 ? line.credit.toLocaleString('en-ZM', { minimumFractionDigits: 2 }) : '—'}</Table.Td>
+                            <Table.Td ta="right" c="red">{line.debit > 0 ? line.debit.toLocaleString('en-ZM', { minimumFractionDigits: 2 }) : '-'}</Table.Td>
+                            <Table.Td ta="right" c="green">{line.credit > 0 ? line.credit.toLocaleString('en-ZM', { minimumFractionDigits: 2 }) : '-'}</Table.Td>
                             <Table.Td ta="right" fw={600} c={line.balance < 0 ? 'red' : 'dark'}>{line.balance.toLocaleString('en-ZM', { minimumFractionDigits: 2 })}</Table.Td>
                           </Table.Tr>
                         ))

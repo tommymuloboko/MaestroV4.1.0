@@ -160,7 +160,7 @@ function buildGuideHtml(data: GuideSection[]): string {
       (s, i) => `
       <div class="section">
         <div class="page-hf">
-          <span class="page-hf-left">Maestro-Lite — User Guide</span>
+          <span class="page-hf-left">Maestro-Lite - User Guide</span>
           <span class="page-hf-right">Section ${i + 1} of ${data.length}</span>
         </div>
         <div class="section-header">
@@ -204,7 +204,7 @@ function buildGuideHtml(data: GuideSection[]): string {
   <!-- Table of Contents -->
   <div class="toc">
     <div class="page-hf">
-      <span class="page-hf-left">Maestro-Lite — User Guide</span>
+      <span class="page-hf-left">Maestro-Lite - User Guide</span>
       <span class="page-hf-right">Table of Contents</span>
     </div>
     <h2>Table of Contents</h2>
@@ -237,7 +237,7 @@ const sections: GuideSection[] = [
     description:
       'The Dashboard is your starting point. It gives a real-time snapshot of station performance including today\'s sales, active shifts, tank alerts, and recent transactions.',
     steps: [
-      'Open the app — the Dashboard loads automatically after login.',
+      'Open the app - the Dashboard loads automatically after login.',
       'Review the KPI cards at the top: Today\'s Revenue, Sales Count, Active Shifts, and Tank Alerts.',
       'Use the Quick Actions to navigate directly to Daily Reports, Monitoring, Station Shifts, or Reports.',
       'The Recent Unverified Transactions table shows shifts that still need manager verification.',
@@ -266,7 +266,7 @@ const sections: GuideSection[] = [
     icon: IconClock,
     color: 'orange',
     description:
-      'Station Shifts tracks every attendant shift at the station — from open through declaration, verification, and close. Use this to manage daily cash reconciliation.',
+      'Station Shifts tracks every attendant shift at the station - from open through declaration, verification, and close. Use this to manage daily cash reconciliation.',
     steps: [
       'Navigate to "Shifts" in the sidebar.',
       'The list shows all shifts with their status: Open, Declared, Verified, or Disputed.',
@@ -301,9 +301,9 @@ const sections: GuideSection[] = [
     steps: [
       'Navigate to "Attendants" in the sidebar.',
       'The list shows all active attendants with their employee number and assigned tag.',
-      'Click "Add Attendant" to register a new staff member — provide their name, employee ID, and PIN.',
+      'Click "Add Attendant" to register a new staff member - provide their name, employee ID, and PIN.',
       'To assign an RFID tag, go to Management → RFID Tags and link the tag to the attendant.',
-      'Inactive attendants cannot start shifts — toggle their status from the attendant detail view.',
+      'Inactive attendants cannot start shifts - toggle their status from the attendant detail view.',
     ],
   },
   {
@@ -329,9 +329,9 @@ const sections: GuideSection[] = [
     description:
       'Forecourt manages fuel prices, price scheduling, and unit configuration for all pumps.',
     steps: [
-      'Navigate to "Forecourt" in the sidebar — it expands to show sub-sections.',
+      'Navigate to "Forecourt" in the sidebar - it expands to show sub-sections.',
       '"Fuel Prices" shows the current live price per litre for each fuel grade.',
-      '"Set Fuel Prices" lets managers update prices — changes take effect immediately.',
+      '"Set Fuel Prices" lets managers update prices - changes take effect immediately.',
       '"Price Scheduler" allows prices to be scheduled in advance for a future date and time.',
       '"Unit Master" manages the pump and nozzle configuration for the station.',
     ],
@@ -344,18 +344,18 @@ const sections: GuideSection[] = [
     description:
       'Reports provides detailed financial and operational reports for the station. All reports can be filtered by date range and exported to CSV or printed.',
     steps: [
-      'Navigate to "Reports" in the sidebar — it expands to show all report types.',
+      'Navigate to "Reports" in the sidebar - it expands to show all report types.',
       'Select a report from the sidebar or from the segment control at the top.',
-      '"Shift Summary" — totals by shift: sales, volume, variance, and status.',
-      '"Daily Sales" — sales breakdown by payment type and attendant.',
-      '"Attendant Performance" — individual attendant stats across a date range.',
-      '"Pump Totals" — all raw transactions across pumps, filterable by pump and date.',
-      '"Tank Inventory" — tank level history (requires ATG installation).',
-      '"Variance Report" — highlights over/under variances by shift.',
-      '"Debtors Transactions" — debtor amounts declared and actual across shifts.',
-      '"Tank vs Pump" — compares tank dispensed volume against pump totals (requires ATG).',
-      '"Exception: Offline Sales" — transactions captured while the system was offline (requires ATG).',
-      '"Exception: Tank vs Pump Variance" — flags significant discrepancies between tank and pump data (requires ATG).',
+      '"Shift Summary" - totals by shift: sales, volume, variance, and status.',
+      '"Daily Sales" - sales breakdown by payment type and attendant.',
+      '"Attendant Performance" - individual attendant stats across a date range.',
+      '"Pump Totals" - all raw transactions across pumps, filterable by pump and date.',
+      '"Tank Inventory" - tank level history (requires ATG installation).',
+      '"Variance Report" - highlights over/under variances by shift.',
+      '"Debtors Transactions" - debtor amounts declared and actual across shifts.',
+      '"Tank vs Pump" - compares tank dispensed volume against pump totals (requires ATG).',
+      '"Exception: Offline Sales" - transactions captured while the system was offline (requires ATG).',
+      '"Exception: Tank vs Pump Variance" - flags significant discrepancies between tank and pump data (requires ATG).',
       'Use the Export CSV button to download any report, or the Print button to print / save as PDF.',
     ],
   },
@@ -365,12 +365,12 @@ const sections: GuideSection[] = [
     icon: IconBriefcase,
     color: 'cyan',
     description:
-      'Management covers RFID tag administration and enrollment — the physical cards used by attendants and debtors to interact with pumps.',
+      'Management covers RFID tag administration and enrollment - the physical cards used by attendants and debtors to interact with pumps.',
     steps: [
       'Navigate to "Management" in the sidebar.',
       '"RFID Tags" lists all registered tags with their type (attendant or debtor) and assignment.',
       '"RFID Transactions" shows every tag tap event at the pumps.',
-      '"Tag Enrollment" is used to register a new physical RFID card — tap the card on the reader and assign it to an attendant or debtor.',
+      '"Tag Enrollment" is used to register a new physical RFID card - tap the card on the reader and assign it to an attendant or debtor.',
       'Unassigned tags appear in the list and can be assigned at any time.',
     ],
   },
@@ -380,12 +380,12 @@ const sections: GuideSection[] = [
     icon: IconShieldCheck,
     color: 'red',
     description:
-      'Security & Compliance provides an audit trail of all significant actions in the system — logins, verifications, price changes, and configuration updates.',
+      'Security & Compliance provides an audit trail of all significant actions in the system - logins, verifications, price changes, and configuration updates.',
     steps: [
       'Navigate to "Security & Compliance" in the sidebar.',
-      'The audit log shows who did what and when — timestamped and attributed to a user.',
+      'The audit log shows who did what and when - timestamped and attributed to a user.',
       'Use the date and action-type filters to search for specific events.',
-      'This screen is read-only — audit records cannot be edited or deleted.',
+      'This screen is read-only - audit records cannot be edited or deleted.',
     ],
   },
   {
@@ -397,11 +397,11 @@ const sections: GuideSection[] = [
       'Settings lets you configure the station, manage your account, set up payment types, and configure printers.',
     steps: [
       'Navigate to "Settings" in the sidebar.',
-      '"Station Config" — set the station ID and station name used across all reports.',
-      '"Payment Types" — enable or disable payment methods (cash, card, debtors, mobile).',
-      '"Printers" — configure receipt and report printers.',
-      '"My Account" — change your login username or password.',
-      '"User Guide" — this screen. Use the Print button to save it as a PDF reference.',
+      '"Station Config" - set the station ID and station name used across all reports.',
+      '"Payment Types" - enable or disable payment methods (cash, card, debtors, mobile).',
+      '"Printers" - configure receipt and report printers.',
+      '"My Account" - change your login username or password.',
+      '"User Guide" - this screen. Use the Print button to save it as a PDF reference.',
     ],
   },
 ];

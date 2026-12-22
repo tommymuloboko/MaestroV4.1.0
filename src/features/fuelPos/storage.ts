@@ -1,4 +1,4 @@
-// ─── Fuel POS — localStorage storage helpers & demo seed data ────────────────
+// ─── Fuel POS - localStorage storage helpers & demo seed data ────────────────
 
 import type {
   FuelAccount, FuelVehicle, FuelDriver, FuelingRule,
@@ -58,7 +58,7 @@ const DEMO_ACCOUNTS: FuelAccount[] = [
     billing_cycle: 'weekly', created_at: '2025-03-01T10:00:00Z', updated_at: '2026-05-02T00:00:00Z',
   },
   {
-    id: 'acc-004', account_number: 'FP-004', account_name: 'Government of Zambia – MOH',
+    id: 'acc-004', account_number: 'FP-004', account_name: 'Government of Zambia - MOH',
     account_type: 'postpaid', status: 'active', contact_person: 'Grace Phiri',
     phone: '+260 97 2223344', email: 'grace.phiri@moh.gov.zm',
     tpin: '1002223344', billing_address: 'Ndeke House, Haile Selassie Ave, Lusaka',
@@ -92,7 +92,7 @@ const DEMO_TRANSACTIONS: FuelPosTransaction[] = [
   { id: 'txn-001', account_id: 'acc-001', account_name: 'Zambia Breweries PLC', vehicle_id: 'v-001', vehicle_plate: 'ABN 1234', driver_id: 'd-001', driver_name: 'Charles Tembo', date_time: '2026-05-02T07:30:00Z', pump_number: 2, nozzle: 3, product: 'Diesel', litres: 55.4, price_per_litre: 30.50, total_amount: 1689.7, auth_method: 'fuel_card', attendant_name: 'Alice Phiri', balance_before: 149889.7, balance_after: 148200, type: 'fuel', reference: 'TXN-20260502-001', notes: null },
   { id: 'txn-002', account_id: 'acc-002', account_name: 'Konkola Copper Mines', vehicle_id: 'v-003', vehicle_plate: 'CCM 0012', driver_id: 'd-003', driver_name: 'David Zimba', date_time: '2026-05-02T08:15:00Z', pump_number: 1, nozzle: 1, product: 'Diesel', litres: 320, price_per_litre: 30.50, total_amount: 9760, auth_method: 'fuel_card', attendant_name: 'John Mbewe', balance_before: 329760, balance_after: 320000, type: 'fuel', reference: 'TXN-20260502-002', notes: null },
   { id: 'txn-003', account_id: 'acc-003', account_name: 'DHL Zambia Ltd', vehicle_id: 'v-004', vehicle_plate: 'DHL 0045', driver_id: 'd-004', driver_name: 'John Mwansa', date_time: '2026-05-02T09:00:00Z', pump_number: 3, nozzle: 5, product: 'Unleaded', litres: 65, price_per_litre: 32.00, total_amount: 2080, auth_method: 'otp', attendant_name: 'Alice Phiri', balance_before: 47080, balance_after: 45000, type: 'fuel', reference: 'TXN-20260502-003', notes: null },
-  { id: 'txn-004', account_id: 'acc-004', account_name: 'Government of Zambia – MOH', vehicle_id: 'v-005', vehicle_plate: 'GRZ 1100', driver_id: null, driver_name: 'Grace Phiri', date_time: '2026-05-02T10:45:00Z', pump_number: 2, nozzle: 4, product: 'Diesel', litres: 75, price_per_litre: 30.50, total_amount: 2287.5, auth_method: 'pin', attendant_name: 'Bob Mwanza', balance_before: 212287.5, balance_after: 210000, type: 'fuel', reference: 'TXN-20260502-004', notes: null },
+  { id: 'txn-004', account_id: 'acc-004', account_name: 'Government of Zambia - MOH', vehicle_id: 'v-005', vehicle_plate: 'GRZ 1100', driver_id: null, driver_name: 'Grace Phiri', date_time: '2026-05-02T10:45:00Z', pump_number: 2, nozzle: 4, product: 'Diesel', litres: 75, price_per_litre: 30.50, total_amount: 2287.5, auth_method: 'pin', attendant_name: 'Bob Mwanza', balance_before: 212287.5, balance_after: 210000, type: 'fuel', reference: 'TXN-20260502-004', notes: null },
 ];
 
 const DEMO_INVOICES: FuelInvoice[] = [
@@ -120,7 +120,7 @@ const DEMO_INVOICES: FuelInvoice[] = [
 ];
 
 const DEMO_PAYMENTS: FuelPayment[] = [
-  { id: 'pay-001', account_id: 'acc-002', account_name: 'Konkola Copper Mines', date: '2026-04-20', amount: 100000, method: 'bank_transfer', reference: 'BNK-202604-001', allocated_to_invoice: 'inv-002', recorded_by: 'Admin', notes: 'Partial payment — cheque cleared' },
+  { id: 'pay-001', account_id: 'acc-002', account_name: 'Konkola Copper Mines', date: '2026-04-20', amount: 100000, method: 'bank_transfer', reference: 'BNK-202604-001', allocated_to_invoice: 'inv-002', recorded_by: 'Admin', notes: 'Partial payment - cheque cleared' },
   { id: 'pay-002', account_id: 'acc-003', account_name: 'DHL Zambia Ltd', date: '2026-05-01', amount: 50000, method: 'mobile_money', reference: 'MM-2026050100', allocated_to_invoice: null, recorded_by: 'Admin', notes: 'Top-up of prepaid balance' },
 ];
 
@@ -213,7 +213,7 @@ const DEMO_OTP_ORDERS: OtpOrder[] = [
   },
   {
     id: 'otp-004', order_number: 'OTP-2026-004',
-    account_id: 'acc-004', account_name: 'Government of Zambia – MOH',
+    account_id: 'acc-004', account_name: 'Government of Zambia - MOH',
     vehicle_plate: 'GRZ 0042', driver_name: 'Esther Lungu',
     product: 'diesel', requested_litres: 300, requested_amount: null,
     otp_code: '915834', status: 'pending',

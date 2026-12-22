@@ -115,7 +115,7 @@ export function VarianceReport() {
   }, [rows]);
 
   const dateRangeLabel = dateRange.start && dateRange.end
-    ? `${fmtDateLabel(dateRange.start)} – ${fmtDateLabel(dateRange.end)}`
+    ? `${fmtDateLabel(dateRange.start)} - ${fmtDateLabel(dateRange.end)}`
     : undefined;
 
   const handleExportCsv = () => {
@@ -197,7 +197,7 @@ export function VarianceReport() {
                             <Table.Td fz="xs" c="dimmed">{row.shiftId}</Table.Td>
                             <Table.Td fw={500}>{row.attendantName}</Table.Td>
                             <Table.Td fz="xs">{formatDateTime(row.startTime)}</Table.Td>
-                            <Table.Td fz="xs">{row.endTime ? formatDateTime(row.endTime) : '—'}</Table.Td>
+                            <Table.Td fz="xs">{row.endTime ? formatDateTime(row.endTime) : '-'}</Table.Td>
                             <Table.Td ta="right" fw={600}>{formatMoney(row.totalSales)}</Table.Td>
                             <Table.Td ta="right">
                               <Text c={row.variance < 0 ? 'red' : 'green'} fw={700} fz="sm">
@@ -269,7 +269,7 @@ export function VarianceReport() {
                 <tr key={row.shiftId}>
                   <td className="bold">{row.attendantName}</td>
                   <td>{formatDateTime(row.startTime)}</td>
-                  <td>{row.endTime ? formatDateTime(row.endTime) : '—'}</td>
+                  <td>{row.endTime ? formatDateTime(row.endTime) : '-'}</td>
                   <td className="num bold">{formatMoney(row.totalSales)}</td>
                   <td className={`num ${row.variance < 0 ? 'red' : 'green'}`}>{formatMoney(row.variance)}</td>
                   <td>{row.variance < 0 ? 'Under' : 'Over'}</td>

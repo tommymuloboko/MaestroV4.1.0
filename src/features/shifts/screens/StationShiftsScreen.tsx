@@ -1,6 +1,6 @@
 import { useAccess } from '@/features/access/useAccess';
 /**
- * StationShiftsScreen — manage station-level shifts.
+ * StationShiftsScreen - manage station-level shifts.
  *
  * Lifecycle:  Open → Assign Attendants → Close → Cash-up → Summary
  * Uses the /api/shifts backend endpoints.
@@ -93,7 +93,7 @@ export function StationShiftsScreen() {
   };
 
   const handleDemoSubmitCashup = async () => {
-    notifications.show({ color: 'green', title: 'Cash-Up Submitted (Demo)', message: 'This was a demo — nothing was saved.' });
+    notifications.show({ color: 'green', title: 'Cash-Up Submitted (Demo)', message: 'This was a demo - nothing was saved.' });
     setDemoShiftCashupOpen(false);
   };
 

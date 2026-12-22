@@ -75,7 +75,7 @@ export function TankReportScreen({report}:{report:TankReport}){
   const saved=receipts.data?.[selected];
   const failed=result.isError||receipts.isError;
   const loading=result.isLoading||receipts.isLoading;
-  const scope=from===to?to:from+' – '+to;
+  const scope=from===to?to:from+' - '+to;
   return <div id="report-content" className="fuel-reports">
     <div className="fr-head">
       <div><Link className="no-print" to={'/reports?library=tanks&day='+day}>← Tank &amp; Wet Stock Reports</Link>

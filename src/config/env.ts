@@ -16,7 +16,7 @@ const envApiUrl = envSchema.VITE_API_URL ?? 'http://localhost:3000/api';
 const envWsUrl = envSchema.VITE_WS_URL ?? 'ws://localhost:3000/ws';
 
 export const env = {
-  /** API URL — in production, only the user-entered localStorage value is used.
+  /** API URL - in production, only the user-entered localStorage value is used.
    *  The baked-in .env fallback is dev-only. */
   get apiUrl(): string {
     if (import.meta.env.PROD) {
@@ -25,7 +25,7 @@ export const env = {
     }
     return getResolvedApiUrl(envApiUrl);
   },
-  /** WebSocket URL — same policy as apiUrl. */
+  /** WebSocket URL - same policy as apiUrl. */
   get wsUrl(): string {
     if (import.meta.env.PROD) {
       const ip = getServerIp();

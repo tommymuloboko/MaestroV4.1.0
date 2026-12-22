@@ -1,6 +1,6 @@
 import { useAccess } from '@/features/access/useAccess';
 /**
- * AttendantsScreen — full CRUD for attendants.
+ * AttendantsScreen - full CRUD for attendants.
  * Lists all attendants with search, create, edit and delete.
  */
 

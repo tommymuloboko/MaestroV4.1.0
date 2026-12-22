@@ -1,4 +1,4 @@
-// ─── Fuel POS — TypeScript types ─────────────────────────────────────────────
+// ─── Fuel POS - TypeScript types ─────────────────────────────────────────────
 
 export type AccountType = 'prepaid' | 'postpaid';
 export type AccountStatus = 'active' | 'suspended' | 'closed';
@@ -51,7 +51,7 @@ export interface FuelDriver {
   account_id: string;
   name: string;
   phone: string;
-  pin_hash: string;              // stored hashed — never shown
+  pin_hash: string;              // stored hashed - never shown
   rfid_tag: string | null;
   auth_method: AuthMethod;
   active: boolean;

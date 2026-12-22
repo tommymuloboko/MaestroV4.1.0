@@ -1,0 +1,19 @@
+.cs-section{display:flex;flex-direction:column;min-width:0}
+.cs-head{display:flex;align-items:center;gap:.75em;min-width:0}
+.cs-toggle{
+  flex:1;min-width:0;display:flex;align-items:center;gap:.6em;
+  background:none;border:0;padding:.15em 0;margin:0;cursor:pointer;
+  font:inherit;color:inherit;text-align:left;
+}
+.cs-icon{flex:none;width:1.35em;height:1.35em;color:#e80062}
+.cs-title{font-size:1.05em;font-weight:750;white-space:nowrap}
+.cs-summary{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:.85em;font-weight:600;color:#6b7591;
+  background:#f1f3f9;border-radius:999px;padding:.2em .7em;
+}
+.cs-chevron{flex:none;width:1.2em;height:1.2em;margin-left:auto;color:#6b7591;transition:transform 150ms ease}
+.cs-section[data-open="true"] .cs-chevron{transform:rotate(180deg)}
+.cs-actions{flex:none;display:flex;align-items:center;gap:.5em}
+.cs-body{padding-top:.6em;min-width:0}
+.cs-toggle:focus-visible{outline:2px solid #e80062;outline-offset:3px;border-radius:6px}

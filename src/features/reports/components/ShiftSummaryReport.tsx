@@ -34,9 +34,9 @@ function fmtDateLabel(d: Date) {
 }
 
 function getDuration(start: string, end: string): string {
-  if (!end) return '—';
+  if (!end) return '-';
   const ms = new Date(end).getTime() - new Date(start).getTime();
-  if (ms < 0) return '—';
+  if (ms < 0) return '-';
   const h = Math.floor(ms / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);
   return `${h}h ${m}m`;
@@ -130,7 +130,7 @@ export function ShiftSummaryReport() {
   }, [data]);
 
   const dateRangeLabel = dateRange.start && dateRange.end
-    ? `${fmtDateLabel(dateRange.start)} – ${fmtDateLabel(dateRange.end)}`
+    ? `${fmtDateLabel(dateRange.start)} - ${fmtDateLabel(dateRange.end)}`
     : undefined;
 
   const handleExportCsv = () => {
@@ -219,7 +219,7 @@ export function ShiftSummaryReport() {
                       <Table.Tr key={row.shiftId}>
                         <Table.Td fw={500}>{row.attendantName}</Table.Td>
                         <Table.Td fz="xs">{formatDateTime(row.startTime)}</Table.Td>
-                        <Table.Td fz="xs">{row.endTime ? formatDateTime(row.endTime) : '—'}</Table.Td>
+                        <Table.Td fz="xs">{row.endTime ? formatDateTime(row.endTime) : '-'}</Table.Td>
                         <Table.Td fz="xs" c="dimmed">{getDuration(row.startTime, row.endTime)}</Table.Td>
                         <Table.Td ta="right" fw={600}>{formatMoney(row.totalSales)}</Table.Td>
                         <Table.Td ta="right">{formatVolume(row.totalVolume)}</Table.Td>
@@ -290,7 +290,7 @@ export function ShiftSummaryReport() {
                 <tr key={row.shiftId}>
                   <td className="bold">{row.attendantName}</td>
                   <td>{formatDateTime(row.startTime)}</td>
-                  <td>{row.endTime ? formatDateTime(row.endTime) : '—'}</td>
+                  <td>{row.endTime ? formatDateTime(row.endTime) : '-'}</td>
                   <td className="dim">{getDuration(row.startTime, row.endTime)}</td>
                   <td className="num bold">{formatMoney(row.totalSales)}</td>
                   <td className="num">{formatVolume(row.totalVolume)}</td>

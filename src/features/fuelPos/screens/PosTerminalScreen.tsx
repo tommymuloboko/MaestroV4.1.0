@@ -7,8 +7,10 @@ import {
   IconClock, IconUser, IconSearch, IconCircleX, IconTrash,
   IconLock, IconLogout, IconDiscount2,
   IconRefresh, IconAlertTriangle, IconCircleCheck,
-  IconSettings, IconBolt,
+  IconSettings, IconBolt, IconArrowLeft,
 } from '@tabler/icons-react';
+import { useNavigate } from 'react-router-dom';
+import { paths } from '@/routes/paths';
 import { useAuth } from '@/hooks/useAuth';
 import { useStationConfig } from '@/hooks/useStationConfig';
 import { TankCard } from '@/features/tanks/components/TankCard';
@@ -29,7 +31,7 @@ import type { CartTransaction, PaymentMethod } from '../types/pumpsales';
 function pumpDisplay(p:Pump){
   const sale=p.currentTransaction;
   const grades=[...new Set(p.nozzles.map(n=>n.fuelType).filter(Boolean))];
-  return {id:p.number,grade:sale?.fuelType||grades.join(' / ')||'—',
+  return {id:p.number,grade:sale?.fuelType||grades.join(' / ')||'-',
     status:p.status.charAt(0).toUpperCase()+p.status.slice(1),
     amount:sale?.amount,litres:sale?.volume,nozzles:p.nozzles.length};
 }
@@ -150,11 +152,11 @@ function PumpCard({ pump, selected, onClick }: { pump: ReturnType<typeof pumpDis
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', fontSize: 11, gap: 0 }}>
         <div>
           <div style={{ color: T.muted, marginBottom: 1, fontSize: 10 }}>Amount</div>
-          <div style={{ fontWeight: 700, color: T.txt }}>{pump.amount==null?'—':'K '+pump.amount.toFixed(2)}</div>
+          <div style={{ fontWeight: 700, color: T.txt }}>{pump.amount==null?'-':'K '+pump.amount.toFixed(2)}</div>
         </div>
         <div>
           <div style={{ color: T.muted, marginBottom: 1, fontSize: 10 }}>Volume</div>
-          <div style={{ fontWeight: 700, color: T.txt }}>{pump.litres==null?'—':pump.litres.toFixed(2)+' L'}</div>
+          <div style={{ fontWeight: 700, color: T.txt }}>{pump.litres==null?'-':pump.litres.toFixed(2)+' L'}</div>
         </div>
         <div>
           <div style={{ color: T.muted, marginBottom: 1, fontSize: 10 }}>Nozzles</div>
@@ -170,6 +172,13 @@ export function PosTerminalScreen() {
   const {can}=useAccess();
   const { user }                    = useAuth();
   const { stationName: _station }   = useStationConfig();
+  const navigate = useNavigate();
+  // Return to wherever the POS was opened from; fall back to the dashboard
+  // when the POS was the first page loaded.
+  const goBack = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else navigate(paths.dashboard);
+  };
 
   const pumpQuery=useLivePumps();
   const tankQuery=useQuery({queryKey:queryKeys.tanks.list(),queryFn:getTanks,enabled:can('tanks.levels'),refetchInterval:15000});
@@ -243,12 +252,26 @@ export function PosTerminalScreen() {
       {/* HEADER */}
       <div style={{ flexShrink: 0, height: 50, background: T.hdr, borderBottom: `3px solid ${T.accent}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            type="button"
+            onClick={goBack}
+            title="Back to Maestro Station"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer',
+              background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.25)',
+              borderRadius: 6, padding: '5px 12px 5px 8px', marginRight: 6,
+              fontSize: 12, fontWeight: 600, color: '#fff',
+            }}
+          >
+            <IconArrowLeft size={16} />
+            Back
+          </button>
           <IconGasStation size={20} color="#fff" />
           <span style={{ fontWeight: 700, fontSize: 14, color: '#fff' }}>Maestro Fuel POS</span>
           <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginLeft: 4 }}>{stationName}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>Shift A &nbsp;�&nbsp; {timeStr}</span>
+          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>Shift A &nbsp;·&nbsp; {timeStr}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, border: '1px solid rgba(87,217,163,0.35)', background: 'rgba(87,217,163,0.08)', borderRadius: 4, padding: '3px 9px' }}>
             <IconCircleCheck size={12} color="#57d9a3" />
             <span style={{ fontSize: 11, fontWeight: 600, color: '#57d9a3' }}>Online</span>
@@ -344,7 +367,7 @@ export function PosTerminalScreen() {
           </div>
         </div>
 
-        {/* RIGHT � checkout */}
+        {/* RIGHT - checkout */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto' }}>
           <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: '11px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

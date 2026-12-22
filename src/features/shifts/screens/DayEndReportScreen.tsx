@@ -1,5 +1,5 @@
 /**
- * DayEndReportScreen — Z-Read / Day-End bundle combining Day + Night shifts.
+ * DayEndReportScreen - Z-Read / Day-End bundle combining Day + Night shifts.
  *
  * Loaded from localStorage using the date key.
  * Shows both shift summaries side-by-side and combined totals.

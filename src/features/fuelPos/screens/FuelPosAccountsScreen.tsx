@@ -133,7 +133,7 @@ export function FuelPosAccountsScreen() {
     },
     {
       key: 'credit', header: 'Credit Limit',
-      render: (a: FuelAccount) => a.account_type === 'postpaid' ? <Text size="sm">{fmtZMW(a.credit_limit)}</Text> : <Text size="sm" c="dimmed">—</Text>,
+      render: (a: FuelAccount) => a.account_type === 'postpaid' ? <Text size="sm">{fmtZMW(a.credit_limit)}</Text> : <Text size="sm" c="dimmed">-</Text>,
     },
     { key: 'contact', header: 'Contact', render: (a: FuelAccount) => <Text size="sm">{a.contact_person}</Text> },
     {
@@ -149,7 +149,7 @@ export function FuelPosAccountsScreen() {
 
   return (
     <Screen
-      title="Fuel POS — Accounts"
+      title="Fuel POS - Accounts"
       actions={
         <Group gap="sm">
           <TextInput placeholder="Search accounts…" leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={240} />

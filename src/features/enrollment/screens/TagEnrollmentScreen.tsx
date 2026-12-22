@@ -1,9 +1,9 @@
 /**
- * TagEnrollmentScreen — Register & assign RFID tags via a dedicated enrollment reader.
+ * TagEnrollmentScreen - Register & assign RFID tags via a dedicated enrollment reader.
  *
  * Flow:
  *   1. Register the enrollment reader (IP + port)
- *   2. Cards scanned on the reader appear as "Pending" — not yet saved to DB
+ *   2. Cards scanned on the reader appear as "Pending" - not yet saved to DB
  *   3. Manager clicks "Register" to save, or "Dismiss" to discard
  *   4. Once registered, manager assigns the tag to an attendant
  */
@@ -89,7 +89,7 @@ export function TagEnrollmentScreen() {
   const tags = tagsQuery.data?.tags ?? [];
   const attendants = attendantsQuery.data?.attendants ?? [];
 
-  // Attendant options for the Select dropdown — show all, indicate if already tagged
+  // Attendant options for the Select dropdown - show all, indicate if already tagged
   const attendantOptions = attendants.map(a => ({
     value: a.id,
     label: a.rfid_tag ? `${a.full_name} (has tag)` : a.full_name,

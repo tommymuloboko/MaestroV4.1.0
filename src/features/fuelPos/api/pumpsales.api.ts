@@ -1,5 +1,5 @@
 /**
- * Pump Sales API – Fetch uncleared attendant transactions for POS
+ * Pump Sales API - Fetch uncleared attendant transactions for POS
  */
 
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -8,7 +8,7 @@ import { endpoints } from '@/lib/api/endpoints';
 import type { PumpSalesTransaction } from '../types/pumpsales';
 
 // ---------------------------------------------------------------------------
-// Demo data – shown when the backend is offline
+// Demo data - shown when the backend is offline
 // ---------------------------------------------------------------------------
 const DEMO_TX: PumpSalesTransaction[] = [
   { id: 'tx-001', pumpNo: 1, txNo: 'TXN-1001', attendantId: 'att-1', attendantName: 'Mary Banda',   product: 'Diesel',   qtyLitres: 25.50, amount: 382.50, time: '08:15', status: 'Pending' },
@@ -35,7 +35,7 @@ export function usePumpSalesTransactions(pumpId: number | null, enabled: boolean
         );
         return data.filter((tx) => tx.status === 'Pending');
       } catch {
-        // Backend offline – return demo data for this pump
+        // Backend offline - return demo data for this pump
         return DEMO_TX.filter((tx) => tx.pumpNo === pumpId && tx.status === 'Pending');
       }
     },

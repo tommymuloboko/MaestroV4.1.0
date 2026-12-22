@@ -43,7 +43,7 @@ export function FinanceReportScreen({report}:{report:FinanceReport}){
   const combined=profit||slug==='revenue-summary';
   const [source,setSource]=useState(ar?'station':combined?'combined':slug==='expenses'?'expenses':'register');
   const current=source==='station'&&ar;
-  const scope=current?'Current balances':ar?'As of '+to:from+' – '+to;
+  const scope=current?'Current balances':ar?'As of '+to:from+' - '+to;
   const ready=!!station&&(current||(ar?!!to:valid({from,to}))&&to<=today);
   const sourceName=source==='device'?'Fuel POS invoices · all accounts on this device':
     source==='station'?'Station records':combined?'Fuel and local inventory':source==='expenses'?'Local expenses':'Local finance register';

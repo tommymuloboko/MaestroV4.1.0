@@ -59,7 +59,7 @@ export function FuelPosReportsScreen() {
   const creditAlerts = accounts.filter(a => a.account_type === 'postpaid' && a.credit_limit > 0 && (a.current_balance / a.credit_limit) >= 0.8).length;
 
   return (
-    <Screen title="Fuel POS — Reports">
+    <Screen title="Fuel POS - Reports">
       <Stack gap="lg">
         {/* Summary Stats */}
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
@@ -92,14 +92,14 @@ export function FuelPosReportsScreen() {
                     <Table.Td><Badge color={a.account_type === 'prepaid' ? 'teal' : 'grape'} variant="light" size="xs">{a.account_type.toUpperCase()}</Badge></Table.Td>
                     <Table.Td ta="right">{a.totalLitres.toLocaleString('en-ZM', { maximumFractionDigits: 1 })} L</Table.Td>
                     <Table.Td ta="right" fw={600}>{fmtZMW(a.totalAmount)}</Table.Td>
-                    <Table.Td ta="right" c={a.outstanding > 0 ? 'orange' : 'dimmed'}>{a.outstanding > 0 ? fmtZMW(a.outstanding) : '—'}</Table.Td>
+                    <Table.Td ta="right" c={a.outstanding > 0 ? 'orange' : 'dimmed'}>{a.outstanding > 0 ? fmtZMW(a.outstanding) : '-'}</Table.Td>
                     <Table.Td>
                       {a.account_type === 'postpaid' && a.credit_limit > 0 ? (
                         <Box w={120}>
                           <Progress value={a.creditPct} color={a.creditPct >= 80 ? 'red' : a.creditPct >= 60 ? 'orange' : 'teal'} size="sm" />
                           <Text size="xs" c="dimmed">{a.creditPct.toFixed(0)}% of {fmtZMW(a.credit_limit)}</Text>
                         </Box>
-                      ) : <Text size="xs" c="dimmed">—</Text>}
+                      ) : <Text size="xs" c="dimmed">-</Text>}
                     </Table.Td>
                   </Table.Tr>
                 ))}
@@ -152,8 +152,8 @@ export function FuelPosReportsScreen() {
                   <Table.Tr>
                     <Table.Th>Account</Table.Th>
                     <Table.Th ta="right">Current</Table.Th>
-                    <Table.Th ta="right">0–30 Days</Table.Th>
-                    <Table.Th ta="right">31–60 Days</Table.Th>
+                    <Table.Th ta="right">0-30 Days</Table.Th>
+                    <Table.Th ta="right">31-60 Days</Table.Th>
                     <Table.Th ta="right">60+ Days</Table.Th>
                     <Table.Th ta="right">Total Due</Table.Th>
                   </Table.Tr>
@@ -163,9 +163,9 @@ export function FuelPosReportsScreen() {
                     <Table.Tr key={a.id}>
                       <Table.Td fw={600}>{a.name}</Table.Td>
                       <Table.Td ta="right">{fmtZMW(a.current)}</Table.Td>
-                      <Table.Td ta="right" c={a.overdue30 > 0 ? 'orange' : 'dimmed'}>{a.overdue30 > 0 ? fmtZMW(a.overdue30) : '—'}</Table.Td>
-                      <Table.Td ta="right" c={a.overdue60 > 0 ? 'orange' : 'dimmed'}>{a.overdue60 > 0 ? fmtZMW(a.overdue60) : '—'}</Table.Td>
-                      <Table.Td ta="right" c={a.overdue90 > 0 ? 'red' : 'dimmed'}>{a.overdue90 > 0 ? fmtZMW(a.overdue90) : '—'}</Table.Td>
+                      <Table.Td ta="right" c={a.overdue30 > 0 ? 'orange' : 'dimmed'}>{a.overdue30 > 0 ? fmtZMW(a.overdue30) : '-'}</Table.Td>
+                      <Table.Td ta="right" c={a.overdue60 > 0 ? 'orange' : 'dimmed'}>{a.overdue60 > 0 ? fmtZMW(a.overdue60) : '-'}</Table.Td>
+                      <Table.Td ta="right" c={a.overdue90 > 0 ? 'red' : 'dimmed'}>{a.overdue90 > 0 ? fmtZMW(a.overdue90) : '-'}</Table.Td>
                       <Table.Td ta="right" fw={800} c="red">{fmtZMW(a.current + a.overdue30 + a.overdue60 + a.overdue90)}</Table.Td>
                     </Table.Tr>
                   ))}

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, Badge, Button, Checkbox, Group, Loader, Modal, MultiSelect, Paper, PasswordInput,
   Select, SimpleGrid, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
-import { IconUsers, IconShieldCheck, IconBuildingStore, IconKey, IconHistory, IconPlus, IconSearch } from '@tabler/icons-react';
+import { IconUsers, IconShieldCheck, IconBuildingStore, IconKey, IconHistory, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/lib/api/client';
@@ -12,6 +12,7 @@ import { env } from '@/config/env';
 import { stationUsers } from './stationUsers';
 import { actions, gatedActions, modules, pages, type Directory, type Employee, type Role } from './policy';
 import { useAccess } from './useAccess';
+import { saveStationRole, stationRoleFor, stationRoles } from './localRoles';
 import './access.css';
 
 const icons=[IconUsers,IconShieldCheck,IconBuildingStore,IconKey,IconHistory];
@@ -22,7 +23,7 @@ export function AccessScreen(){
   const {section='users'}=useParams();
   const {session,can}=useAccess();
   const {user}=useAuth();
-  const station=user?stationUsers(api,user,env.apiUrl,localStorage):undefined;
+  const station=user?stationUsers(api,user,env.apiUrl,localStorage,{list:stationRoles,find:stationRoleFor}):undefined;
   const client=useQueryClient();
   const legacy=!!session.data?.legacy;
   const key=['station-directory',env.apiUrl,user?.companyId,user?.stationId,user?.id,legacy];
@@ -36,6 +37,7 @@ export function AccessScreen(){
   const [employee,setEmployee]=useState<Employee>();
   const [ownPassword,setOwnPassword]=useState(false);
   const [reset,setReset]=useState<Employee>();
+  const [removing,setRemoving]=useState<Employee>();
   const [password,setPassword]=useState('');
   const [confirm,setConfirm]=useState('');
   const [saveError,setSaveError]=useState('');
@@ -72,6 +74,24 @@ export function AccessScreen(){
       setSaveError(error instanceof Error?error.message:'Could not save employee.');
     }finally{setSavingUser(false);}
   }
+  const remove=useMutation({
+    gcTime:0, retry:false,
+    mutationFn:async(target:Employee)=>{
+      if(!legacy)return api.post<Directory>('/access/directory',{kind:'delete',id:target.id});
+      if(!station)throw Error('Please sign in again.');
+      await station.remove(target.id);
+      return {...data!,employees:data!.employees.filter(e=>e.id!==target.id)};
+    },
+    onSuccess:(updated,target)=>{
+      client.setQueryData(key,updated);
+      setRemoving(undefined);
+      const kept=updated.employees.some(e=>e.id===target.id);
+      notifications.show({color:kept?'orange':'green',message:kept?
+        target.name+' has transaction history, so the account was disabled instead of deleted.':
+        legacy?target.name+' was removed. Their station account no longer has any role.':target.name+' was deleted.'});
+    },
+    onError:error=>notifications.show({message:error.message,color:'red'}),
+  });
   const save=useMutation({
     gcTime:0, retry:false,
     mutationFn:async(change:Change)=>api.post<Directory>('/access/directory',change),
@@ -107,6 +127,24 @@ export function AccessScreen(){
       error={confirm&&password!==confirm?'Passwords do not match':undefined}/>
   </Stack>;
   const admin=!legacy&&!!session.data?.administrator;
+  // Administrators can always choose role permissions. Without the server's
+  // access service they are saved on this PC (see localRoles.ts).
+  const canEditRoles=!!session.data?.administrator;
+  function saveRole(){
+    if(!legacy){
+      save.mutate({...role,kind:'role'},{onSuccess:updated=>setRoleId(updated.roles.find(r=>r.name===role.name.trim())?.id??roleId)});
+      return;
+    }
+    try{
+      const saved=saveStationRole(role);
+      client.setQueryData(key,{...data!,roles:stationRoles()});
+      void client.invalidateQueries({queryKey:['access']});
+      setRoleId(saved.id);setDraft(undefined);
+      notifications.show({color:'green',message:'Permissions for '+saved.name+' saved on this PC.'});
+    }catch(error){
+      notifications.show({color:'red',message:error instanceof Error?error.message:'Could not save the role.'});
+    }
+  }
   return <Stack className="access-page" gap="md">
     <Group justify="space-between">
       <div><Title order={2}>Access Management</Title><Text c="dimmed" size="sm">Manage employee access across fuel stations.</Text></div>
@@ -119,7 +157,8 @@ export function AccessScreen(){
     })}</nav>
     {legacy&&<Alert color="blue" title="Station accounts">
       New accounts are saved on the station server. This list shows your account and employees registered on this device.
-      Editing access and resetting other employees' passwords require the station access service.
+      {section==='roles'?' Role permissions you choose here are saved on this PC.':
+        ' Editing access and resetting other employees\' passwords require the station access service.'}
     </Alert>}
     <Paper withBorder radius="lg" p="lg">
       <Stack gap="md">
@@ -129,7 +168,7 @@ export function AccessScreen(){
             leftSection={<IconSearch size={16}/>} onChange={e=>setSearch(e.currentTarget.value)}/>}
           {session.data?.administrator&&section==='users'&&<Button leftSection={<IconPlus size={16}/>} onClick={()=>setEmployee({
             name:'',id:'',username:'',stations:stations.slice(0,1).map(s=>s.value),role:'cashier',active:true})}>Add employee</Button>}
-          {admin&&section==='roles'&&<Button leftSection={<IconPlus size={16}/>} onClick={()=>setDraft({id:'',name:'',grants:[]})}>New role</Button>}
+          {canEditRoles&&section==='roles'&&<Button leftSection={<IconPlus size={16}/>} onClick={()=>setDraft({id:'',name:'',grants:[]})}>New role</Button>}
         </Group>
         {staff&&<Table.ScrollContainer minWidth={640}><Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead><Table.Tr>{['Employee','Role','Stations','Status',''].map(label=><Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead>
@@ -141,20 +180,27 @@ export function AccessScreen(){
             <Table.Td><Group gap="xs" justify="flex-end">
               {section==='users'&&e.id===user?.id&&<Button variant="light" color="pink" size="xs" onClick={()=>setOwnPassword(true)}>Change Password</Button>}
               {section==='users'&&admin&&e.role!=='admin'&&e.id!==user?.id&&<Button variant="subtle" color="pink" size="xs" onClick={()=>setReset(e)}>Reset Password</Button>}
-              {admin&&e.role!=='admin'&&<Button variant="light" size="xs" onClick={()=>setEmployee(e)}>{section==='stations'?'Assign stations':'Edit'}</Button>}</Group></Table.Td>
+              {admin&&e.role!=='admin'&&<Button variant="light" size="xs" onClick={()=>setEmployee(e)}>{section==='stations'?'Assign stations':'Edit'}</Button>}
+              {section==='users'&&session.data?.administrator&&e.role!=='admin'&&e.id!==user?.id&&<Button variant="subtle" color="red" size="xs"
+                leftSection={<IconTrash size={14}/>} onClick={()=>setRemoving(e)}>Delete</Button>}</Group></Table.Td>
           </Table.Tr>)}</Table.Tbody></Table>{!employees.length&&<Text py="md">No matching employees</Text>}</Table.ScrollContainer>}
         {section==='roles'&&role&&<>
           <Group align="end">
             <Select label="Role" data={roles} allowDeselect={false} value={role.id||null} placeholder="New role" onChange={v=>{if(v){setRoleId(v);setDraft(undefined);}}}/>
-            <TextInput label="Role name" value={role.name} disabled={!admin||role.id==='admin'} onChange={e=>setDraft({...role,name:e.currentTarget.value})}/>
+            <TextInput label="Role name" value={role.name} disabled={!canEditRoles||role.id==='admin'} onChange={e=>setDraft({...role,name:e.currentTarget.value})}/>
             <Text size="sm" c="dimmed">{role.grants.length} permissions</Text>
-            <Button ml="auto" loading={busy} disabled={!admin||!draft||!role.name.trim()||!role.grants.length||role.id==='admin'}
-              onClick={()=>save.mutate({...role,kind:'role'},{onSuccess:updated=>setRoleId(updated.roles.find(r=>r.name===role.name.trim())?.id??roleId)})}>Save role</Button>
+            {canEditRoles&&role.id!=='admin'&&<Group gap="xs">
+              <Button variant="subtle" size="xs" onClick={()=>setDraft({...role,grants:actions.map(a=>a.id)})}>Tick all</Button>
+              <Button variant="subtle" size="xs" color="gray" onClick={()=>setDraft({...role,grants:[]})}>Clear all</Button>
+            </Group>}
+            <Button ml="auto" loading={busy} disabled={!canEditRoles||!draft||!role.name.trim()||!role.grants.length||role.id==='admin'}
+              onClick={saveRole}>Save role</Button>
           </Group>
+          {role.id==='admin'&&<Text size="sm" c="dimmed">The Administrator role always has every permission. Pick another role, or create a new one, to choose permissions.</Text>}
           <Checkbox.Group value={role.grants} onChange={grants=>setDraft({...role,grants})}>
             {modules.map(([title,prefix])=><div key={prefix} className="access-row"><b>{title}</b>
               <Group gap="md">{actions.filter(a=>a.title===title).map(a=><Checkbox color="pink" key={a.id} value={a.id} label={a.label}
-                disabled={!admin||role.id==='admin'}/>)}</Group></div>)}
+                disabled={!canEditRoles||role.id==='admin'}/>)}</Group></div>)}
           </Checkbox.Group>
         </>}
         {section==='approvals'&&<>
@@ -170,6 +216,16 @@ export function AccessScreen(){
         </Table>{!events.length&&<Text py="md">No matching events</Text>}</Table.ScrollContainer>}
       </Stack>
     </Paper>
+    <Modal opened={!!removing} onClose={()=>{if(!remove.isPending)setRemoving(undefined);}} title="Delete employee" centered>
+      {removing&&<Stack>
+        <Text>Delete <b>{removing.name}</b> ({removing.username})? They will no longer be able to use Maestro-Lite.</Text>
+        {legacy&&<Text size="sm" c="dimmed">The station server keeps the account record, but all of its roles are removed.</Text>}
+        <Group justify="flex-end">
+          <Button variant="default" disabled={remove.isPending} onClick={()=>setRemoving(undefined)}>Cancel</Button>
+          <Button color="red" loading={remove.isPending} onClick={()=>remove.mutate(removing)}>Delete</Button>
+        </Group>
+      </Stack>}
+    </Modal>
     <Modal opened={ownPassword} onClose={()=>setOwnPassword(false)} title="My account" centered>
       {ownPassword&&<ChangePasswordForm/>}
     </Modal>
@@ -191,7 +247,7 @@ export function AccessScreen(){
             onChange={v=>{if(v){setPin('');setEmployee({...employee,role:v});}}}/>
           {!legacy&&<Switch color="pink" label="Active employee" checked={employee.active} onChange={e=>setEmployee({...employee,active:e.currentTarget.checked})}/>}
           {!legacy&&data.roles.find(r=>r.id===employee.role)?.grants.includes('supervisor.approve')&&
-            <PasswordInput label="New supervisor PIN" description="6–12 digits. Leave blank to retain an existing PIN." autoComplete="new-password" value={pin} onChange={e=>setPin(e.currentTarget.value)}/>}
+            <PasswordInput label="New supervisor PIN" description="6-12 digits. Leave blank to retain an existing PIN." autoComplete="new-password" value={pin} onChange={e=>setPin(e.currentTarget.value)}/>}
         </>}
         <MultiSelect disabled={legacy} label="Authorized stations" required data={stations} value={employee.stations} onChange={ids=>setEmployee({...employee,stations:ids})}/>
         {saveError&&<Alert color="red">{saveError}</Alert>}

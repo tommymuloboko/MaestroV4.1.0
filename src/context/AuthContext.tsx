@@ -142,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // to the dashboard.
   useEffect(() => {
     const handleSessionExpired = () => {
-      console.warn('[Auth] Session expired event received — logging out');
+      console.warn('[Auth] Session expired event received - logging out');
       logout();
     };
     window.addEventListener('auth:session-expired', handleSessionExpired);

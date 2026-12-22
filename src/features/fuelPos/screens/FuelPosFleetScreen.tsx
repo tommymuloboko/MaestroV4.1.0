@@ -14,7 +14,7 @@ import type { FuelVehicle, FuelDriver, FuelProduct, AuthMethod } from '../types'
 
 function VehiclesTab() {
   const accounts = AccountsStore.list();
-  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} – ${a.account_name}` }));
+  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} - ${a.account_name}` }));
 
   const [vehicles, setVehicles] = useState<FuelVehicle[]>(() => VehiclesStore.list());
   const [search, setSearch] = useState('');
@@ -64,12 +64,12 @@ function VehiclesTab() {
       key: 'account', header: 'Account',
       render: (v: FuelVehicle) => {
         const a = getAccount(v.account_id);
-        return <Text size="sm">{a ? `${a.account_number} – ${a.account_name}` : '—'}</Text>;
+        return <Text size="sm">{a ? `${a.account_number} - ${a.account_name}` : '-'}</Text>;
       },
     },
     { key: 'product', header: 'Allowed Product', render: (v: FuelVehicle) => <Badge color={v.allowed_product === 'diesel' ? 'orange' : v.allowed_product === 'unleaded' ? 'blue' : 'teal'} variant="light" size="sm">{v.allowed_product.toUpperCase()}</Badge> },
     { key: 'capacity', header: 'Capacity', render: (v: FuelVehicle) => <Text size="sm">{v.tank_capacity_litres} L</Text> },
-    { key: 'daily', header: 'Daily Limit', render: (v: FuelVehicle) => <Text size="sm">{v.daily_limit_litres ? `${v.daily_limit_litres} L` : '—'}</Text> },
+    { key: 'daily', header: 'Daily Limit', render: (v: FuelVehicle) => <Text size="sm">{v.daily_limit_litres ? `${v.daily_limit_litres} L` : '-'}</Text> },
     { key: 'status', header: 'Status', render: (v: FuelVehicle) => <Badge color={v.active ? 'green' : 'gray'} variant="dot" size="sm">{v.active ? 'ACTIVE' : 'INACTIVE'}</Badge> },
     {
       key: 'actions', header: '',
@@ -120,7 +120,7 @@ function VehiclesTab() {
 
 function DriversTab() {
   const accounts = AccountsStore.list();
-  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} – ${a.account_name}` }));
+  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} - ${a.account_name}` }));
 
   const [drivers, setDrivers] = useState<FuelDriver[]>(() => DriversStore.list());
   const [search, setSearch] = useState('');
@@ -163,10 +163,10 @@ function DriversTab() {
     { key: 'phone', header: 'Phone', render: (d: FuelDriver) => <Text size="sm">{d.phone}</Text> },
     {
       key: 'account', header: 'Account',
-      render: (d: FuelDriver) => { const a = getAccount(d.account_id); return <Text size="sm">{a ? a.account_name : '—'}</Text>; },
+      render: (d: FuelDriver) => { const a = getAccount(d.account_id); return <Text size="sm">{a ? a.account_name : '-'}</Text>; },
     },
     { key: 'auth', header: 'Auth Method', render: (d: FuelDriver) => <Badge color="violet" variant="light" size="sm">{AUTH_LABELS[d.auth_method] ?? d.auth_method}</Badge> },
-    { key: 'rfid', header: 'RFID Tag', render: (d: FuelDriver) => <Text size="sm">{d.rfid_tag ?? '—'}</Text> },
+    { key: 'rfid', header: 'RFID Tag', render: (d: FuelDriver) => <Text size="sm">{d.rfid_tag ?? '-'}</Text> },
     { key: 'status', header: 'Status', render: (d: FuelDriver) => <Badge color={d.active ? 'green' : 'gray'} variant="dot" size="sm">{d.active ? 'ACTIVE' : 'INACTIVE'}</Badge> },
     {
       key: 'actions', header: '',
@@ -214,7 +214,7 @@ function DriversTab() {
 
 export function FuelPosFleetScreen() {
   return (
-    <Screen title="Fuel POS — Fleet Management">
+    <Screen title="Fuel POS - Fleet Management">
       <Tabs defaultValue="vehicles" variant="outline">
         <Tabs.List mb="md">
           <Tabs.Tab value="vehicles" leftSection={<IconCar size={15} />}>Vehicles</Tabs.Tab>

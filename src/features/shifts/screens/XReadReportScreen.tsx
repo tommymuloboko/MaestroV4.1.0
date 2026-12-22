@@ -1,5 +1,5 @@
 /**
- * XReadReportScreen — printable X-Read report for a single shift.
+ * XReadReportScreen - printable X-Read report for a single shift.
  *
  * Loaded from localStorage after the manager submits a cashup.
  * Shows full financial breakdown + tank dip readings.

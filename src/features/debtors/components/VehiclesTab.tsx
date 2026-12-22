@@ -1,5 +1,5 @@
 /**
- * VehiclesTab — Vehicle list for a debtor, wired to /api/vehicles.
+ * VehiclesTab - Vehicle list for a debtor, wired to /api/vehicles.
  * Columns: number_plate, mileage, tank_capacity, fuel_type, is_active
  */
 
@@ -120,7 +120,7 @@ export function VehiclesTab({ debtorId }: Props) {
                         <Table.Tr key={v.id}>
                             <Table.Td fw={600} ff="monospace">{v.number_plate}</Table.Td>
                             <Table.Td ta="right">{v.mileage.toLocaleString()}</Table.Td>
-                            <Table.Td ta="right">{v.tank_capacity ?? '—'}</Table.Td>
+                            <Table.Td ta="right">{v.tank_capacity ?? '-'}</Table.Td>
                             <Table.Td>{v.fuel_type}</Table.Td>
                             <Table.Td>
                                 <Badge color={v.is_active ? 'green' : 'gray'} size="sm">

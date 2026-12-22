@@ -1,5 +1,5 @@
 /**
- * API Adapter – provides the real API service for backend operations.
+ * API Adapter - provides the real API service for backend operations.
  *
  * Connects to the Node.js backend at localhost:3000/api.
  * All mock functionality has been removed - system runs on real data only.
@@ -100,7 +100,7 @@ export interface IApiService {
   getDashboardAlerts(): Promise<TankAlert[]>;
   getRecentUnverifiedShifts(): Promise<Shift[]>;
 
-  // Settings – Attendants
+  // Settings - Attendants
   getAttendants(): Promise<Attendant[]>;
   getAttendant(id: string): Promise<Attendant>;
   createAttendant(data: Partial<Attendant>): Promise<Attendant>;

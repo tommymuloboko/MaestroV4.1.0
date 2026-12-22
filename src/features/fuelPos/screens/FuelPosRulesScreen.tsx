@@ -22,7 +22,7 @@ export function FuelPosRulesScreen() {
   const isAdmin = user?.role?.toLowerCase() === 'admin';
 
   const accounts = AccountsStore.list();
-  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} – ${a.account_name}` }));
+  const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} - ${a.account_name}` }));
 
   const [rules, setRules] = useState<FuelingRule[]>(() => RulesStore.list());
   const [modalOpen, setModalOpen] = useState(false);
@@ -65,21 +65,21 @@ export function FuelPosRulesScreen() {
     { key: 'label', header: 'Rule Name', render: (r: FuelingRule) => <Text size="sm" fw={600}>{r.label}</Text> },
     {
       key: 'account', header: 'Account',
-      render: (r: FuelingRule) => { const a = getAccount(r.account_id); return <Text size="sm">{a ? a.account_name : '—'}</Text>; },
+      render: (r: FuelingRule) => { const a = getAccount(r.account_id); return <Text size="sm">{a ? a.account_name : '-'}</Text>; },
     },
     {
       key: 'product', header: 'Product',
       render: (r: FuelingRule) => <Badge color={r.allowed_products === 'diesel' ? 'orange' : r.allowed_products === 'unleaded' ? 'blue' : 'teal'} variant="light" size="sm">{r.allowed_products.toUpperCase()}</Badge>,
     },
-    { key: 'litres', header: 'Max Litres/Txn', render: (r: FuelingRule) => <Text size="sm">{r.max_litres_per_transaction ? `${r.max_litres_per_transaction} L` : '—'}</Text> },
-    { key: 'amount', header: 'Max Amount/Txn', render: (r: FuelingRule) => <Text size="sm">{r.max_amount_per_transaction ? `K ${r.max_amount_per_transaction.toLocaleString()}` : '—'}</Text> },
+    { key: 'litres', header: 'Max Litres/Txn', render: (r: FuelingRule) => <Text size="sm">{r.max_litres_per_transaction ? `${r.max_litres_per_transaction} L` : '-'}</Text> },
+    { key: 'amount', header: 'Max Amount/Txn', render: (r: FuelingRule) => <Text size="sm">{r.max_amount_per_transaction ? `K ${r.max_amount_per_transaction.toLocaleString()}` : '-'}</Text> },
     {
       key: 'hours', header: 'Allowed Hours',
       render: (r: FuelingRule) => r.allowed_start_hour !== null
-        ? <Badge color="gray" variant="outline" size="sm">{String(r.allowed_start_hour).padStart(2,'0')}:00 – {String(r.allowed_end_hour).padStart(2,'0')}:00</Badge>
+        ? <Badge color="gray" variant="outline" size="sm">{String(r.allowed_start_hour).padStart(2,'0')}:00 - {String(r.allowed_end_hour).padStart(2,'0')}:00</Badge>
         : <Text size="sm" c="dimmed">Any time</Text>,
     },
-    { key: 'freq', header: 'Freq/Day', render: (r: FuelingRule) => <Text size="sm">{r.frequency_per_day ? `${r.frequency_per_day}x` : '—'}</Text> },
+    { key: 'freq', header: 'Freq/Day', render: (r: FuelingRule) => <Text size="sm">{r.frequency_per_day ? `${r.frequency_per_day}x` : '-'}</Text> },
     {
       key: 'status', header: 'Status',
       render: (r: FuelingRule) => <Badge color={r.active ? 'green' : 'gray'} variant="dot" size="sm">{r.active ? 'ACTIVE' : 'OFF'}</Badge>,
@@ -103,7 +103,7 @@ export function FuelPosRulesScreen() {
 
   return (
     <Screen
-      title="Fuel POS — Fueling Rules"
+      title="Fuel POS - Fueling Rules"
       actions={isAdmin ? <Button leftSection={<IconPlus size={16} />} onClick={openCreate} style={{ backgroundColor: '#FB7E14', border: 'none' }}>New Rule</Button> : undefined}
     >
       <Stack gap="md">

@@ -1,7 +1,7 @@
 import { useStationConfig } from './useStationConfig';
 import { useAuth } from './useAuth';
 import { getStoredStationId } from '@/lib/storage/secureStore';
-import { applyPumpConfiguration,stationPumpIds } from '@/features/pumps/api/pumps.normalizers';
+import { applyPumpConfiguration } from '@/features/pumps/api/pumps.normalizers';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query/keys';
 import { pollingIntervals } from '@/config/ui';
@@ -24,8 +24,7 @@ export function usePumpConfiguration(){
     queryFn:()=>JSON.parse(localStorage.getItem(key)??'null'),
     staleTime:Infinity,
   });
-  const name=station===config.stationId?config.stationName||'':'';
-  return {station,key,ids:stationPumpIds(name,query.data??null),hasSavedIds:!!query.data};
+  return {station,key,ids:query.data??null,hasSavedIds:!!query.data};
 }
 
 export function useLivePumps() {
@@ -36,9 +35,9 @@ export function useLivePumps() {
   const result=useQuery({
     queryKey: queryKeys.pumps.status(),
     queryFn: getPumpStatus,
-    select:pumps=>({list:applyPumpConfiguration(pumps,ids),missing:pumps.length>0&&!ids&&!pumps.some(p=>p.configurationConfirmed)}),
+    select:pumps=>applyPumpConfiguration(pumps,ids),
     refetchInterval: interval,
     staleTime: interval / 2,
   });
-  return {...result,data:result.data?.list,configurationMissing:result.data?.missing??false};
+  return result;
 }

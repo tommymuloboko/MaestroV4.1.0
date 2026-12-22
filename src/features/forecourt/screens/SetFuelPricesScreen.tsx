@@ -231,7 +231,7 @@ export function SetFuelPricesScreen() {
                         </Text>
                       ) : (
                         <Text size="sm" c="dimmed">
-                          —
+                          -
                         </Text>
                       )}
                     </Table.Td>

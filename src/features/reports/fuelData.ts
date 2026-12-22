@@ -114,7 +114,7 @@ export function compareSales(a:PtsLiveTransaction[],b:PtsLiveTransaction[],range
   const totals=(rows:PtsLiveTransaction[])=>aggregate(rows,()=>'', [''])[0];
   const first=totals(a),second=totals(b);
   const diff=(name:string,x:number,y:number)=>[name,x,y,round(x-y),y?round((x-y)*100/y):null];
-  const label=(r:Range)=>r.from+' – '+r.to;
+  const label=(r:Range)=>r.from+' - '+r.to;
   return {headers:['Metric',label(range),label(other),'Difference','Change (%)'],rows:[
     diff('Litres sold',first.volume,second.volume),diff('Revenue (ZMW)',first.amount,second.amount),
     diff('Transactions',first.count,second.count)],

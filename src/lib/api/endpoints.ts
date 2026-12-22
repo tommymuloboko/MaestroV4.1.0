@@ -1,5 +1,5 @@
 /**
- * API Endpoints – mirrors backend at maestro-lite.onrender.com/api
+ * API Endpoints - mirrors backend at maestro-lite.onrender.com/api
  */
 export const endpoints = {
   // Auth
@@ -90,7 +90,7 @@ export const endpoints = {
     tankDeliveries: '/pts/reports/tank-deliveries',
   },
 
-  // Reports — no dedicated endpoints; derived from shifts + transactions
+  // Reports - no dedicated endpoints; derived from shifts + transactions
 
   // Settings
   settings: {

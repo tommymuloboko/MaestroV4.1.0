@@ -1,5 +1,5 @@
 /**
- * RFID Tags API — calls /api/rfid/tags on the backend.
+ * RFID Tags API - calls /api/rfid/tags on the backend.
  */
 
 import { api } from '@/lib/api/client';

@@ -56,7 +56,7 @@ export function PumpsConfigPanel() {
   }
   return <Stack>
     <Alert color="blue" title="PTS-2 pump configuration">
-      The controller list takes priority. If the server only sends status readings, enter the exact configured pump numbers or load a PumpsConfiguration JSON export for this station. Only pump numbers are saved on this device. Replace the export after controller changes.
+      Pumps are detected automatically from the PTS-2 controller. Optional: to show only specific pumps on this device, enter their numbers or load a PumpsConfiguration JSON export. Clear the saved list to go back to automatic detection.
       <form onSubmit={event=>{
         event.preventDefault();
         const value=String(new FormData(event.currentTarget).get('ids')??'').trim();
@@ -92,8 +92,7 @@ export function PumpsConfigPanel() {
 }
 
 function PumpReadings(){
-  const { data: pumps, isLoading, error, configurationMissing } = useLivePumps();
-  if(configurationMissing)return <Alert color="orange">Status readings received without configuration. Confirm the pump numbers above to enable monitoring and alerts.</Alert>;
+  const { data: pumps, isLoading, error } = useLivePumps();
 
   if (isLoading) {
     return (
@@ -194,7 +193,7 @@ function PumpReadings(){
                       <Table.Td fw={500}>
                         {pump.lastUpdated
                           ? new Date(pump.lastUpdated).toLocaleTimeString()
-                          : '—'}
+                          : '-'}
                       </Table.Td>
                     </Table.Tr>
                   </Table.Tbody>

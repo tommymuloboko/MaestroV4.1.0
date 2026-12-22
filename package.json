@@ -2,7 +2,7 @@
   "name": "maestro-lite",
   "private": true,
   "version": "1.0.0",
-  "description": "Maestro-Lite — Fuel Station Backoffice Desktop App",
+  "description": "Maestro-Lite - Fuel Station Backoffice Desktop App",
   "author": "Maestro Software <support@maestro.com>",
   "license": "MIT",
   "main": "electron/main.cjs",
@@ -102,5 +102,12 @@
     "typescript-eslint": "^8.46.4",
     "vite": "^7.2.4",
     "wait-on": "^9.0.3"
+  },
+  "allowScripts": {
+    "electron@28.3.3": true,
+    "@swc/core@1.15.30": true,
+    "electron-winstaller@5.4.0": true,
+    "usb@2.17.0": true,
+    "esbuild@0.28.2": true
   }
 }

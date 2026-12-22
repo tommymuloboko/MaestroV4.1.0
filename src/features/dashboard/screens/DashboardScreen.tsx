@@ -41,7 +41,7 @@ function fmtDuration(minutes: number): string {
 }
 
 function fmtDateTime(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -88,7 +88,7 @@ export default function DashboardScreen() {
       const transaction = pump.currentTransaction;
       activity.push({
         id: `live-pump-${pump.id}`,
-        title: `Fueling in progress — Pump ${pump.number}`,
+        title: `Fueling in progress - Pump ${pump.number}`,
         detail: `${transaction.volume.toFixed(2)} L · ${transaction.fuelType}`,
         timestamp: transaction.startTime,
         icon: IconDroplet,
@@ -99,7 +99,7 @@ export default function DashboardScreen() {
     for (const transaction of day === today ? reportTransactions : []) {
       activity.push({
         id: `sale-${transaction.Pump}-${transaction.Transaction}-${transaction.DateTime}`,
-        title: `Fuel sale — Pump ${transaction.Pump}`,
+        title: `Fuel sale - Pump ${transaction.Pump}`,
         detail: `${transaction.Volume.toFixed(2)} L · ${transaction.FuelGradeName || 'Fuel'}`,
         timestamp: transaction.DateTime,
         icon: IconGasStation,
@@ -110,7 +110,7 @@ export default function DashboardScreen() {
     for (const cashup of summary?.recent_cashups ?? []) {
       activity.push({
         id: `cashup-${cashup.id}`,
-        title: `Shift cash-up — ${cashup.attendant_name ?? 'Attendant'}`,
+        title: `Shift cash-up - ${cashup.attendant_name ?? 'Attendant'}`,
         detail: `${formatMoney(Number(cashup.declared_total))} declared`,
         timestamp: cashup.created_at,
         icon: IconClockPlay,
@@ -122,7 +122,7 @@ export default function DashboardScreen() {
       for (const alarm of tank.alarms ?? []) {
         activity.push({
           id: `alarm-${tank.id}-${alarm.time}`,
-          title: `Tank ${tank.number} alert — ${alarm.message}`,
+          title: `Tank ${tank.number} alert - ${alarm.message}`,
           detail: `${tank.fuelType} · ${tank.currentLevel.toFixed(0)}% full`,
           timestamp: alarm.time,
           icon: IconAlertTriangle,
@@ -132,7 +132,7 @@ export default function DashboardScreen() {
       for (const delivery of tank.deliveries ?? []) {
         activity.push({
           id: `delivery-${delivery.id}`,
-          title: `Delivery recorded — Tank ${tank.number}`,
+          title: `Delivery recorded - Tank ${tank.number}`,
           detail: `${delivery.volumeDelivered.toLocaleString()} L · ${tank.fuelType}`,
           timestamp: delivery.endTime,
           icon: IconTruckDelivery,

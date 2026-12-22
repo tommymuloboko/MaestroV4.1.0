@@ -58,7 +58,7 @@ export function TankGauge({percent, volume, color, unavailable}: GaugeProps) {
       {[100,75,50,25,0].map((v,i)=><text key={v} x="302" y={Math.max(26,Math.min(153,18+i*36.25))} fontSize="12" fill="#091021" stroke="#ffffffba" strokeWidth="2" paintOrder="stroke" fontWeight="800">{v}%</text>)}
     </g>
     <g textAnchor="middle" fontWeight="850" fill="#070f1b">
-      <text x="179" y="80" fontSize="43" stroke="#ffffffbd" strokeWidth="3" paintOrder="stroke">{unavailable ? '—' : percent.toFixed(0)+'%'}</text>
+      <text x="179" y="80" fontSize="43" stroke="#ffffffbd" strokeWidth="3" paintOrder="stroke">{unavailable ? '-' : percent.toFixed(0)+'%'}</text>
       <rect x="116" y="87" width="126" height="27" rx="13" fill="#ffffffe6"/>
       <text x="179" y="107" fontSize="19">{unavailable ? 'Unavailable' : volume}</text>
     </g>

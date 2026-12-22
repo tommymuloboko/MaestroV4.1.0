@@ -8,9 +8,8 @@ import { DatePickerInput, TimeInput } from '@mantine/dates';
 import { IconGasStation, IconDroplet } from '@tabler/icons-react';
 import { Screen } from '@/layouts/Screen';
 import { formatMoney } from '@/lib/utils/money';
-import { api } from '@/lib/api/client';
-import { endpoints } from '@/lib/api/endpoints';
-import { normalizePumpTransactions, type ControllerPumpTransaction } from '../api/pumps.normalizers';
+import { getPtsLiveTransactions } from '@/features/reports/api/ptsLiveReports.api';
+import type { ControllerPumpTransaction } from '../api/pumps.normalizers';
 
 // ─── Helpers ────────────────────────────────────────────────
 
@@ -67,10 +66,24 @@ export function PumpTransactionsScreen() {
     try {
       const startStr = fmtDateTime(dateFrom, `${timeFrom}:00`);
       const endStr = fmtDateTime(dateTo, `${timeTo}:59`);
-      const response = await api.get<unknown>(endpoints.pumps.transactions(pumpNumber), {
-        params: { start: startStr, end: endStr },
-      });
-      setTransactions(normalizePumpTransactions(response));
+      // The station server has no per-pump transactions route, so read the
+      // station-wide report for the period and keep this pump's rows.
+      const response = await getPtsLiveTransactions({ from: startStr, to: endStr });
+      if (!response.success) throw new Error('Transaction report unavailable');
+      const pump = Number(pumpNumber);
+      setTransactions(response.transactions
+        .filter((t) => Number(t.pump) === pump)
+        .map((t) => ({
+          DateTime: t.date_time,
+          Pump: t.pump,
+          FuelGradeName: t.fuel_grade ?? '',
+          Transaction: String(t.transaction_no),
+          Volume: Number(t.volume) || 0,
+          Amount: Number(t.amount) || 0,
+          Price: Number(t.price) || 0,
+          TotalVolume: t.total_volume ?? undefined,
+        }))
+        .sort((a, b) => b.DateTime.localeCompare(a.DateTime)));
     } catch (err) {
       console.error('[PumpTransactions] Fetch error:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch transactions');
@@ -80,7 +93,7 @@ export function PumpTransactionsScreen() {
     }
   }, [pumpNumber, dateFrom, dateTo, timeFrom, timeTo]);
 
-  // Debounced fetch — waits 500ms after the last filter change before fetching
+  // Debounced fetch - waits 500ms after the last filter change before fetching
   useEffect(() => {
     if (!dateFrom || !dateTo || !isValidTime(timeFrom) || !isValidTime(timeTo)) return;
     clearTimeout(debounceRef.current);
@@ -241,7 +254,7 @@ export function PumpTransactionsScreen() {
                       </Table.Td>
                       <Table.Td ta="right">
                         <Text size="sm" c="dimmed" ff="monospace">
-                          {tx.TotalVolume?.toLocaleString('en-US', { maximumFractionDigits: 2 }) ?? '—'}
+                          {tx.TotalVolume?.toLocaleString('en-US', { maximumFractionDigits: 2 }) ?? '-'}
                         </Text>
                       </Table.Td>
                     </Table.Tr>

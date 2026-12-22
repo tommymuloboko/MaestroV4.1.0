@@ -1,6 +1,6 @@
 import { useAccess } from '@/features/access/useAccess';
 /**
- * AdvancedShiftScreen — RFID-driven shift management.
+ * AdvancedShiftScreen - RFID-driven shift management.
  *
  * Simple lifecycle:  Start Shift → Transactions stream in → End Shift → Cash-up per attendant
  */

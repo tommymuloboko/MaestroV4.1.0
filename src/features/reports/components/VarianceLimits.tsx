@@ -14,7 +14,7 @@ export function VarianceLimits({limits,storageKey,onSave}:{
     <div className="variance-bands">
       {levels.map(([label,action],i)=><div key={label} data-rating={label}>
         <strong>{label}</strong>
-        <b>{i===0?'0–'+limits[0].toFixed(2)+'%':i===3?'Above '+limits[2].toFixed(2)+'%':
+        <b>{i===0?'0-'+limits[0].toFixed(2)+'%':i===3?'Above '+limits[2].toFixed(2)+'%':
           'Above '+limits[i-1].toFixed(2)+'% to '+limits[i].toFixed(2)+'%'}</b>
         <span>{action}</span>
       </div>)}

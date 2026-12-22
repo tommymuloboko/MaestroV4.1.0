@@ -1,5 +1,5 @@
 /**
- * Maestro-Lite — Electron Main Process
+ * Maestro-Lite - Electron Main Process
  *
  * This is the entry point for the Electron desktop app.
  * In development it loads from the Vite dev server (localhost:5173).
@@ -10,7 +10,7 @@ const { app, BrowserWindow, Menu, shell, ipcMain, screen, session } = require('e
 const path = require('path');
 
 // ─── Workaround: suppress GPU shader disk-cache errors on some Windows machines ───
-// Only disable the shader cache — NOT the full GPU. Disabling the GPU causes
+// Only disable the shader cache - NOT the full GPU. Disabling the GPU causes
 // software rendering which breaks input hit-boxes in modal overlays on many machines.
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
 app.commandLine.appendSwitch('disable-gpu');
@@ -58,7 +58,7 @@ if (!gotLock) {
 } else {
   app.on('second-instance', (_event,args) => {
     if (mainWindow && args.includes('--setup-support')) return showSupportSetup();
-    // Someone tried to open a second instance — focus existing window
+    // Someone tried to open a second instance - focus existing window
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
@@ -84,7 +84,7 @@ function createWindow() {
     icon: isDev
       ? path.join(__dirname, '..', 'build', 'icon.ico')
       : path.join(path.dirname(app.getPath('exe')), 'icon.ico'),
-    backgroundColor: '#f1f3f5', // light theme bg — avoids white flash
+    backgroundColor: '#f1f3f5', // light theme bg - avoids white flash
     show: false, // show when ready to prevent flicker
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -182,7 +182,7 @@ ipcMain.handle('print:html', async (_event, html) => {
   const os = require('os');
 
   return new Promise((resolve, reject) => {
-    // Write to a temp file — more reliable than data: URLs for large HTML content
+    // Write to a temp file - more reliable than data: URLs for large HTML content
     const tmpFile = path.join(os.tmpdir(), `maestro-print-${Date.now()}.html`);
     try {
       fs.writeFileSync(tmpFile, html, 'utf-8');
@@ -213,7 +213,7 @@ ipcMain.handle('print:html', async (_event, html) => {
         (success, errorType) => {
           printWin.close();
           cleanup();
-          // 'cancelled' means the user closed the dialog — not an error
+          // 'cancelled' means the user closed the dialog - not an error
           if (success || errorType === 'cancelled') {
             resolve(success);
           } else {
@@ -262,7 +262,7 @@ app.whenReady().then(() => {
   //
   // This causes TWO separate failures:
   //
-  // FAILURE A — Server-side 401 (the main symptom)
+  // FAILURE A - Server-side 401 (the main symptom)
   //   Many Express CORS / auth middlewares see Origin: null and treat it as
   //   untrusted. They return 401 BEFORE even reading the Bearer token, which is
   //   why the token is valid but the call still fails.
@@ -270,14 +270,14 @@ app.whenReady().then(() => {
   //   (the same origin the backend already accepts in dev) before the request
   //   leaves the process. The server sees a recognised origin and proceeds.
   //
-  // FAILURE B — Browser-side CORS block (secondary)
+  // FAILURE B - Browser-side CORS block (secondary)
   //   Even if the server responds, Chromium's CORS check validates
   //   Access-Control-Allow-Origin against the document origin (null).
   //   "ACAO: *" does not always satisfy this check for opaque origins.
   //   Fix: use onHeadersReceived to force "ACAO: *" in every response so the
   //   browser always accepts it (spec-compliant for non-credentialed requests).
   //
-  // Both fixes run only in production — dev already works without them.
+  // Both fixes run only in production - dev already works without them.
   if (!isDev) {
     // Fix A: replace null origin on outgoing requests
     session.defaultSession.webRequest.onBeforeSendHeaders(

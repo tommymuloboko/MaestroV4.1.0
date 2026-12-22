@@ -1,11 +1,11 @@
 /**
- * ShiftCashUpModal — Whole-shift cash-up window.
+ * ShiftCashUpModal - Whole-shift cash-up window.
  *
  * Opens automatically after a manager closes a shift.
  * Styled in a QuickBooks-inspired layout:
  *
  *   1. Fuel Sales (from PTS-2, read-only)
- *   2. Closing Stock – ATG (manual entry)
+ *   2. Closing Stock - ATG (manual entry)
  *   3. Payment Breakdown (Mobile, Card, Account entered; Cash auto-calculated)
  *   4. Payouts / Expenses (dynamic rows)
  *   5. Net Cash Position (auto-calculated summary)
@@ -77,7 +77,7 @@ function fmt(v: number) {
 }
 
 function fmtDate(iso: string | null) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleString('en-ZM', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
@@ -244,7 +244,7 @@ export function ShiftCashUpModal({
           <Text fw={800} size="lg">{t('shifts.cashUp.title')}</Text>
           {shift && (
             <Text size="xs" c="dimmed">
-              {fmtDate(shift.start_datetime)} — {shift.end_datetime ? fmtDate(shift.end_datetime) : 'ongoing'}
+              {fmtDate(shift.start_datetime)} - {shift.end_datetime ? fmtDate(shift.end_datetime) : 'ongoing'}
             </Text>
           )}
         </Stack>
@@ -411,7 +411,7 @@ export function ShiftCashUpModal({
                 </Table.Td>
               </Table.Tr>
 
-              {/* Cash — auto-calculated */}
+              {/* Cash - auto-calculated */}
               <Table.Tr style={{ background: 'var(--mantine-color-green-0)' }}>
                 <Table.Td>
                   <Group gap={8}>

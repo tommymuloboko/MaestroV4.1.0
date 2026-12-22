@@ -3,7 +3,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { financeLibrary } from '@/features/reports/financeLibrary';
-import { roleFor, routeAllowed, type Session } from './policy';
+import { routeAllowed, type Session } from './policy';
+import { stationRoleFor } from './localRoles';
 
 const finance = financeLibrary.map(r=>r.slug);
 export function useAccess(poll=false) {
@@ -22,7 +23,8 @@ export function useAccess(poll=false) {
       } catch(error) {
         if (!ApiError.isNotFound(error) || localStorage.getItem(marker)) throw error;
       }
-      const role=roleFor(user.role);
+      // Legacy server: permissions come from the roles saved on this PC.
+      const role=stationRoleFor(user.role);
       return {administrator:role?.id==='admin',role:role?.name??user.role,grants:role?.grants??[],rules:[],legacy:true,
         stations:user.stationId?[{id:user.stationId,name:user.stationId}]:[]};
     }

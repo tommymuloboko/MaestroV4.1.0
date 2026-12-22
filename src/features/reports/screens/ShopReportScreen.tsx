@@ -28,7 +28,7 @@ export function ShopReportScreen({report}:{report:ShopReport}){
   const [category,setCategory]=useState('');
   const [horizon,setHorizon]=useState(30);
   const current=snapshot(slug);
-  const scope=current?'Current stock · '+today:from+' – '+to;
+  const scope=current?'Current stock · '+today:from+' - '+to;
   const ready=current||valid({from,to})&&to<=today;
   const result=useQuery({queryKey:['shop-inventory',station],queryFn:()=>readInventory(inventoryKey(station)),
     enabled:!!station,staleTime:0,retry:false,refetchOnMount:'always'});

@@ -1,5 +1,5 @@
 /**
- * SettingsTab — Account configuration, credit, POS options, statements.
+ * SettingsTab - Account configuration, credit, POS options, statements.
  * Mirrors the Hipos "Settings" tab in Debtors Maintenance.
  */
 

@@ -199,7 +199,7 @@ export const demoTransactionsResponse: Record<string, ShiftTransactionsResponse>
 // ─── Cashup Records ──────────────────────────────────────────────
 
 export const demoCashups: Record<string, CashupRecord[]> = {
-  // demo-shift-002: Tommy is already cashed up, Jerry is NOT yet — cash up Jerry to trigger Z-Read
+  // demo-shift-002: Tommy is already cashed up, Jerry is NOT yet - cash up Jerry to trigger Z-Read
   'demo-shift-002': [
     {
       id: 'cu-001', shift_id: 'demo-shift-002',

@@ -1,5 +1,5 @@
 /**
- * GeneralTab — Debtor account info, contacts, and addresses.
+ * GeneralTab - Debtor account info, contacts, and addresses.
  * Mirrors the Hipos "General" tab in Debtors Maintenance.
  */
 

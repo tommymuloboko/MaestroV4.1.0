@@ -1,5 +1,5 @@
 /**
- * WebSocket Context — manages WS lifecycle tied to auth state,
+ * WebSocket Context - manages WS lifecycle tied to auth state,
  * and injects real-time data into the React Query cache.
  */
 
@@ -30,7 +30,7 @@ interface WebSocketContextValue {
     wsStatus: WsConnectionStatus;
     /** Force reconnect (e.g. after network recovery) */
     reconnect: () => void;
-    /** The underlying client — use for advanced subscriptions */
+    /** The underlying client - use for advanced subscriptions */
     client: WebSocketClient | null;
 }
 
@@ -46,17 +46,17 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     const clientUrlRef = useRef<string>('');
     const [{ wsStatus, activeClient }, setConnection] = useState<{ wsStatus: WsConnectionStatus; activeClient: WebSocketClient | null }>({ wsStatus: 'disconnected', activeClient: null });
 
-    // Create or get the singleton client — re-creates if the server URL changed
+    // Create or get the singleton client - re-creates if the server URL changed
     // (e.g. after the user sets the server address and logs in for the first time)
     const getClient = useCallback(() => {
         const currentUrl = env.wsUrl;
 
-        // No URL yet (fresh install, server not configured) — don't create a client
+        // No URL yet (fresh install, server not configured) - don't create a client
         if (!currentUrl) {
             return null;
         }
 
-        // URL changed since last client creation (e.g. user updated server address) —
+        // URL changed since last client creation (e.g. user updated server address) -
         // destroy the stale client so a new one is created with the correct URL
         if (clientRef.current && clientUrlRef.current !== currentUrl) {
             clientRef.current.disconnect();
@@ -137,7 +137,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
                 });
             });
 
-            // Backend sends camelCase "tankStatus" — the payload carries the full
+            // Backend sends camelCase "tankStatus" - the payload carries the full
             // PTS2 ProbeMeasurements (ProductVolume, Temperature, etc.) for one tank
             // (or an array of them on initial snapshot). Normalize through the same
             // mapper used by GET /pts/tanks so readings populate in realtime.
@@ -202,7 +202,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const client = getClient();
 
-        // No server URL configured yet — nothing to connect to
+        // No server URL configured yet - nothing to connect to
         if (!client) return;
 
         if (isAuthenticated) {

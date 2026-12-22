@@ -60,7 +60,7 @@ export function CloseDeclarationModal({
     }, [opened]);
 
     const handleSubmit = (values: typeof form.values) => {
-        // Map to the API shape — mobile money goes into declared_other
+        // Map to the API shape - mobile money goes into declared_other
         const payload: CloseDeclarationValues = {
             declared_cash: values.declared_cash,
             declared_card: values.declared_card,

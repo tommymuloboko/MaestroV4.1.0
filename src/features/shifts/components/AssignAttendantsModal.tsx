@@ -1,5 +1,5 @@
 /**
- * AssignAttendantsModal — assign attendants to pumps for a shift.
+ * AssignAttendantsModal - assign attendants to pumps for a shift.
  */
 
 import { useState } from 'react';

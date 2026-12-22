@@ -6,6 +6,7 @@ export interface Pump {
   name: string;
   status: PumpStatus;
   configurationConfirmed?: boolean;
+  configurationInferred?: boolean;
   statusUnknown?: boolean;
   offlineSince?: string;
   nozzles: Nozzle[];

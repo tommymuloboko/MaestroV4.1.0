@@ -1,5 +1,5 @@
 /**
- * FuelPricePanel — Allows managers to view and change fuel prices per grade.
+ * FuelPricePanel - Allows managers to view and change fuel prices per grade.
  * Uses mock data until backend endpoints are available.
  */
 
@@ -198,7 +198,7 @@ export function FuelPricePanel() {
                                 const diff = grade.currentPrice - grade.previousPrice;
                                 const pctChange = grade.previousPrice > 0
                                     ? ((diff / grade.previousPrice) * 100).toFixed(1)
-                                    : '—';
+                                    : '-';
                                 const isEditing = editingId === grade.id;
 
                                 return (

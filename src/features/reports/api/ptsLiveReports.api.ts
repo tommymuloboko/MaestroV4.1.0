@@ -1,5 +1,5 @@
 /**
- * PTS Live Reports API — calls /api/reports/* on the backend.
+ * PTS Live Reports API - calls /api/reports/* on the backend.
  * These endpoints query the PTS controller directly and resolve
  * RFID tags to attendant names from the local rfid_tags table.
  */

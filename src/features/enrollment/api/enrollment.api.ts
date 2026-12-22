@@ -1,5 +1,5 @@
 /**
- * RFID Tag Enrollment API — calls /api/enrollment on the backend.
+ * RFID Tag Enrollment API - calls /api/enrollment on the backend.
  */
 
 import { api } from '@/lib/api/client';

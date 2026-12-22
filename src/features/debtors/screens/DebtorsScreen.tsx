@@ -1,6 +1,6 @@
 import { useAccess } from '@/features/access/useAccess';
 /**
- * DebtorsScreen — main screen with debtor list + tabbed detail view.
+ * DebtorsScreen - main screen with debtor list + tabbed detail view.
  * Mirrors Hipos "Debtors Maintenance" window.
  */
 

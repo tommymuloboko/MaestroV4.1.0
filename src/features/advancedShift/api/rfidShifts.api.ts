@@ -1,5 +1,5 @@
 /**
- * RFID Advanced Shift API — calls /api/rfid-shifts on the backend.
+ * RFID Advanced Shift API - calls /api/rfid-shifts on the backend.
  *
  * Simple lifecycle: Open → Transactions stream in → Close → Cash-up per attendant
  */

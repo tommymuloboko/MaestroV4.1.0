@@ -1,5 +1,5 @@
 /**
- * CashUpModal — declare cash/card/mobile/debtor for one attendant.
+ * CashUpModal - declare cash/card/mobile/debtor for one attendant.
  */
 
 import { useState, useMemo } from 'react';
@@ -106,10 +106,10 @@ function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
               </Table.Tr>
             ))}
 
-            {/* Subtotal – Notes */}
+            {/* Subtotal - Notes */}
             <Table.Tr style={{ fontWeight: 700 }}>
               <Table.Td colSpan={3}>
-                <Text fw={700} size="sm">Subtotal – Notes</Text>
+                <Text fw={700} size="sm">Subtotal - Notes</Text>
               </Table.Td>
               <Table.Td style={{ textAlign: 'right' }}>
                 <Text fw={700} size="sm">{subtotalNotes.toFixed(2)}</Text>
@@ -199,7 +199,7 @@ export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
       <Modal
         opened={opened}
         onClose={onClose}
-        title={`Cash Up — ${attendant.attendant_name ?? 'UNTAGGED'}`}
+        title={`Cash Up - ${attendant.attendant_name ?? 'UNTAGGED'}`}
         size="md"
         zIndex={300}
       >

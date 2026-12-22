@@ -32,7 +32,7 @@ function Elapsed({ start }: { start: string }) {
     return () => clearInterval(timer);
   },[]);
   const seconds = Math.max(0, Math.floor((now - Date.parse(start))/1000));
-  if (!Number.isFinite(seconds)) return <>—</>;
+  if (!Number.isFinite(seconds)) return <>-</>;
   return <>{[Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60].map(n => String(n).padStart(2,'0')).join(':')}</>;
 }
 
@@ -46,17 +46,17 @@ export function LiveTransactions({day,today,onDate,rows,pumps,prices,loading,pum
     const tx = p.currentTransaction;
     if (p.status !== 'fueling' || !tx) return [];
     return [{
-      id:'live-'+p.id, number:'—', pump:p.number, date:tx.startTime, name:'—', grade:tx.fuelType || 'Unknown',
+      id:'live-'+p.id, number:'-', pump:p.number, date:tx.startTime, name:'-', grade:tx.fuelType || 'Unknown',
       volume:tx.volume, amount:tx.amount, price:prices.find(g => g.Name === tx.fuelType)?.Price,
-      payment:'—', fueling:true,
+      payment:'-', fueling:true,
     }];
   }) : [];
   const completed = (rows ?? []).map(row => ({
     id:[row.Pump,row.Transaction,row.DateTime].join('-'), number:String(row.Transaction).padStart(3,'0'),
     pump:row.Pump, date:row.DateTime,
-    name:row.AttendantName || (row.UserId ? 'User '+row.UserId : '—'),
+    name:row.AttendantName || (row.UserId ? 'User '+row.UserId : '-'),
     grade:row.FuelGradeName || 'Unknown', volume:Number(row.Volume), amount:Number(row.Amount),
-    price:row.Price, payment:row.PaymentMethod || (row.IsPaid === true ? 'Paid' : row.IsPaid === false ? 'Unpaid' : '—'),
+    price:row.Price, payment:row.PaymentMethod || (row.IsPaid === true ? 'Paid' : row.IsPaid === false ? 'Unpaid' : '-'),
     fueling:false,
   })).sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
   const all = [...active,...completed];
@@ -113,7 +113,7 @@ export function LiveTransactions({day,today,onDate,rows,pumps,prices,loading,pum
                 <td>{row.number}</td><td>{time(row.date)}</td>
                 <td><Link to={paths.pumpTransactions(pumps.find(p=>p.number===row.pump)?.id ?? String(row.pump))}>{pumpName(row.pump)}</Link></td>
                 <td title={row.name}>{row.name}</td><td><IconDroplet size={15}/>{row.grade}</td>
-                <td><b>{decimal(row.volume)}</b></td><td>{row.price == null ? '—' : decimal(Number(row.price))}</td>
+                <td><b>{decimal(row.volume)}</b></td><td>{row.price == null ? '-' : decimal(Number(row.price))}</td>
                 <td><b>{decimal(row.amount)}</b></td><td>{row.payment}</td>
                 <td><span>{row.fueling ? 'Fueling' : 'Completed'}</span></td>
               </tr>)}</tbody>
@@ -122,15 +122,15 @@ export function LiveTransactions({day,today,onDate,rows,pumps,prices,loading,pum
         </div>
         {pages > 1 && <div className="tx-pagination">
           <button disabled={index===0} onClick={()=>setPage(index-1)}>Previous</button>
-          {index*size+1}–{Math.min(filtered.length,(index+1)*size)} of {filtered.length}
+          {index*size+1}-{Math.min(filtered.length,(index+1)*size)} of {filtered.length}
           <button disabled={index+1===pages} onClick={()=>setPage(index+1)}>Next</button>
         </div>}
       </section>
       <section className="tx-sold">
-        <h2>Fuel Sold – {live ? 'Today' : day}</h2>
+        <h2>Fuel Sold - {live ? 'Today' : day}</h2>
         <div>
           <div className="tx-ring" style={{background:total ? 'conic-gradient('+slices.map(s => s.color+' '+s.start+'% '+s.end+'%').join(',')+')' : '#e8ebf1'}}>
-            <div><b>{rows ? formatVolume(total) : '—'}</b>Total Sold</div>
+            <div><b>{rows ? formatVolume(total) : '-'}</b>Total Sold</div>
           </div>
           <ul>{slices.map(s => <li key={s.grade}><i style={{background:s.color}}/>{s.grade}
             <strong>{formatVolume(s.volume)}</strong>({s.share.toFixed(1)}%)</li>)}</ul>
@@ -142,7 +142,7 @@ export function LiveTransactions({day,today,onDate,rows,pumps,prices,loading,pum
         {!all.length && <p>{loading ? 'Loading…' : 'No activity available'}</p>}
         {all.slice(0,3).map(row => <div key={row.id} data-live={row.fueling}>
           {row.fueling ? <IconGasStation/> : <IconCircleCheck/>}
-          <div><strong>{pumpName(row.pump)} – <em>{row.fueling ? 'Fueling' : 'Completed'}</em></strong>
+          <div><strong>{pumpName(row.pump)} - <em>{row.fueling ? 'Fueling' : 'Completed'}</em></strong>
             {row.grade} · {formatVolume(row.volume)} · {formatMoney(row.amount)}</div>
           <time>{row.fueling ? <Elapsed start={row.date}/> : time(row.date)}</time>
         </div>)}

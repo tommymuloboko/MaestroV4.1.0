@@ -43,7 +43,7 @@ export function FuelPosTransactionsScreen() {
 
   const accountOptions = [
     { value: '', label: 'All Accounts' },
-    ...accounts.map(a => ({ value: a.id, label: `${a.account_number} – ${a.account_name}` })),
+    ...accounts.map(a => ({ value: a.id, label: `${a.account_number} - ${a.account_name}` })),
   ];
 
   const filtered = useMemo(() =>
@@ -68,8 +68,8 @@ export function FuelPosTransactionsScreen() {
     },
     { key: 'reference', header: 'Reference', render: (t: FuelPosTransaction) => <Text size="xs" fw={600} c="blue">{t.reference}</Text> },
     { key: 'account', header: 'Account', render: (t: FuelPosTransaction) => <Text size="xs">{t.account_name}</Text> },
-    { key: 'vehicle', header: 'Vehicle', render: (t: FuelPosTransaction) => <Text size="xs">{t.vehicle_plate ?? '—'}</Text> },
-    { key: 'driver', header: 'Driver', render: (t: FuelPosTransaction) => <Text size="xs">{t.driver_name ?? '—'}</Text> },
+    { key: 'vehicle', header: 'Vehicle', render: (t: FuelPosTransaction) => <Text size="xs">{t.vehicle_plate ?? '-'}</Text> },
+    { key: 'driver', header: 'Driver', render: (t: FuelPosTransaction) => <Text size="xs">{t.driver_name ?? '-'}</Text> },
     {
       key: 'type', header: 'Type',
       render: (t: FuelPosTransaction) => (
@@ -79,7 +79,7 @@ export function FuelPosTransactionsScreen() {
     { key: 'product', header: 'Product', render: (t: FuelPosTransaction) => <Text size="xs">{t.product}</Text> },
     {
       key: 'litres', header: 'Litres',
-      render: (t: FuelPosTransaction) => <Text size="xs" ta="right" fw={500}>{t.litres > 0 ? `${t.litres.toFixed(2)} L` : '—'}</Text>,
+      render: (t: FuelPosTransaction) => <Text size="xs" ta="right" fw={500}>{t.litres > 0 ? `${t.litres.toFixed(2)} L` : '-'}</Text>,
     },
     {
       key: 'amount', header: 'Amount',
@@ -100,7 +100,7 @@ export function FuelPosTransactionsScreen() {
 
   return (
     <Screen
-      title="Fuel POS — Transactions"
+      title="Fuel POS - Transactions"
       actions={
         <Group gap="sm">
           <TextInput placeholder="Search…" leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={200} />

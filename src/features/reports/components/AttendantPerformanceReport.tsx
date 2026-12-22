@@ -125,7 +125,7 @@ export function AttendantPerformanceReport() {
 
   // ── Date range label ─────────────────────────────────────────
   const dateRangeLabel = dateRange.start && dateRange.end
-    ? `${fmtDateLabel(dateRange.start)} – ${fmtDateLabel(dateRange.end)}`
+    ? `${fmtDateLabel(dateRange.start)} - ${fmtDateLabel(dateRange.end)}`
     : undefined;
 
   const totalSales = kpis.totalSales;
@@ -254,7 +254,7 @@ export function AttendantPerformanceReport() {
                           <Table.Td ff="monospace">
                             {row.tag
                               ? <Badge variant="light" color="violet" size="sm">{row.tag}</Badge>
-                              : <Text c="dimmed">—</Text>}
+                              : <Text c="dimmed">-</Text>}
                           </Table.Td>
                           <Table.Td ta="right">{row.transaction_count}</Table.Td>
                           <Table.Td ta="right" fw={600}>{formatMoney(row.total_amount)}</Table.Td>
@@ -262,12 +262,12 @@ export function AttendantPerformanceReport() {
                           <Table.Td ta="right" fz="xs">
                             {row.petrol.count > 0
                               ? <>{formatVolume(row.petrol.volume)}<br /><Text span c="dimmed" fz="xs">{formatMoney(row.petrol.amount)}</Text></>
-                              : <Text c="dimmed">—</Text>}
+                              : <Text c="dimmed">-</Text>}
                           </Table.Td>
                           <Table.Td ta="right" fz="xs">
                             {row.diesel.count > 0
                               ? <>{formatVolume(row.diesel.volume)}<br /><Text span c="dimmed" fz="xs">{formatMoney(row.diesel.amount)}</Text></>
-                              : <Text c="dimmed">—</Text>}
+                              : <Text c="dimmed">-</Text>}
                           </Table.Td>
                           <Table.Td ta="right">
                             <Badge variant="outline" color={idx === 0 ? 'green' : 'gray'} size="sm">{pct}%</Badge>
@@ -325,12 +325,12 @@ export function AttendantPerformanceReport() {
                   <tr key={row.attendant_name ?? 'untagged'}>
                     <td className="dim">{idx + 1}</td>
                     <td className="bold">{row.attendant_name ?? 'UNTAGGED'}</td>
-                    <td>{row.tag ?? '—'}</td>
+                    <td>{row.tag ?? '-'}</td>
                     <td className="num">{row.transaction_count}</td>
                     <td className="num bold">{formatMoney(row.total_amount)}</td>
                     <td className="num">{formatVolume(row.total_volume)}</td>
-                    <td className="num">{row.petrol.count > 0 ? formatVolume(row.petrol.volume) : '—'}</td>
-                    <td className="num">{row.diesel.count > 0 ? formatVolume(row.diesel.volume) : '—'}</td>
+                    <td className="num">{row.petrol.count > 0 ? formatVolume(row.petrol.volume) : '-'}</td>
+                    <td className="num">{row.diesel.count > 0 ? formatVolume(row.diesel.volume) : '-'}</td>
                     <td className="num">{pct}%</td>
                   </tr>
                 );

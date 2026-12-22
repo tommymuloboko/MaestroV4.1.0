@@ -1,5 +1,5 @@
 /**
- * Attendants API — calls /api/attendants on the backend.
+ * Attendants API - calls /api/attendants on the backend.
  */
 
 import { api } from '@/lib/api/client';

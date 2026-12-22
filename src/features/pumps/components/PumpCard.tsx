@@ -12,10 +12,10 @@ function fuelColor(name:string){
   return /diesel/i.test(name)?'#8c00bd':/unleaded|petrol|gasoline/i.test(name)?'#009718':'#657081';
 }
 export function Grade({name}:{name:string}){
-  return <span className="ps-grade" style={{color:fuelColor(name)}}>{name&&<IconDroplet/>}{name||'—'}</span>;
+  return <span className="ps-grade" style={{color:fuelColor(name)}}>{name&&<IconDroplet/>}{name||'-'}</span>;
 }
 export function PumpTime({value}:{value?:string}){
-  return value && Number.isFinite(Date.parse(value))?new Date(value).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):'—';
+  return value && Number.isFinite(Date.parse(value))?new Date(value).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):'-';
 }
 function Timer({start}:{start:string}){
   const [now,setNow]=useState(()=>Date.now());
@@ -90,16 +90,16 @@ export function PumpCard({pump,lastTransaction:last,today}:{pump:Pump;lastTransa
           {tx&&<Timer start={tx.startTime}/>}
         </div>
         <div className="ps-readings">
-          <div><IconGasStation/><span><b>{volume==null?'—':formatVolume(volume)}</b>Dispensed</span></div>
+          <div><IconGasStation/><span><b>{volume==null?'-':formatVolume(volume)}</b>Dispensed</span></div>
           {progress!==null&&target!=null&&<div><IconCircleCheck/><span><b>{formatVolume(target)}</b>Target</span></div>}
-          <div><IconCoins/><span><b>{amount==null?'—':formatMoney(amount)}</b>Amount</span></div>
+          <div><IconCoins/><span><b>{amount==null?'-':formatMoney(amount)}</b>Amount</span></div>
         </div>
       </div>:<>
         <Grade name={name}/>
         <span className="ps-state">{state==='idle'?<IconCircleCheck/>:<i/>}{pump.statusUnknown?'Unknown':labels[pump.status]}</span>
         <div className="ps-sale">
-          <span><small>Last Sale</small>{volume==null?'—':formatVolume(volume)}</span>
-          <span><small>Amount</small>{amount==null?'—':formatMoney(amount)}</span>
+          <span><small>Last Sale</small>{volume==null?'-':formatVolume(volume)}</span>
+          <span><small>Amount</small>{amount==null?'-':formatMoney(amount)}</span>
         </div>
       </>}
     </div>

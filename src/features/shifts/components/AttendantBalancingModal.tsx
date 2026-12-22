@@ -1,5 +1,5 @@
 /**
- * AttendantBalancingModal — per-attendant balance after shift draft is saved.
+ * AttendantBalancingModal - per-attendant balance after shift draft is saved.
  *
  * Groups PTS transactions by RFID tag / attendant and lets the manager declare
  * how each attendant settled their sales (Cash, Mobile, Card, Account/Debtor).

@@ -107,7 +107,7 @@ function StationReport({station,operator,report}:{station:string;operator:string
       {slug==='abnormal-fuel-loss'&&<Link to={'/reports/fuel-loss-gain?day='+day}>Review loss tolerances</Link>}
     </div>
     {configurable&&!imported&&<details className="fr-box no-print">
-      <summary>Review rules · {rules.volume} L · K{rules.amount} · {rules.open} – {rules.close} · {rules.price}% price change</summary>
+      <summary>Review rules · {rules.volume} L · K{rules.amount} · {rules.open} - {rules.close} · {rules.price}% price change</summary>
       <p>These settings apply to this station on this device. Equal opening and closing times mean 24-hour trading.</p>
       <form className="fr-tools" onSubmit={e=>{
         e.preventDefault();

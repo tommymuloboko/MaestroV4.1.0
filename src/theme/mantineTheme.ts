@@ -1,7 +1,7 @@
 import { createTheme } from '@mantine/core';
 import type { MantineColorsTuple } from '@mantine/core';
 
-// Green — success states, confirmations, positive actions
+// Green - success states, confirmations, positive actions
 const brandGreen: MantineColorsTuple = [
   '#e6fff0',
   '#c3f9d8',
@@ -15,7 +15,7 @@ const brandGreen: MantineColorsTuple = [
   '#0d3320',
 ];
 
-// Fuel Orange/Red — action & attention: CTA buttons, warnings, delete actions
+// Fuel Orange/Red - action & attention: CTA buttons, warnings, delete actions
 const fuelOrange: MantineColorsTuple = [
   '#fff7ed',
   '#ffedd5',
@@ -29,7 +29,7 @@ const fuelOrange: MantineColorsTuple = [
   '#431407',
 ];
 
-// Grey — professional neutral tones
+// Grey - professional neutral tones
 const grey: MantineColorsTuple = [
   '#f8f9fa',
   '#f1f3f5',

@@ -1,9 +1,9 @@
 import { useAccess } from '@/features/access/useAccess';
 /**
- * BankingScreen — 3-stage banking workflow:
- *  Stage 1 – Select a closed/reconciled shift from the table
- *  Stage 2 – Count denominations for that shift
- *  Stage 3 – Prepare and record the bank deposit
+ * BankingScreen - 3-stage banking workflow:
+ *  Stage 1 - Select a closed/reconciled shift from the table
+ *  Stage 2 - Count denominations for that shift
+ *  Stage 3 - Prepare and record the bank deposit
  */
 
 import { useState, useMemo } from 'react';
@@ -419,7 +419,7 @@ export function BankingScreen() {
             <ActionIcon variant="subtle" onClick={() => setActiveStep(0)}>
               <IconChevronLeft size={18} />
             </ActionIcon>
-            <Text fw={700} size="lg">{selectedShift.shift_number} — {t('banking.stepCountCash')}</Text>
+            <Text fw={700} size="lg">{selectedShift.shift_number} - {t('banking.stepCountCash')}</Text>
           </Group>
 
           {/* Shift summary bar */}
@@ -494,7 +494,7 @@ export function BankingScreen() {
                     </Table.Tr>
                   ))}
 
-                  {/* Subtotal – Notes */}
+                  {/* Subtotal - Notes */}
                   <Table.Tr>
                     <Table.Td colSpan={3}>
                       <Text fw={700} size="sm">{t('banking.subtotalNotes')}</Text>
@@ -541,7 +541,7 @@ export function BankingScreen() {
 
               {/* Title */}
               <h2 style={{ marginBottom: 2, fontSize: 16 }}>
-                {selectedShift?.shift_number ?? '—'} — Cash Count
+                {selectedShift?.shift_number ?? '-'} - Cash Count
               </h2>
               <hr style={{ margin: '8px 0 12px' }} />
 
@@ -550,19 +550,19 @@ export function BankingScreen() {
                 <tbody>
                   <tr>
                     <td style={{ padding: '3px 12px 3px 0', color: '#666', fontWeight: 600, width: '16%' }}>Start</td>
-                    <td style={{ padding: '3px 12px 3px 0', width: '17%' }}>{selectedShift ? fmtDT(selectedShift.start_datetime) : '—'}</td>
+                    <td style={{ padding: '3px 12px 3px 0', width: '17%' }}>{selectedShift ? fmtDT(selectedShift.start_datetime) : '-'}</td>
                     <td style={{ padding: '3px 12px 3px 0', color: '#666', fontWeight: 600, width: '16%' }}>End</td>
-                    <td style={{ padding: '3px 12px 3px 0', width: '17%' }}>{selectedShift ? fmtDT(selectedShift.end_datetime) : '—'}</td>
+                    <td style={{ padding: '3px 12px 3px 0', width: '17%' }}>{selectedShift ? fmtDT(selectedShift.end_datetime) : '-'}</td>
                     <td style={{ padding: '3px 12px 3px 0', color: '#666', fontWeight: 600, width: '16%' }}>Manager</td>
-                    <td style={{ padding: '3px 0', width: '18%' }}>{selectedShift?.manager_name ?? '—'}</td>
+                    <td style={{ padding: '3px 0', width: '18%' }}>{selectedShift?.manager_name ?? '-'}</td>
                   </tr>
                   <tr>
                     <td style={{ padding: '3px 12px 3px 0', color: '#666', fontWeight: 600 }}>Total Sales</td>
-                    <td style={{ padding: '3px 12px 3px 0' }}>{selectedShift ? formatMoney(selectedShift.total_sales) : '—'}</td>
+                    <td style={{ padding: '3px 12px 3px 0' }}>{selectedShift ? formatMoney(selectedShift.total_sales) : '-'}</td>
                     <td style={{ padding: '3px 12px 3px 0', color: '#666', fontWeight: 600 }}>Expected Cash</td>
-                    <td style={{ padding: '3px 12px 3px 0' }}>{selectedShift ? formatMoney(selectedShift.expected_cash) : '—'}</td>
+                    <td style={{ padding: '3px 12px 3px 0' }}>{selectedShift ? formatMoney(selectedShift.expected_cash) : '-'}</td>
                     <td style={{ padding: '3px 12px 3px 0', color: '#666', fontWeight: 600 }}>Status</td>
-                    <td style={{ padding: '3px 0', textTransform: 'capitalize' }}>{selectedShift?.status ?? '—'}</td>
+                    <td style={{ padding: '3px 0', textTransform: 'capitalize' }}>{selectedShift?.status ?? '-'}</td>
                   </tr>
                 </tbody>
               </table>
@@ -588,7 +588,7 @@ export function BankingScreen() {
                     </tr>
                   ))}
                   <tr style={{ background: '#f5f5f5' }}>
-                    <td colSpan={3} style={{ border: '1px solid #ccc', padding: '4px 8px', fontWeight: 700 }}>Subtotal – Notes</td>
+                    <td colSpan={3} style={{ border: '1px solid #ccc', padding: '4px 8px', fontWeight: 700 }}>Subtotal - Notes</td>
                     <td style={{ border: '1px solid #ccc', padding: '4px 8px', textAlign: 'right', fontWeight: 700 }}>{subtotalNotes.toFixed(2)}</td>
                   </tr>
                   <tr style={{ background: '#e6f7f5' }}>
@@ -611,7 +611,7 @@ export function BankingScreen() {
                   <tr>
                     <td style={{ border: '1px solid #ccc', padding: '4px 8px', color: '#555' }}>Expected</td>
                     <td style={{ border: '1px solid #ccc', padding: '4px 8px', textAlign: 'right' }}>
-                      {selectedShift ? formatMoney(selectedShift.expected_cash) : '—'}
+                      {selectedShift ? formatMoney(selectedShift.expected_cash) : '-'}
                     </td>
                   </tr>
                   <tr>
@@ -656,7 +656,7 @@ export function BankingScreen() {
             <ActionIcon variant="subtle" onClick={() => setActiveStep(1)}>
               <IconChevronLeft size={18} />
             </ActionIcon>
-            <Text fw={700} size="lg">{t('banking.prepareDeposit')} — {selectedShift.shift_number}</Text>
+            <Text fw={700} size="lg">{t('banking.prepareDeposit')} - {selectedShift.shift_number}</Text>
           </Group>
 
           {/* Summary banner */}

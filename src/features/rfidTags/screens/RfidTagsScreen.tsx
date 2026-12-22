@@ -252,7 +252,7 @@ export function RfidTagsScreen() {
                         <Text fw={600} ff="monospace" size="sm">{tag.tag_number}</Text>
                       </Group>
                     </Table.Td>
-                    <Table.Td>{tag.label || '—'}</Table.Td>
+                    <Table.Td>{tag.label || '-'}</Table.Td>
                     <Table.Td>
                       <Badge color={tag.is_active ? 'green' : 'red'} variant="light" size="sm">
                         {tag.is_active ? t('rfidTags.active') : t('rfidTags.inactive')}
@@ -267,12 +267,12 @@ export function RfidTagsScreen() {
                     </Table.Td>
                     <Table.Td>
                       <Text size="sm" c="dimmed">
-                        {tag.assigned_at ? new Date(tag.assigned_at).toLocaleDateString() : '—'}
+                        {tag.assigned_at ? new Date(tag.assigned_at).toLocaleDateString() : '-'}
                       </Text>
                     </Table.Td>
                     <Table.Td>
                       <Text size="sm" c="dimmed">
-                        {tag.registered_at ? new Date(tag.registered_at).toLocaleDateString() : '—'}
+                        {tag.registered_at ? new Date(tag.registered_at).toLocaleDateString() : '-'}
                       </Text>
                     </Table.Td>
                     <Table.Td>

@@ -145,7 +145,7 @@
   .tm-pair > :nth-child(even) .tank-waves path { animation-delay: -2.3s; }
 }
 
-.tank-monitor{--space:clamp(7px,1.2vh,14px);--accent:#eb0064;letter-spacing:-.018em;padding:var(--space) 1vw 4px}
+.tank-monitor{--space:clamp(12px,1.4vw,20px);--accent:#eb0064;letter-spacing:-.018em;padding:0;min-height:calc(100dvh - 64px - 2 * var(--page-pad))}
 .tm-header h1{font-size:2.16em;font-weight:850}
 .tm-header nav{padding:.32em .5em;width:57%}
 .tm-header button[aria-pressed=true]{color:white;background:linear-gradient(155deg,#ff006b,#c00048)}
@@ -208,3 +208,14 @@
  .tm-header nav{width:100%}
  .tm-table td,.tm-table th{padding:.6em}
 }
+
+/* Overview tab: tank cards + trend on top, secondary panels stacked as collapsible rows */
+.tank-monitor:has(.tm-stack){height:auto}
+.tank-monitor .tm-layout.tm-stack{display:flex;flex-direction:column;gap:var(--space);flex:none;min-height:0}
+.tm-stack .tm-top{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:var(--space);height:clamp(340px,54vh,580px)}
+.tm-stack .tm-top>*{min-height:0}
+.tm-stack .tm-pair,.tm-stack .tm-trends,.tm-stack .tm-inventory,.tm-stack .tm-offloads,.tm-stack .tm-recent{grid-column:auto;margin:0}
+.tm-stack .tm-pager{font-size:.9em;font-weight:600;color:#6b7591;padding-inline:.3em}
+.tm-stack .tm-pager>div{display:flex;align-items:center;gap:.6em}
+.tm-link{background:none;border:0;cursor:pointer;font:inherit;font-size:.9em;font-weight:750;color:var(--accent)}
+@media (max-width:1100px){.tm-stack .tm-top{grid-template-columns:minmax(0,1fr);height:auto}.tm-stack .tm-trends{min-height:300px}}

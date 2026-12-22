@@ -216,7 +216,7 @@ export function UnitMasterScreen() {
       <Stack gap="lg">
         <Group gap="xs">
           <Text size="sm" c="dimmed">
-            Live pump status — auto-refreshes every 3 seconds
+            Live pump status - auto-refreshes every 3 seconds
           </Text>
           <Badge size="sm" variant="light" color="blue">
             {pumps.length} pump{pumps.length !== 1 ? 's' : ''}

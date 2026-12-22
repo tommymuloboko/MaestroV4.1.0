@@ -67,8 +67,8 @@ module.exports=function stationAccess({db,bcrypt,jwt,policy,secret,expiry='24h',
     ensure(actor.admin);
     const {company_id:company,config}=actor;
     const {kind,id}=input;
-    ensure(['employee','password','stations','role','rules'].includes(kind),400,'Invalid change');
-    let target=id;
+    ensure(['employee','password','stations','role','rules','delete'].includes(kind),400,'Invalid change');
+    let target=id,result='saved';
     if(kind==='role'||kind==='rules'){
       if(kind==='role'){
         ensure(validText(input.name)&&subset(input.grants,allActions)&&input.grants.length,400,'Invalid role');
@@ -88,7 +88,24 @@ module.exports=function stationAccess({db,bcrypt,jwt,policy,secret,expiry='24h',
     }else{
       const employee=id?(await client.query(people+' WHERE u.id=$1 AND u.company_id=$2 FOR UPDATE OF u',[id,company])).rows[0]:null;
       ensure(!id||employee&&employee.id!==actor.id&&roleId(employee)!=='admin');
-      if(kind==='password'){
+      if(kind==='delete'){
+        ensure(employee);
+        // Remove the account. Employees referenced by sales, shifts or other records
+        // cannot be removed without losing history, so they are disabled instead.
+        await client.query('SAVEPOINT remove_employee');
+        try{
+          await client.query('DELETE FROM user_roles WHERE user_id=$1',[employee.id]);
+          await client.query('DELETE FROM users WHERE id=$1 AND company_id=$2',[employee.id,company]);
+          result='deleted';
+        }catch(e){
+          if(e.code!=='23503')throw e;
+          await client.query('ROLLBACK TO SAVEPOINT remove_employee');
+          await client.query('UPDATE users SET is_active=false,access_version=access_version+1 WHERE id=$1 AND company_id=$2',[employee.id,company]);
+          await client.query('DELETE FROM user_roles WHERE user_id=$1',[employee.id]);
+          result='disabled';
+        }
+        target=employee.username;
+      }else if(kind==='password'){
         ensure(employee);
         await client.query('UPDATE users SET password_hash=$1,access_version=access_version+1 WHERE id=$2 AND company_id=$3',
           [await hash(input.password),employee.id,company]);
@@ -133,7 +150,7 @@ module.exports=function stationAccess({db,bcrypt,jwt,policy,secret,expiry='24h',
           [target,role,stations,pin]);
       }
     }
-    await audit(client,actor,kind==='password'?'employee.password.reset':'settings.'+kind,target);
+    await audit(client,actor,kind==='password'?'employee.password.reset':kind==='delete'?'employee.delete':'settings.'+kind,target,result);
     return directory(client,actor);
   }
   function verify(req){

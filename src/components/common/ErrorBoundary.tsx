@@ -1,5 +1,5 @@
 /**
- * ErrorBoundary — Custom error boundary for better UX on errors.
+ * ErrorBoundary - Custom error boundary for better UX on errors.
  */
 
 import React, { Component, type ReactNode } from 'react';

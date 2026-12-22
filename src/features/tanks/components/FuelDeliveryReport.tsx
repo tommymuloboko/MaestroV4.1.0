@@ -47,7 +47,7 @@ function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, t
     </tr>
   `).join('');
 
-  const period = `${dateRange.start ? new Date(dateRange.start).toLocaleDateString() : ''} – ${dateRange.end ? new Date(dateRange.end).toLocaleDateString() : ''}`;
+  const period = `${dateRange.start ? new Date(dateRange.start).toLocaleDateString() : ''} - ${dateRange.end ? new Date(dateRange.end).toLocaleDateString() : ''}`;
 
   return `
     <div class="report-print-header">
@@ -85,7 +85,7 @@ function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, t
       </tr></tfoot>
     </table>
     <div class="report-print-footer">
-      <span>Maestro-Lite &mdash; Confidential</span>
+      <span>Maestro-Lite - Confidential</span>
       <span>Auto-detected from PTS tank measurements</span>
     </div>
   `;
@@ -142,7 +142,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
     () =>
       tanks.map((t) => ({
         value: String(t.number),
-        label: `${t.name} — ${t.fuelType}`,
+        label: `${t.name} - ${t.fuelType}`,
       })),
     [tanks]
   );
@@ -240,7 +240,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
   function handleEmail() {
     const subject = encodeURIComponent('Fuel Delivery Report');
     const body = encodeURIComponent(
-      `Fuel Delivery Report\nPeriod: ${applied.dateRange.start?.toLocaleDateString()} – ${applied.dateRange.end?.toLocaleDateString()}\nTank: ${tankLabel}\nDeliveries: ${deliveries.length}\nTotal Received: ${totalDelivered.toLocaleString()} L\n\nPlease see attached CSV for full details.`
+      `Fuel Delivery Report\nPeriod: ${applied.dateRange.start?.toLocaleDateString()} - ${applied.dateRange.end?.toLocaleDateString()}\nTank: ${tankLabel}\nDeliveries: ${deliveries.length}\nTotal Received: ${totalDelivered.toLocaleString()} L\n\nPlease see attached CSV for full details.`
     );
     window.open(`mailto:?subject=${subject}&body=${body}`);
   }

@@ -66,7 +66,7 @@ function InventoryEditor({station,storageKey,demo,toggle}:{station:string;storag
   if(!inventory)return <Alert color="red">Inventory records could not be read on this device.</Alert>;
   const {products,movements}=inventory;
   const suppliers=demo?demoSuppliers:[...new Set(products.map(p=>p.supplier))].map(name=>({
-    name,contact:'—',phone:'—',products:products.filter(p=>p.supplier===name).length,
+    name,contact:'-',phone:'-',products:products.filter(p=>p.supplier===name).length,
   }));
   const commit=(next:Inventory)=>{
     try{
@@ -99,7 +99,7 @@ function InventoryEditor({station,storageKey,demo,toggle}:{station:string;storag
       sku: productForm.sku.trim(),
       name: productForm.name.trim(),
       category: productForm.category.trim() || 'Uncategorized',
-      supplier: productForm.supplier.trim() || '—',
+      supplier: productForm.supplier.trim() || '-',
       stock: 0,
       reorderAt: productForm.reorderAt,
     }]}))return;

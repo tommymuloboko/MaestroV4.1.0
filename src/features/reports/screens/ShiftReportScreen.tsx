@@ -107,7 +107,7 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
       {saveError && <Alert color="red">{saveError}</Alert>}
       <section className="fr-box">
         <h2>{stationName} · {scope}</h2>
-        {selected.length===1 && <p>{stamp(selectedShift.start_datetime)} – {selectedShift.end_datetime?stamp(selectedShift.end_datetime):'Open'}</p>}
+        {selected.length===1 && <p>{stamp(selectedShift.start_datetime)} - {selectedShift.end_datetime?stamp(selectedShift.end_datetime):'Open'}</p>}
         {sheet.note && <p>{sheet.note}</p>}
         {sheet.rows.length ? <><p>Amounts in ZMW · Volumes in litres</p><ReportTable sheet={sheet}/></> :
           <p>{!eligible.length?(current?'No open shift.':unclosed?'No unclosed shifts.':slug==='z-read'?'No closed shifts started on this date.':'No shifts started on this date.'):'No records for this shift.'}</p>}

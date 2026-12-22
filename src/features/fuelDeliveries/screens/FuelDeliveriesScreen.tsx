@@ -122,9 +122,9 @@ export function FuelDeliveriesScreen() {
   const otpDelivery = deliveries.find((delivery) => delivery.reference === selectedReference && delivery.status === 'Awaiting OTP');
   const offloadDelivery = deliveries.find((delivery) => delivery.reference === selectedReference && delivery.status === 'Ready to offload');
   const otpOptions = deliveries.filter((delivery) => delivery.status === 'Awaiting OTP')
-    .map((delivery) => ({ value: delivery.reference, label: `${delivery.reference} — ${delivery.supplier}` }));
+    .map((delivery) => ({ value: delivery.reference, label: `${delivery.reference} - ${delivery.supplier}` }));
   const offloadOptions = deliveries.filter((delivery) => delivery.status === 'Ready to offload')
-    .map((delivery) => ({ value: delivery.reference, label: `${delivery.reference} — ${delivery.supplier}` }));
+    .map((delivery) => ({ value: delivery.reference, label: `${delivery.reference} - ${delivery.supplier}` }));
 
   const filteredDeliveries = useMemo(() => {
     const from = fromDate ? getLocalDayKey(fromDate) : '';
@@ -218,7 +218,7 @@ export function FuelDeliveriesScreen() {
 
   return (
     <Screen
-      title="Fuel Deliveries — Maestro bySure"
+      title="Fuel Deliveries - Maestro bySure"
       actions={
         <>
           <Button variant="default" leftSection={<IconCalendar size={16} />} onClick={() => navigate(paths.reportFuelDelivery)}>
@@ -234,7 +234,7 @@ export function FuelDeliveriesScreen() {
         <Alert
           icon={<IconAlertTriangle size={18} />}
           color="yellow"
-          title="UI prototype — bySure API integration pending"
+          title="UI prototype - bySure API integration pending"
           styles={{ root: { borderRadius: 12 }, title: { fontWeight: 800 } }}
         >
           Sample deliveries and OTP only. Actions update temporary page state and are not sent to a server or saved after reload.
@@ -346,9 +346,9 @@ export function FuelDeliveriesScreen() {
                             <Group gap={6} wrap="nowrap"><IconTruck size={15} color="#64748b" /><Text size="sm">{delivery.truck}</Text></Group>
                           </Table.Td>
                           <Table.Td ta="right"><Text size="sm" fw={600}>{formatLitres(delivery.expectedLitres)}</Text></Table.Td>
-                          <Table.Td ta="right"><Text size="sm">{delivery.actualLitres === undefined ? '—' : formatLitres(delivery.actualLitres)}</Text></Table.Td>
+                          <Table.Td ta="right"><Text size="sm">{delivery.actualLitres === undefined ? '-' : formatLitres(delivery.actualLitres)}</Text></Table.Td>
                           <Table.Td ta="right">
-                            {variance === undefined ? '—' : (
+                            {variance === undefined ? '-' : (
                               <Text size="sm" fw={700} c={variance === 0 ? 'green' : 'orange'}>
                                 {variance > 0 ? '+' : ''}{Math.round(variance).toLocaleString('en-ZM')} L ({(variance / delivery.expectedLitres * 100).toFixed(2)}%)
                               </Text>
@@ -385,7 +385,7 @@ export function FuelDeliveriesScreen() {
               </Table.ScrollContainer>
 
               <Group justify="space-between" mt="sm" pt="sm" style={{ borderTop: '1px solid #edf0f5' }}>
-                <Text size="sm" c="dimmed">Showing {firstRow}–{lastRow} of {filteredDeliveries.length} deliveries</Text>
+                <Text size="sm" c="dimmed">Showing {firstRow}-{lastRow} of {filteredDeliveries.length} deliveries</Text>
                 <Group gap="xs">
                   <Select aria-label="Rows per page" value={pageSize} onChange={(value) => { setPageSize(value ?? '10'); setPage(1); }} data={['10', '25', '50']} w={130} size="sm" />
                   <ActionIcon variant="default" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><IconChevronLeft size={16} /></ActionIcon>
@@ -408,7 +408,7 @@ export function FuelDeliveriesScreen() {
                   />
                   {otpDelivery && (
                     <Alert color="blue" title="Sample OTP for this prototype">
-                      {DEMO_OTP} — this test code is shown only because live bySure verification is not connected.
+                      {DEMO_OTP} - this test code is shown only because live bySure verification is not connected.
                     </Alert>
                   )}
                   <TextInput label="Driver OTP" inputMode="numeric" maxLength={6} value={enteredOtp} onChange={(event) => setEnteredOtp(event.currentTarget.value)} />

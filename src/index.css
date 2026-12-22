@@ -1,7 +1,7 @@
 @tailwind utilities;
 
 :root {
-  /* ─── Maestro Station — magenta brand with operational status colors ─── */
+  /* ─── Maestro Station - magenta brand with operational status colors ─── */
 
   --sidebar-bg: #ffffff;
   --sidebar-hover: rgba(214, 0, 102, 0.06);
@@ -31,13 +31,13 @@
   --sidebar-icon-active: #ff3b94;
   --sidebar-border: #2b363d;
 
-  /* ─── Header — clean light ─── */
+  /* ─── Header - clean light ─── */
   --header-bg: #ffffff;
   --header-border: #e9ecef;
   --header-text: #212529;
   --header-text-dim: #6c757d;
 
-  /* ─── Fuel Orange — action & attention ─── */
+  /* ─── Fuel Orange - action & attention ─── */
   --fuel-orange: #f97316;
   --fuel-orange-hover: #ea580c;
   --fuel-orange-deep: #c2410c;
@@ -66,7 +66,7 @@
   --grey-800: #343a40;
   --grey-900: #212529;
 
-  /* ─── Content area — clean off-white ─── */
+  /* ─── Content area - clean off-white ─── */
   --content-bg: #f5f7fb;
   --card-bg: #ffffff;
 }
@@ -237,3 +237,35 @@ body {
   border-left: 2px solid #8996a5;
   background: linear-gradient(90deg, #aeb8c4, #fff, #aeb8c4);
 }
+/* --- One table style everywhere (matches the Pump Performance report) ---
+   Applies to every table in the main content area on screen. Column
+   alignment is left to each table. Add class "plain-table" to opt out. */
+@media screen {
+  main table:not(#_):not(.plain-table) {
+    border-collapse: collapse;
+    border: 0;
+    width: 100%;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    background: transparent;
+  }
+  main table:not(#_):not(.plain-table) :is(th, td) {
+    padding: .85em;
+    border: 0;
+    border-bottom: 1px solid var(--tbl-line);
+    background: transparent;
+    vertical-align: middle;
+  }
+  main table:not(#_):not(.plain-table) th {
+    background: var(--tbl-head);
+    color: var(--tbl-head-text);
+    font-weight: 600;
+    white-space: nowrap;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  main table:not(#_):not(.plain-table) tbody tr { background: transparent; }
+  main table:not(#_):not(.plain-table) tbody tr:hover > td { background: var(--tbl-hover); }
+}
+:root { --tbl-line: #e3e8f1; --tbl-head: #f3f6fb; --tbl-head-text: #1d2440; --tbl-hover: #fff6fa; }
+[data-mantine-color-scheme="dark"] { --tbl-line: #2f3442; --tbl-head: #23272f; --tbl-head-text: #e6e8ee; --tbl-hover: #2a2230; }

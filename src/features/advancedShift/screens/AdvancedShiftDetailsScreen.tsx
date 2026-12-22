@@ -1,6 +1,6 @@
 import { useAccess } from '@/features/access/useAccess';
 /**
- * AdvancedShiftDetailsScreen — view live transactions grouped by attendant, cash-up per attendant.
+ * AdvancedShiftDetailsScreen - view live transactions grouped by attendant, cash-up per attendant.
  * Night shift (start ≥15:30, end ≤07:30): auto Z-Read banner when all attendants are cashed up.
  */
 

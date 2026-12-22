@@ -39,7 +39,7 @@ export function saveRecord(record: ClosingStockRecord) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
 
-/** Latest closing stock — used as opening stock for the new shift */
+/** Latest closing stock - used as opening stock for the new shift */
 export function getLatestClosingStock(): ClosingStockRecord | null {
   const all = loadRecords();
   return all.length > 0 ? all[0] : null;

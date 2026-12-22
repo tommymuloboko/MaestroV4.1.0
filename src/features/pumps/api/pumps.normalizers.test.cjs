@@ -199,7 +199,8 @@ test('20 status slots yield exactly the six PTS-2 IDs, including offline and mis
   const data=Array.from({length:20},(_,i)=>({pump:i+1,status:i===6?'offline':'idle'}));
   const ids=[1,3,5,7,12,22];
   const statuses=normalizePumpsResponse(data);
-  assert.equal(applyPumpConfiguration(statuses,null).length,0);
+  assert.equal(applyPumpConfiguration(statuses,null).length,20);
+  assert.equal(pumpAlertData(applyPumpConfiguration(statuses,null)),undefined);
   const configured=normalizePumpsResponse({configuration:{Packets:[{Type:'PumpsConfiguration',Data:{Pumps:ids.map(Id=>({Id}))}}]},data});
   for(const list of [configured,applyPumpConfiguration(statuses,ids),applyPumpConfiguration(configured,[4])]){
     assert.equal(list.map(p=>p.number).join(','),ids.join(','));
@@ -214,16 +215,34 @@ test('dispensing gauge uses the volume preset supplied by PTS-2',()=>{
   assert.equal(Math.round(pump.currentTransaction.volume/pump.currentTransaction.targetVolume*100),29);
 });
 
-test('Surya Mumbwa Road fallback uses pumps 1–6 only and yields to the controller',()=>{
-  const {stationPumpIds,applyPumpConfiguration}=exportsObject;
-  const ids=stationPumpIds('Surya Mumbwa Road',null);
+test('saved pump numbers constrain status slots and yield to the controller roster',()=>{
+  const {applyPumpConfiguration}=exportsObject;
   const data=Array.from({length:20},(_,i)=>({pump:i+1,status:i===4?'offline':'idle'}));
-  const list=applyPumpConfiguration(normalizePumpsResponse(data),ids);
+  const list=applyPumpConfiguration(normalizePumpsResponse(data),[1,2,3,4,5,6]);
   assert.equal(list.map(p=>p.number).join(','),'1,2,3,4,5,6');
   assert.equal(list[4].status,'offline');
-  assert.equal(stationPumpIds('Another station',null),null);
-  assert.equal(stationPumpIds('Surya Mumbwa Road',[3,8]).join(','),'3,8');
-  assert.equal(applyPumpConfiguration(normalizePumpsResponse({configuredPumps:[2,9],data}),ids).map(p=>p.number).join(','),'2,9');
+  assert.equal(applyPumpConfiguration(normalizePumpsResponse({configuredPumps:[2,9],data}),[1,2]).map(p=>p.number).join(','),'2,9');
+});
+
+test('status-only PTS-2 slots: priced or active pumps count, empty offline slots do not',()=>{
+  const {applyPumpConfiguration,pumpAlertData}=exportsObject;
+  const empty=n=>({pump:n,Type:'PumpOfflineStatus',Data:{Pump:n,LastPrice:0,LastTransaction:0}});
+  const data=[
+    {pump:1,Type:'PumpOfflineStatus',Data:{Pump:1,State:'Finished',LastPrice:38.18,LastTransaction:0,LastTotalVolume:0}},
+    {pump:21,Type:'PumpTotals',Data:{Pump:21,Nozzle:1,Transaction:7390,Volume:317260.99}},
+    {pump:2,Type:'PumpFillingStatus',Data:{Pump:2,Nozzle:1,Volume:3,Amount:100,Transaction:5}},
+    {pump:3,Type:'PumpIdleStatus',Data:{Pump:3,NozzlePrices:[34.63,0],LastTransaction:9}},
+    ...Array.from({length:17},(_,i)=>empty(i+4)),
+  ];
+  const statuses=normalizePumpsResponse({success:true,data});
+  const list=applyPumpConfiguration(statuses,null);
+  assert.equal(list.map(p=>p.number).join(','),'1,2,3,21');
+  assert.equal(list[0].status,'offline');
+  assert.equal(pumpAlertData(list).total,4);
+  assert.equal(applyPumpConfiguration(statuses,[2]).map(p=>p.number).join(','),'2');
+  const fallback=applyPumpConfiguration(normalizePumpsResponse({success:true,data:data.slice(4)}),null);
+  assert.equal(fallback.length,17);
+  assert.equal(pumpAlertData(fallback),undefined);
 });
 
 test('exclude missing readings from reported pumps during and after dispensing',()=>{
@@ -259,4 +278,16 @@ test('RFID fallback requires the same sale and pump and excludes closed transact
   assert.equal(resolve({pts_transaction_number:'36'}),undefined);
   assert.equal(resolve({pump_name:'Pump 01'}),undefined);
   assert.equal(resolve({status:'completed'}),undefined);
+});
+test('live pump updates keep slots that are not on the controller hidden',()=>{
+  const {applyPumpConfiguration,mergeEquipment}=exportsObject;
+  const idle=n=>({pump:n,Type:'PumpIdleStatus',Data:{Pump:n,NozzlePrices:[38.18,0],LastVolume:1,LastAmount:38.18}});
+  const empty=n=>({pump:n,Type:'PumpOfflineStatus',Data:{Pump:n,NozzleUp:0,LastVolume:0,LastAmount:0}});
+  const cached=applyPumpConfiguration(normalizePumpsResponse({success:true,data:[idle(1),idle(2),empty(3),empty(4)]}),null);
+  assert.equal(cached.map(p=>p.number).join(','),'1,2');
+  const raw=normalizePumpsResponse({success:true,data:[idle(1),idle(2),empty(3),empty(4)]});
+  const live=normalizePump({pump:1,Type:'PumpFillingStatus',Data:{Pump:1,Nozzle:1,Volume:2,Amount:76.36,Price:38.18}});
+  assert.equal(applyPumpConfiguration(mergeEquipment(raw,[live]),null).map(p=>p.number).join(','),'1,2');
+  const both=mergeEquipment(mergeEquipment(raw,[live]),[normalizePump(idle(2))]);
+  assert.equal(applyPumpConfiguration(both,null).map(p=>p.number).join(','),'1,2');
 });

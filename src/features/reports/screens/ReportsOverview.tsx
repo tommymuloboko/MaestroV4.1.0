@@ -42,10 +42,10 @@ export function ReportsOverview() {
   const discount=totals?.total_discounts;
   const net=revenue!=null && discount!=null ? (Math.round(revenue*100)-Math.round(discount*100))/100 : null;
   const stats=[
-    {label:'Total Litres Sold',value:totals?formatVolume(totals.total_volume):'—',icon:IconGasStation,amount:totals?.total_volume,prior:previous?.volume},
-    {label:'Revenue',value:revenue!=null?formatMoney(revenue):'—',icon:IconDatabase,amount:revenue,prior:previous?.amount},
-    {label:'Discounts',value:discount!=null?formatMoney(discount):'—',icon:IconTag},
-    {label:'Net Sales',value:net!=null?formatMoney(net):'—',icon:IconReceipt},
+    {label:'Total Litres Sold',value:totals?formatVolume(totals.total_volume):'-',icon:IconGasStation,amount:totals?.total_volume,prior:previous?.volume},
+    {label:'Revenue',value:revenue!=null?formatMoney(revenue):'-',icon:IconDatabase,amount:revenue,prior:previous?.amount},
+    {label:'Discounts',value:discount!=null?formatMoney(discount):'-',icon:IconTag},
+    {label:'Net Sales',value:net!=null?formatMoney(net):'-',icon:IconReceipt},
   ];
   const sheet:Sheet={headers:['Period','Measure','Value','Unit'],rows:[
     [day,'Total litres sold',totals?.total_volume??null,'L'],[day,'Revenue',revenue??null,'ZMW'],

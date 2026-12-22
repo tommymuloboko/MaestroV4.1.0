@@ -189,7 +189,11 @@
       "stationNameDesc": "Display name for your station",
       "stationNamePlaceholder": "e.g., Main Street Station",
       "saveConfig": "Save Configuration"
-    }
+    },
+    "tanksConfig": "Tanks Configuration",
+    "tanksConfigDesc": "Tank capacities, products and probe settings",
+    "pumpsConfig": "Pumps Configuration",
+    "pumpsConfigDesc": "Pump IDs, nozzles and fuel grades"
   },
   "common": {
     "refresh": "Refresh",
@@ -250,7 +254,11 @@
     "txNo": "Tx No",
     "mobileMoney": "Mobile Money",
     "cash": "Cash",
-    "payment": "Payment"
+    "payment": "Payment",
+    "attendant": "Attendant",
+    "notes": "Notes",
+    "unknownError": "Unknown error",
+    "period": "Period"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -285,7 +293,9 @@
     "noPumpsAvailable": "No pumps available",
     "pump": "Pump",
     "noSalesData": "No sales data for selected range",
-    "noVerifiedTransactions": "No verified transactions"
+    "noVerifiedTransactions": "No verified transactions",
+    "loadingDashboard": "Loading dashboard...",
+    "failedToLoad": "Failed to load dashboard"
   },
   "attendants": {
     "title": "Attendants",
@@ -311,7 +321,12 @@
     "deleted": "Attendant Deleted",
     "removed": "{{name}} has been removed",
     "failed": "Action Failed",
-    "deleteConfirm": "Are you sure you want to delete {{name}}?"
+    "deleteConfirm": "Are you sure you want to delete {{name}}?",
+    "emailPlaceholder": "name@example.com",
+    "nrcPlaceholder": "e.g. 123456/78/1",
+    "createAttendant": "Create Attendant",
+    "editAttendant": "Edit Attendant",
+    "saveChanges": "Save Changes"
   },
   "shifts": {
     "title": "Shifts",
@@ -388,9 +403,9 @@
     },
     "cashUp": {
       "title": "Shift Cash-Up",
-      "fuelSales": "Fuel Sales — PTS-2",
+      "fuelSales": "Fuel Sales - PTS-2",
       "noPtsTransactions": "No PTS transactions found for this shift",
-      "closingStock": "Closing Stock — ATG",
+      "closingStock": "Closing Stock - ATG",
       "dieselClosingStock": "Diesel Closing Stock",
       "petrolClosingStock": "Petrol Closing Stock",
       "atgDescription": "Enter ATG dipstick reading",
@@ -401,7 +416,7 @@
       "totalSales": "TOTAL SALES",
       "payoutsExpenses": "Payouts / Expenses",
       "addExpense": "Add Expense",
-      "noExpenses": "No expenses recorded — click \"Add Expense\" to log a payout",
+      "noExpenses": "No expenses recorded - click \"Add Expense\" to log a payout",
       "expensePlaceholder": "e.g. Electricity, Stationary…",
       "totalPayouts": "Total Payouts",
       "netCashPosition": "Net Cash Position",
@@ -414,7 +429,7 @@
       "incompleteExpensesMsg": "Each expense must have a description."
     },
     "cashUpModal": {
-      "title": "Cash-Up — Pump",
+      "title": "Cash-Up - Pump",
       "incompleteRows": "Incomplete debtor rows",
       "incompleteRowsMsg": "Each debtor entry needs a debtor, PTS transaction, and driver name.",
       "duplicatePts": "Duplicate PTS transaction",
@@ -725,7 +740,7 @@
     "noPumpTransactions": "No pump transactions"
   },
   "banking": {
-    "title": "Banking — Cash Preparation",
+    "title": "Banking - Cash Preparation",
     "stepSelectShift": "Select Shift",
     "stepSelectShiftDesc": "Choose a completed shift",
     "stepCountCash": "Count Cash",
@@ -758,7 +773,7 @@
     "colValue": "Value (ZMW)",
     "colCountedQty": "Counted Qty",
     "colTotal": "Total (ZMW)",
-    "subtotalNotes": "Subtotal – Notes",
+    "subtotalNotes": "Subtotal - Notes",
     "grandTotal": "Grand Total (Cash Counted)",
     "varianceLabel": "Variance vs Expected Cash",
     "expected": "Expected",
@@ -783,7 +798,8 @@
     "salesBreakdown": "Shift Sales Breakdown",
     "backToCount": "Back to Count",
     "confirmDeposit": "Confirm & Record Deposit",
-    "cashCountTitle": "CASH COUNT TABLE (ZMW)"
+    "cashCountTitle": "CASH COUNT TABLE (ZMW)",
+    "reset": "Reset"
   },
   "tanks": {
     "noTanks": "No tanks configured",
@@ -827,7 +843,7 @@
       "salesK": "Sales (K)"
     },
     "zReadFull": {
-      "reportTitle": "Z-READ REPORT — SHIFT #",
+      "reportTitle": "Z-READ REPORT - SHIFT #",
       "operator": "POS Operator",
       "attendantName": "Attendant Name",
       "shiftNo": "Shift #",
@@ -898,7 +914,15 @@
       "shiftDetails": "Shift Details",
       "duration": "Duration",
       "under": "Under",
-      "over": "Over"
+      "over": "Over",
+      "attendant": "Attendant",
+      "sales": "Sales",
+      "variance": "Variance",
+      "start": "Start",
+      "end": "End",
+      "txns": "Txns",
+      "noShiftData": "No shift data for this period",
+      "selectPeriod": "Select a period to view shifts"
     },
     "dailySalesSummary": {
       "litres": "Total litres sold",
@@ -912,7 +936,10 @@
       "topAttendantsBySales": "Top Attendants by Sales",
       "byFuelGrade": "By Fuel Grade",
       "byAttendant": "By Attendant",
-      "pricePerL": "Price/L"
+      "pricePerL": "Price/L",
+      "transactions": "Transactions",
+      "totalVolume": "Total Volume",
+      "selectDateRange": "Select a date range"
     },
     "attendantPerformance": {
       "salesByFuelGrade": "Sales by Fuel Grade",
@@ -920,7 +947,12 @@
       "petrolSales": "Petrol Sales",
       "petrolVolumeL": "Petrol Volume (L)",
       "dieselSales": "Diesel Sales",
-      "dieselVolumeL": "Diesel Volume (L)"
+      "dieselVolumeL": "Diesel Volume (L)",
+      "attendants": "Attendants",
+      "transactions": "Transactions",
+      "totalSales": "Total Sales",
+      "totalVolume": "Total Volume",
+      "attendantBreakdown": "Attendant Breakdown"
     },
     "pumpTotals": {
       "allPumps": "All Pumps",
@@ -931,7 +963,12 @@
       "nozzle": "Nozzle",
       "transactionNo": "Transaction #",
       "volumeL": "Volume (L)",
-      "pricePerL": "Price/L"
+      "pricePerL": "Price/L",
+      "transactions": "Transactions",
+      "totalVolume": "Total Volume",
+      "totalSales": "Total Sales",
+      "avgPerTxn": "Avg per Txn",
+      "noTransactionsFound": "No transactions found"
     },
     "tankInventory": {
       "full": "full",
@@ -944,7 +981,8 @@
       "tempC": "Temp (°C)",
       "ullageL": "Ullage (L)",
       "fillPct": "Fill %",
-      "selectDateRange": "Select a date range and click Load Report"
+      "selectDateRange": "Select a date range and click Load Report",
+      "volumeL": "Volume (L)"
     },
     "variance": {
       "shiftsWithVariance": "Shifts w/ Variance",
@@ -957,7 +995,8 @@
       "under": "Under",
       "over": "Over",
       "noVarianceFound": "No variance found for selected period",
-      "selectPeriod": "Select a period to generate variance report"
+      "selectPeriod": "Select a period to generate variance report",
+      "netVariance": "Net Variance"
     },
     "debtorsTransactions": {
       "allDebtors": "All debtors",
@@ -970,7 +1009,8 @@
       "debtorAmt": "Debtor Amt",
       "declared": "Declared",
       "noRecordsFound": "No debtor transaction records found for selected filters",
-      "selectPeriod": "Select a period to load debtor transaction records"
+      "selectPeriod": "Select a period to load debtor transaction records",
+      "totalAmount": "Total Amount"
     },
     "tankVsPump": {
       "tanksReconciled": "Tanks Reconciled",
@@ -985,7 +1025,8 @@
       "actualClosingL": "Actual Closing (L)",
       "varianceL": "Variance (L)",
       "txnCount": "Txn Count",
-      "selectDateRange": "Select a date range and click Load Report"
+      "selectDateRange": "Select a date range and click Load Report",
+      "netVariance": "Net Variance"
     },
     "exceptionOfflineSales": {
       "atgNotInstalled": "DATA WILL BE LOADED ONCE ATG INSTALLED"
@@ -1137,7 +1178,7 @@
     "ipAddressPlaceholder": "e.g. 192.168.1.204",
     "port": "Port",
     "registerReader": "Register Reader",
-    "alertInfo": "Tap RFID cards on the enrollment reader. Scanned cards appear below as \"Pending\" — click Register to save them, or Dismiss to discard.",
+    "alertInfo": "Tap RFID cards on the enrollment reader. Scanned cards appear below as \"Pending\" - click Register to save them, or Dismiss to discard.",
     "pendingScans": "Pending Scans",
     "awaitingApproval": "{{count}} awaiting approval",
     "tagNumber": "Tag Number",
@@ -1193,7 +1234,7 @@
     "noDayEnd": "No Day End Report",
     "noDayEndMsg": "No Day End Report found for {{date}}. It will be generated automatically after the Night Shift is submitted.",
     "backToShifts": "Back to Shifts",
-    "zReadTitle": "Z-READ — DAY END REPORT",
+    "zReadTitle": "Z-READ - DAY END REPORT",
     "dayShift": "Day Shift",
     "nightShift": "Night Shift",
     "noDayShift": "No day shift X-Read found for today.",
@@ -1258,7 +1299,7 @@
     "configureServer": "Configure server",
     "serverAddress": "Server Address",
     "serverPlaceholder": "e.g. 192.168.1.100 or https://api.example.com",
-    "connectedSaved": "Connected — saved!",
+    "connectedSaved": "Connected - saved!",
     "cannotReach": "Cannot reach server",
     "testAndSave": "Test & Save"
   },
@@ -1332,7 +1373,7 @@
     "unitMaster": {
       "title": "Unit Master",
       "emergencyStop": "EMERGENCY STOP ALL",
-      "liveStatus": "Live pump status — auto-refreshes every 3 seconds",
+      "liveStatus": "Live pump status - auto-refreshes every 3 seconds",
       "pumps": "pump(s)",
       "noPumps": "No pumps detected from PTS-2 controller",
       "grade": "Grade:",
@@ -1453,7 +1494,7 @@
       "printSlip": "Print attendant settlement slip"
     },
     "accounts": {
-      "title": "Fuel POS — Accounts",
+      "title": "Fuel POS - Accounts",
       "newAccount": "New Account",
       "searchPlaceholder": "Search accounts…",
       "totalAccounts": "Total Accounts",
@@ -1487,7 +1528,7 @@
       "statusClosed": "Closed"
     },
     "fleet": {
-      "title": "Fuel POS — Fleet Management",
+      "title": "Fuel POS - Fleet Management",
       "tabVehicles": "Vehicles",
       "tabDrivers": "Drivers",
       "searchVehicles": "Search vehicles…",
@@ -1522,7 +1563,7 @@
       "authFingerprint": "Fingerprint"
     },
     "invoices": {
-      "title": "Fuel POS — Invoices & Payments",
+      "title": "Fuel POS - Invoices & Payments",
       "tabInvoices": "Invoices",
       "tabPayments": "Payments",
       "totalOutstanding": "Total Outstanding",
@@ -1556,7 +1597,7 @@
       "savePayment": "Save Payment"
     },
     "posReports": {
-      "title": "Fuel POS — Reports",
+      "title": "Fuel POS - Reports",
       "totalLitres": "Total Litres",
       "totalRevenue": "Total Revenue",
       "activeAccounts": "Active Accounts",
@@ -1574,13 +1615,13 @@
       "colAmount": "Total Amount",
       "accountAging": "Account Aging Report",
       "colCurrent": "Current",
-      "col030": "0–30 Days",
-      "col3160": "31–60 Days",
+      "col030": "0-30 Days",
+      "col3160": "31-60 Days",
       "col60plus": "60+ Days",
       "colTotalDue": "Total Due"
     },
     "rules": {
-      "title": "Fuel POS — Fueling Rules",
+      "title": "Fuel POS - Fueling Rules",
       "newRule": "New Rule",
       "viewOnly": "View Only",
       "viewOnlyMsg": "Fueling rules are managed by administrators.",
@@ -1610,7 +1651,7 @@
       "deleteRuleMsg": "Are you sure you want to delete the rule \"{{name}}\"?"
     },
     "statements": {
-      "title": "Fuel POS — Account Statements",
+      "title": "Fuel POS - Account Statements",
       "selectAccount": "Select account…",
       "totalOutstanding": "TOTAL OUTSTANDING",
       "totalInvoices": "TOTAL INVOICES",
@@ -1619,7 +1660,7 @@
       "colNumber": "Number",
       "colType": "Type",
       "colBalance": "Balance / Outstanding",
-      "statementTitle": "Customer Statement —",
+      "statementTitle": "Customer Statement -",
       "printed": "Printed:",
       "colDate": "Date",
       "colReference": "Reference",
@@ -1637,7 +1678,7 @@
       "outstanding": "Outstanding:"
     },
     "posTransactions": {
-      "title": "Fuel POS — Transactions",
+      "title": "Fuel POS - Transactions",
       "searchPlaceholder": "Search…",
       "allAccounts": "All Accounts",
       "allTypes": "All Types",
@@ -1681,7 +1722,7 @@
       "colStatus": "Status",
       "colCreated": "Created",
       "colPumpAttendant": "Pump / Attendant",
-      "tooltipFulfil": "Fulfil order — enter OTP to confirm",
+      "tooltipFulfil": "Fulfil order - enter OTP to confirm",
       "tooltipCancel": "Cancel order",
       "fulfilTitle": "Fulfil OTP Order",
       "enterOtp": "Enter OTP Code from Customer",
@@ -1800,7 +1841,7 @@
       "colValue": "Value (ZMW)",
       "colCountedQty": "Counted Qty",
       "colTotal": "Total (ZMW)",
-      "subtotalNotes": "Subtotal – Notes",
+      "subtotalNotes": "Subtotal - Notes",
       "grandTotal": "Grand Total (Cash)",
       "applyToCash": "Apply to Cash",
       "systemTotal": "System Total:",
@@ -1821,7 +1862,7 @@
       "failed": "Failed"
     },
     "closingStock": {
-      "title": "Closing Stock — ATG Tank Readings",
+      "title": "Closing Stock - ATG Tank Readings",
       "atgReading": "ATG Reading",
       "measure": "Measure",
       "atgValue": "ATG Value",
@@ -1866,5 +1907,56 @@
     "colDelivered": "Delivered (L)",
     "colVolumeAfter": "Volume After (L)",
     "colAttendant": "Attendant"
+  },
+  "status": {
+    "api": "Server",
+    "live": "Live",
+    "ws": "Live data",
+    "api_connected": "Connected to the station server",
+    "api_disconnected": "Cannot reach the station server",
+    "api_connecting": "Connecting to the station server",
+    "api_error": "The station server reported a problem",
+    "ws_connected": "Receiving live pump and tank data",
+    "ws_disconnected": "Live data is not connected",
+    "ws_connecting": "Connecting to live data",
+    "ws_error": "Live data connection problem",
+    "connected": "Connected",
+    "offline": "Offline",
+    "connecting": "Connecting",
+    "error": "Error"
+  },
+  "dialog": {
+    "cancel": "Cancel",
+    "confirm": "Confirm"
+  },
+  "error": {
+    "try_again": "Try again"
+  },
+  "toggle": {
+    "simulator_live_aria": "Switch between simulator and live data",
+    "simulator": "Simulator",
+    "live": "Live"
+  },
+  "header": {
+    "user": "User",
+    "language": "Language"
+  },
+  "tank": {
+    "notFoundTitle": "Tank Not Found",
+    "notFound": "Tank not found",
+    "levelTrend": "Level Trend",
+    "ptsMeasurements": "PTS measurements",
+    "noMeasurements": "No measurements found for this period",
+    "measurementLog": "Measurement Log",
+    "readings": "readings",
+    "datetime": "DateTime",
+    "status": "Status",
+    "volumeL": "Volume (L)",
+    "heightMm": "Height (mm)",
+    "temp": "Temp",
+    "ullageL": "Ullage (L)",
+    "fillPercent": "Fill %",
+    "alerts": "Alerts",
+    "active": "Active"
   }
 }

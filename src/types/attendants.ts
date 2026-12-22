@@ -13,7 +13,7 @@ export interface Attendant {
   updatedAt: string;
 }
 
-/* DB: ATTENDANT_TAGS – RFID tags assigned to attendants */
+/* DB: ATTENDANT_TAGS - RFID tags assigned to attendants */
 export interface AttendantRfidTag {
   id: string;
   attendantId: string;

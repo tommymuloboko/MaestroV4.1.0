@@ -1,15 +1,13 @@
-﻿.reports-shell .fc-nav {--sidebar-active-bg:#ec0062; --sidebar-active-border:#ec0062; --sidebar-icon-active:#fff; --sidebar-text-active:white}
-.reports-shell .fc-nav .mantine-ScrollArea-root a {min-height:clamp(28px,4.3vh,46px);padding-block:4px!important}
+﻿.reports-shell .fc-nav .mantine-ScrollArea-root a {min-height:clamp(28px,4.3vh,46px);padding-block:4px!important}
 .reports-shell .fc-nav .mantine-ScrollArea-root a[data-report] {min-height:clamp(23px,3.2vh,36px);padding:3px 5px!important}
 .reports-shell .fc-nav .mantine-ScrollArea-root a[data-report] p {font-size:13px;line-height:1.2;font-weight:500}
 .reports-shell [data-report=active] {background:#ffedf6!important;color:#d30058!important;border-color:transparent!important}
 .reports-shell [data-report=active] svg {color:inherit!important}
 .reports-shell main {min-width:0}
-.reports-shell main:not(:has(.fuel-reports)) {padding:16px!important}
 .fuel-reports {
-  --space:clamp(10px,1.6vh,19px);--pink:#f00062;--border:#e2e8f3;
-  display:flex;flex-direction:column;gap:var(--space);padding:var(--space);
-  color:#0d1426;background:linear-gradient(135deg,#fefeff,#f3f6fd);min-height:calc(100dvh - 64px);
+  --space:clamp(12px,1.4vw,20px);--pink:#f00062;--border:#e2e8f3;
+  display:flex;flex-direction:column;gap:var(--space);padding:0;
+  color:#0d1426;background:linear-gradient(135deg,#fefeff,#f3f6fd);min-height:calc(100dvh - 64px - 2 * var(--page-pad));
   font-size:clamp(13px,.93vw,17px);line-height:1.27
 }
 .fr-head,.fr-tools,.fr-period,.fr-head button,.fuel-reports h2,.fr-stats>div,.fr-split,.fr-key>div,.fr-links a {

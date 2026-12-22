@@ -1,5 +1,5 @@
 /**
- * Station Shifts API — calls /api/shifts on the backend.
+ * Station Shifts API - calls /api/shifts on the backend.
  *
  * Covers the full shift lifecycle:
  *   Open → Assign Attendants → Close (pull PTS) → Cash-up → Summary

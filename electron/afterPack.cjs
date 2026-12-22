@@ -9,7 +9,7 @@
  *   electron-builder's built-in icon-embedding relies on winCodeSign, whose
  *   7z archive contains macOS symlinks that cannot be extracted on Windows
  *   without Developer Mode / admin privileges.  Setting signAndEditExecutable:
- *   false skips that download entirely, but also skips icon embedding — so we
+ *   false skips that download entirely, but also skips icon embedding - so we
  *   do it ourselves here using the rcedit.exe that ships with electron-winstaller.
  */
 
@@ -28,15 +28,15 @@ exports.default = async function afterPack(context) {
   const icon = path.join(__dirname, '..', 'build', 'icon.ico');
 
   if (!fs.existsSync(rcedit)) {
-    console.warn('[afterPack] rcedit.exe not found — skipping icon patch:', rcedit);
+    console.warn('[afterPack] rcedit.exe not found - skipping icon patch:', rcedit);
     return;
   }
   if (!fs.existsSync(exe)) {
-    console.warn('[afterPack] Maestro-Lite.exe not found — skipping icon patch:', exe);
+    console.warn('[afterPack] Maestro-Lite.exe not found - skipping icon patch:', exe);
     return;
   }
   if (!fs.existsSync(icon)) {
-    console.warn('[afterPack] icon.ico not found — skipping icon patch:', icon);
+    console.warn('[afterPack] icon.ico not found - skipping icon patch:', icon);
     return;
   }
 

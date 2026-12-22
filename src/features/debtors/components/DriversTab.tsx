@@ -1,5 +1,5 @@
 /**
- * DriversTab — Driver list for a debtor, wired to /api/drivers.
+ * DriversTab - Driver list for a debtor, wired to /api/drivers.
  * Shows drivers linked to the debtor's vehicles.
  */
 
@@ -152,10 +152,10 @@ export function DriversTab({ debtorId }: Props) {
                             {drivers.map((d) => (
                                 <Table.Tr key={d.id}>
                                     <Table.Td fw={600}>{d.full_name}</Table.Td>
-                                    <Table.Td ff="monospace">{d.number_plate ?? '—'}</Table.Td>
-                                    <Table.Td>{d.nrc ?? '—'}</Table.Td>
+                                    <Table.Td ff="monospace">{d.number_plate ?? '-'}</Table.Td>
+                                    <Table.Td>{d.nrc ?? '-'}</Table.Td>
                                     <Table.Td>{d.nationality}</Table.Td>
-                                    <Table.Td>{d.phone ?? '—'}</Table.Td>
+                                    <Table.Td>{d.phone ?? '-'}</Table.Td>
                                     <Table.Td>
                                         <Badge color={d.is_active ? 'green' : 'gray'} size="sm">
                                             {d.is_active ? 'Active' : 'Inactive'}

@@ -40,7 +40,9 @@ export function normalizePump(payload: unknown): Pump {
   }
 
   const now = new Date().toISOString();
-  const status = normalizePumpStatus(pump._resolvedStatus ?? data._resolvedStatus ?? data.State ?? data.Status ?? pump.status ?? pump.state)
+  // PumpOfflineStatus packets carry State "Finished" from the last sale; the packet type wins.
+  const status = pump.Type === 'PumpOfflineStatus' ? 'offline'
+    : normalizePumpStatus(pump._resolvedStatus ?? data._resolvedStatus ?? data.State ?? data.Status ?? pump.status ?? pump.state)
     ?? normalizePumpStatus(pump.Type);
   const nozzles: Pump['nozzles'] = [];
   if (Array.isArray(data.nozzles)) {
@@ -161,6 +163,16 @@ function markedConfigured(item:Record<string,unknown>|null){
     .some(flag=>flag===true||flag===1||flag==='1'||flag==='true');
 }
 
+// Status-only PTS-2 servers report every slot. Unconfigured slots are offline
+// with no prices, totals or transactions; configured pumps keep them when offline.
+function controllerEvidence(item:Record<string,unknown>|null){
+  const type=item?.Type,data=record(item?.Data);
+  if(typeof type!=='string'||!type.startsWith('Pump')||!data)return false;
+  if(type!=='PumpOfflineStatus')return true;
+  const prices=Array.isArray(data.NozzlePrices)?data.NozzlePrices:[];
+  return prices.some(v=>Number(v)>0)||[data.LastPrice,data.LastTransaction,data.Transaction,data.LastTotalVolume].some(v=>Number(v)>0);
+}
+
 // A controller roster may include offline devices with no status packet.
 // Use device numbers as identities. Never infer a range from the highest ID.
 export function equipmentList<T extends {number:number}>(
@@ -186,7 +198,8 @@ export function equipmentList<T extends {number:number}>(
     if(id===0||id==='0')return;
     const device=normalize(item??{[numberField]:id});
     if(!device)throw new Error('Invalid controller '+kind+' entry');
-    if(kind==='pumps') Object.assign(device,{configurationConfirmed:!!roster||markedConfigured(item)});
+    if(kind==='pumps') Object.assign(device,{configurationConfirmed:!!roster||markedConfigured(item)},
+      !roster&&!marked&&controllerEvidence(item)?{configurationInferred:true}:{});
     if(configuration||!roster||devices.has(device.number))devices.set(device.number,device);
   }
   for(const entry of roster??[])add(entry,true);
@@ -207,7 +220,11 @@ export function mergeEquipment<T extends {number:number}>(devices:T[]|undefined,
   return devices.map(item=>{
     const update=byNumber.get(item.number);
     if(!update) return item;
-    return 'configurationConfirmed' in item ? {...update,configurationConfirmed:item.configurationConfirmed} : update;
+    if(!('configurationConfirmed' in item)) return update;
+    // Live updates carry no roster evidence; keep how the pump was identified as configured.
+    const kept=item as T&{configurationConfirmed?:boolean;configurationInferred?:boolean};
+    return {...update,configurationConfirmed:kept.configurationConfirmed,
+      ...(kept.configurationInferred?{configurationInferred:true}:{})};
   });
 }
 
@@ -224,16 +241,13 @@ export function readPumpConfiguration(payload:unknown){
   return normalizePumpsResponse({configuredPumps:roster}).map(p=>p.number);
 }
 
-// Site-confirmed fallback for status-only servers. Never constrain a live roster.
-export function stationPumpIds(name:string,saved:number[]|null){
-  if(saved)return saved;
-  return name.toLowerCase().replace(/[^a-z0-9]/g,'')==='suryamumbwaroad'?[1,2,3,4,5,6]:null;
-}
-
 export function applyPumpConfiguration(pumps:Pump[],ids:number[]|null){
   if(!pumps.length || pumps.some(p=>p.configurationConfirmed))return pumps.filter(p=>p.configurationConfirmed);
-  if(!ids)return [];
-  return mergeEquipment(normalizePumpsResponse({configuredPumps:ids}),pumps)!;
+  if(ids)return mergeEquipment(normalizePumpsResponse({configuredPumps:ids}),pumps)!;
+  if(pumps.some(p=>p.configurationInferred))return pumps.filter(p=>p.configurationInferred).map(p=>({...p,configurationConfirmed:true}));
+  // Nothing identifies the configured pumps: show every reported slot, as V3.6.1 did.
+  // Unconfirmed, so offline alerts stay paused.
+  return pumps;
 }
 
 export interface ControllerPumpTransaction {

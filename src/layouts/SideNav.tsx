@@ -59,6 +59,10 @@ type DropdownItem = {
   children: Item[];
 };
 
+// Point of Sale is not in use yet. Its screens and routes are kept; set this to
+// true to show the menu again (Run Day End then moves back under it).
+const SHOW_POINT_OF_SALE = false;
+
 const dashboardItem: Item = { labelKey: "nav.dashboard", to: paths.dashboard, icon: IconDashboard };
 
 const forecourtDropdown: DropdownItem = {
@@ -167,10 +171,12 @@ const shiftsDropdown: DropdownItem = {
   labelKey: "nav.shiftManagement",
   icon: IconRocket,
   to: paths.stationShifts,
-  matchPaths: [paths.stationShifts, paths.advancedShifts],
+  matchPaths: [paths.stationShifts, paths.advancedShifts, ...(SHOW_POINT_OF_SALE ? [] : ['/run-day-end'])],
   children: [
     { labelKey: "nav.stationShifts", to: paths.stationShifts, icon: IconClockPlay },
     { labelKey: "nav.manageShifts", to: paths.advancedShifts, icon: IconRocket },
+    // Run Day End lives under Point of Sale; while that menu is hidden it moves here.
+    ...(SHOW_POINT_OF_SALE ? [] : [{ labelKey: "Run Day End", to: '/run-day-end', icon: IconReportAnalytics }]),
   ],
 };
 
@@ -207,7 +213,7 @@ const financeDropdown:DropdownItem={labelKey:'Financial Reports',icon:IconChartB
   matchPaths:financeLibrary.map(r=>reportUrl(r.slug)),children:financeLibrary.map(r=>({labelKey:r.title,to:reportUrl(r.slug),icon:r.icon}))};
 
 const moduleDropdowns = [
-  { key: "pos", dropdown: pointOfSaleDropdown },
+  ...(SHOW_POINT_OF_SALE ? [{ key: "pos", dropdown: pointOfSaleDropdown }] : []),
   { key: "forecourt", dropdown: forecourtDropdown },
   { key: "fuelDeliveries", dropdown: fuelDeliveriesDropdown },
   { key: "attendants", dropdown: managementDropdown },
@@ -236,7 +242,7 @@ function SideItem({ item, active }: { item: Item; active: boolean }) {
       style={{
         width: "100%",
         borderRadius: 8,
-        padding: "10px 14px",
+        padding: "10px 12px",
         marginBottom: 2,
         color: active ? "var(--sidebar-text-active)" : "var(--sidebar-text)",
         background: active ? "var(--sidebar-active-bg)" : "transparent",
@@ -246,13 +252,13 @@ function SideItem({ item, active }: { item: Item; active: boolean }) {
         alignItems: "center",
       }}
     >
-      <Group gap={12} wrap="nowrap">
+      <Group gap={12} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
         <Icon
           size={20}
           stroke={1.5}
-          style={{ color: active ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
+          style={{ flexShrink: 0, color: active ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
         />
-        <Text size="sm" fw={active ? 600 : 400}>
+        <Text size="sm" fw={active ? 600 : 400} truncate>
           {t(item.labelKey)}
         </Text>
       </Group>
@@ -266,12 +272,14 @@ function ReportsDropdownNav({
   opened,
   onToggle,
   onProtectedClick,
+  active,
 }: {
   dropdown: DropdownItem;
   pathname: string;
   opened: boolean;
   onToggle: () => void;
   onProtectedClick?: (to: string, labelKey: string) => void;
+  active: boolean;
 }) {
   const { t } = useTranslation();
   const [expanded,setExpanded]=React.useState<Record<string,{path:string;open:boolean}>>({});
@@ -281,9 +289,8 @@ function ReportsDropdownNav({
     (dropdown===fuelDeliveriesDropdown&&!allows(paths.fuelDeliveries)) ||
     (dropdown===pointOfSaleDropdown&&!can('pos.sell')&&!can('pos.history')) ||
     (dropdown===reportsDropdown&&!can('reports.view'))) return null;
-  const isActive = dropdown.matchPaths.some(
-    (basePath) => pathname === basePath || pathname.startsWith(`${basePath}/`),
-  );
+  // Only one top-level menu is highlighted at a time; SideNav decides which.
+  const isActive = active;
   const isPumpsDropdown = dropdown === pumpsDropdown;
   const activeBackground = isPumpsDropdown ? "#e6006d" : "var(--sidebar-active-bg)";
   const activeText = isPumpsDropdown ? "#ffffff" : "var(--sidebar-text-active)";
@@ -309,11 +316,11 @@ function ReportsDropdownNav({
             alignItems: "center",
           }}
         >
-          <Group gap={12} wrap="nowrap">
+          <Group gap={12} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
             <Icon
               size={20}
               stroke={1.5}
-              style={{ color: isActive && isPumpsDropdown ? "#ffffff" : isActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
+              style={{ flexShrink: 0, color: isActive && isPumpsDropdown ? "#ffffff" : isActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
             />
             <Text size="sm" fw={isActive ? 600 : 400} truncate>
               {t(dropdown.labelKey)}
@@ -326,8 +333,12 @@ function ReportsDropdownNav({
           aria-expanded={opened}
           style={{
             alignSelf: "stretch",
+            flexShrink: 0,
+            width: 32,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             borderRadius: "0 8px 8px 0",
-            padding: "0 10px",
             color: isActive && isPumpsDropdown ? "#ffffff" : "var(--sidebar-text-dim)",
             background: isActive ? activeBackground : "transparent",
           }}
@@ -349,15 +360,15 @@ function ReportsDropdownNav({
                     const open=expanded[key]?.path===pathname?expanded[key].open:reports.some(r=>pathname===reportUrl(r.slug));
                     return <React.Fragment key={key}>
                       <UnstyledButton aria-expanded={open} onClick={()=>setExpanded({...expanded,[key]:{path:pathname,open:!open}})}
-                        style={{display:'flex',alignItems:'center',gap:6,width:'100%',padding:'7px 4px',fontSize:13,fontWeight:650}}>
-                        <GroupIcon size={16}/>{label}{open?<IconChevronDown size={15}/>:<IconChevronRight size={15}/>}
+                        style={{display:'flex',alignItems:'center',gap:10,width:'100%',padding:'7px 12px',fontSize:13,fontWeight:650}}>
+                        <GroupIcon size={16} style={{flexShrink:0}}/><span style={{flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{label}</span>{open?<IconChevronDown size={15} style={{flexShrink:0}}/>:<IconChevronRight size={15} style={{flexShrink:0}}/>}
                       </UnstyledButton>
                       <Collapse in={open}>
                         {reports.map(({slug,title,icon:ReportIcon})=>
                           <UnstyledButton key={slug} component={RRNavLink} to={reportUrl(slug)}
                             data-report={pathname===reportUrl(slug)?'active':'item'}
-                            style={{display:'flex',alignItems:'center',gap:6,padding:7,fontSize:12,borderRadius:7,width:'100%'}}>
-                            <ReportIcon size={15}/>{title}
+                            style={{display:'flex',alignItems:'center',gap:10,padding:'7px 12px 7px 24px',fontSize:12,borderRadius:7,width:'100%'}}>
+                            <ReportIcon size={15} style={{flexShrink:0}}/><span style={{minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{title}</span>
                           </UnstyledButton>)}
                       </Collapse>
                     </React.Fragment>;
@@ -385,13 +396,13 @@ function ReportsDropdownNav({
                     alignItems: "center",
                   }}
                 >
-                  <Group gap={10} wrap="nowrap">
+                  <Group gap={10} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
                     <ChildIcon
                       size={16}
                       stroke={1.5}
-                      style={{ color: childActive && isPumpsDropdown ? "#c90068" : childActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
+                      style={{ flexShrink: 0, color: childActive && isPumpsDropdown ? "#c90068" : childActive ? "var(--sidebar-icon-active)" : "var(--sidebar-text-dim)" }}
                     />
-                    <Text size="xs" fw={childActive ? 600 : 400}>
+                    <Text size="xs" fw={childActive ? 600 : 400} truncate>
                       {t(child.labelKey)}
                     </Text>
                   </Group>
@@ -471,7 +482,7 @@ export default function SideNav() {
 
   return (
     <Box
-      className={sidebarTheme === "dark" ? "theme-sidebar-dark" : pathname === paths.dashboard ? "pos-nav" : (pathname.startsWith(paths.monitoring) || pathname.startsWith(paths.reports)) ? "fc-nav" : ""}
+      className={sidebarTheme === "dark" ? "theme-sidebar-dark" : "fc-nav"}
       style={{
         height: "100%",
         background: "var(--sidebar-bg)",
@@ -533,6 +544,7 @@ export default function SideNav() {
           <ReportsDropdownNav
             dropdown={pumpsDropdown}
             pathname={pathname}
+            active={activeDropdown === "pumps"}
             opened={openedDropdown === "pumps"}
             onToggle={() => toggleDropdown("pumps")}
           />
@@ -543,6 +555,7 @@ export default function SideNav() {
               key={key}
               dropdown={dropdown}
               pathname={pathname}
+              active={activeDropdown === key}
               opened={openedDropdown === key}
               onToggle={() => toggleDropdown(key)}
               onProtectedClick={(to, labelKey) => {
@@ -554,8 +567,8 @@ export default function SideNav() {
           ))}
 
           {!can('reports.view')&&can('shifts.reconcile')&&<SideItem item={{labelKey:'Shift Reconciliation',to:paths.reportShiftSummary,icon:IconClock}} active={pathname===paths.reportShiftSummary}/>}
-          {!can('reports.view')&&can('reports.finance')&&<ReportsDropdownNav dropdown={financeDropdown} pathname={pathname} opened={openedDropdown==='finance'} onToggle={()=>toggleDropdown('finance')}/>}
-          <ReportsDropdownNav dropdown={settingsDropdown} pathname={pathname} opened={openedDropdown==='settings'} onToggle={()=>toggleDropdown('settings')}/>
+          {!can('reports.view')&&can('reports.finance')&&<ReportsDropdownNav dropdown={financeDropdown} pathname={pathname} active={activeDropdown==='finance'} opened={openedDropdown==='finance'} onToggle={()=>toggleDropdown('finance')}/>}
+          <ReportsDropdownNav dropdown={settingsDropdown} pathname={pathname} active={activeDropdown==='settings'} opened={openedDropdown==='settings'} onToggle={()=>toggleDropdown('settings')}/>
         </Box>
       </ScrollArea>
 

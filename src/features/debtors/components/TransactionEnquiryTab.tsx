@@ -1,5 +1,5 @@
 /**
- * TransactionEnquiryTab — Account summary, aging, and transaction history.
+ * TransactionEnquiryTab - Account summary, aging, and transaction history.
  * Mirrors the Hipos "Transaction Enquiry" window.
  */
 
@@ -139,10 +139,10 @@ export function TransactionEnquiryTab({ debtor }: Props) {
                                 <Table.Td>{txn.reference}</Table.Td>
                                 <Table.Td>{txn.description}</Table.Td>
                                 <Table.Td ta="right" c={txn.debit > 0 ? 'red' : undefined}>
-                                    {txn.debit > 0 ? formatCurrency(txn.debit) : '—'}
+                                    {txn.debit > 0 ? formatCurrency(txn.debit) : '-'}
                                 </Table.Td>
                                 <Table.Td ta="right" c={txn.credit > 0 ? 'green' : undefined}>
-                                    {txn.credit > 0 ? formatCurrency(txn.credit) : '—'}
+                                    {txn.credit > 0 ? formatCurrency(txn.credit) : '-'}
                                 </Table.Td>
                             </Table.Tr>
                         ))}

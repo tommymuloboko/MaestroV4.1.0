@@ -75,7 +75,8 @@ export default function LoginForm({onSubmit,loading}:Props){
         <button type="button" onClick={()=>setDialog('Biometric Login')}><IconFingerprint/>Biometric Login</button>
       </div>
       <button type="button" className="login-station" disabled={loading} onClick={configure} title="Configure station server">
-        <IconBuildingStore/><span>{station||(getServerIp()?address:'Configure station')}</span><IconChevronDown/>
+        {/* The server address and station name stay hidden on the sign-in screen. */}
+        <IconBuildingStore/><span>{station||getServerIp()?'Station server: ••••••••••':'Configure station'}</span><IconChevronDown/>
       </button>
     </form>
     <Modal opened={dialog!==null} onClose={()=>{window.electronAPI?.lockStation?.();setDialog(null);}} title={dialog} centered radius="lg">

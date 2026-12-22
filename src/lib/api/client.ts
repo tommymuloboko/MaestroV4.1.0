@@ -75,7 +75,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
         // expired or missing. If the token is still valid locally but the server
         // returned 401 (e.g. a transient server rejection, a fresh token not yet
         // propagated, or a server-side permission issue), we throw the error so
-        // the individual query can show an error state — but we do NOT log the
+        // the individual query can show an error state - but we do NOT log the
         // user out. This prevents the login→dashboard→instant-401→logout loop.
         const currentTokens = getStoredTokens();
         const tokenExpiredOrMissing =
@@ -88,7 +88,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
           window.dispatchEvent(new CustomEvent('auth:session-expired'));
           setTimeout(() => { _isHandling401 = false; }, 3000);
         } else {
-          console.warn('[API] Unauthorized (401) but local token is still valid — not logging out');
+          console.warn('[API] Unauthorized (401) but local token is still valid - not logging out');
         }
       }
       throw new ApiError('UNAUTHORIZED', 'Session expired. Please log in again.', 401);

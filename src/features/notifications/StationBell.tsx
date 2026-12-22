@@ -33,7 +33,7 @@ function useStationNotices(station:string,schedule:Schedule){
   },[]);
   const day=getLocalDayKey(now);
   const pumps=useLivePumps();
-  const alertPumps=pumpAlertData(pumps.isError||pumps.configurationMissing?undefined:pumps.data);
+  const alertPumps=pumpAlertData(pumps.isError?undefined:pumps.data);
   usePumpOfflineAlert(alertPumps,station);
   const reader=useEnrollmentReader();
   const tanks=useQuery({queryKey:queryKeys.tanks.list(),queryFn:getTanks,refetchInterval:30000});
@@ -150,7 +150,7 @@ function Bell({station,dashboard}:{station:string;dashboard?:boolean}){
           try{localStorage.setItem(key,JSON.stringify(value));setSchedule(value);setEditing(false);}
           catch{notifications.show({color:'red',message:'Could not save reminder times on this device.'});}
         }}/>:<>
-          <Text size="xs" c="dimmed">Active alerts · {schedule.length?'Shift times '+schedule.map(s=>s.start+'–'+s.end).join(', '):'Shift reminders off'}</Text>
+          <Text size="xs" c="dimmed">Active alerts · {schedule.length?'Shift times '+schedule.map(s=>s.start+'-'+s.end).join(', '):'Shift reminders off'}</Text>
           {!!errors.length && <Text size="sm" c="orange.9">Updates unavailable for {errors.join(', ')}. Earlier readings may still appear.</Text>}
           {!items.length && <Text ta="center" py="xl" c="dimmed">{loading?'Checking station…':'No active notifications'}</Text>}
           {items.map(n=><Paper key={n.id} withBorder radius="md" p="sm" bg={read.has(n.id)?undefined:'pink.0'}>

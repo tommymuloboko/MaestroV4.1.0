@@ -70,7 +70,7 @@ function fmtDate(d: Date, endOfDay = false) {
 }
 
 function fmtDateTime(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -371,7 +371,7 @@ export function GeneralMaestroReportScreen() {
                     </ThemeIcon>
                     <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={2}>Avg per Txn</Text>
                     <Text size="xl" fw={800}>
-                      {summary.txCount > 0 ? formatMoney(summary.totalAmount / summary.txCount) : '—'}
+                      {summary.txCount > 0 ? formatMoney(summary.totalAmount / summary.txCount) : '-'}
                     </Text>
                   </Paper>
                   <Paper p="md" radius="md" withBorder>
@@ -472,26 +472,26 @@ export function GeneralMaestroReportScreen() {
                             <Table.Td>
                               <Badge variant="light" color="blue">P{t.pump_id}</Badge>
                             </Table.Td>
-                            <Table.Td>{t.nozzle ?? '—'}</Table.Td>
+                            <Table.Td>{t.nozzle ?? '-'}</Table.Td>
                             <Table.Td>
                               {t.fuel_grade_name
                                 ? <Badge color={fuelBadgeColor(t.fuel_grade_name)} variant="light">{t.fuel_grade_name}</Badge>
-                                : '—'}
+                                : '-'}
                             </Table.Td>
                             <Table.Td ta="right">{formatVolume(Number(t.volume))}</Table.Td>
-                            <Table.Td ta="right">{t.tc_volume != null ? formatVolume(Number(t.tc_volume)) : '—'}</Table.Td>
-                            <Table.Td ta="right">{t.price != null ? formatMoney(Number(t.price)) : '—'}</Table.Td>
+                            <Table.Td ta="right">{t.tc_volume != null ? formatVolume(Number(t.tc_volume)) : '-'}</Table.Td>
+                            <Table.Td ta="right">{t.price != null ? formatMoney(Number(t.price)) : '-'}</Table.Td>
                             <Table.Td ta="right" fw={600}>{formatMoney(Number(t.amount))}</Table.Td>
                             <Table.Td>
                               {t.tag && t.tag !== '0000000000000000'
                                 ? <Text size="xs" ff="monospace">{t.tag}</Text>
-                                : <Text size="xs" c="dimmed">—</Text>}
+                                : <Text size="xs" c="dimmed">-</Text>}
                             </Table.Td>
-                            <Table.Td>{t.flow_rate != null ? `${t.flow_rate} L/min` : '—'}</Table.Td>
+                            <Table.Td>{t.flow_rate != null ? `${t.flow_rate} L/min` : '-'}</Table.Td>
                             <Table.Td>
                               {t.is_offline
                                 ? <Badge color="yellow" variant="light" size="sm">Offline</Badge>
-                                : <Text size="xs" c="dimmed">—</Text>}
+                                : <Text size="xs" c="dimmed">-</Text>}
                             </Table.Td>
                             <Table.Td><Text size="xs">{fmtDateTime(t.start_time)}</Text></Table.Td>
                             <Table.Td><Text size="xs">{fmtDateTime(t.end_time)}</Text></Table.Td>

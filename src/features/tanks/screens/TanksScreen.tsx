@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Center, Loader, Modal } from '@mantine/core';
 import { IconAlertTriangle, IconChartBar, IconCircleCheck, IconCircleDashed, IconClock,
-  IconDatabase, IconDroplet, IconGasStation, IconTemperature, IconTruckDelivery } from '@tabler/icons-react';
+  IconDatabase, IconDroplet, IconGasStation, IconRuler2, IconTemperature, IconTruckDelivery } from '@tabler/icons-react';
 import { DataSourceToggle } from '@/components/DataSourceToggle';
 import { useDataSource } from '@/context/DataSourceContext';
 import { createInitialSimTanks, tickSimTanks } from '@/features/monitoring/simulators/tankSimulator';
@@ -20,6 +20,7 @@ import { getTanks } from '../api/tanks.api';
 import { FuelDeliveryReport } from '../components/FuelDeliveryReport';
 import { TankGauge } from '../components/TankGauge';
 import { VolumeTrend } from '../components/VolumeTrend';
+import { CollapsibleSection } from '@/components/common/CollapsibleSection';
 import './tanks.css';
 
 const tabs = [
@@ -29,6 +30,7 @@ const tabs = [
 const unavailable = (tank: Tank) => ['offline','sensor_fault'].includes(tank.status);
 const number = (v: number) => Math.round(v).toLocaleString('en-US');
 const litres = (v: number) => number(v)+' L';
+const mm = (v: number) => Number.isFinite(v) ? number(v)+' mm' : '-';
 const status = (tank: Tank) => tank.status.replaceAll('_',' ');
 const clock = (value: string) => new Date(value).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 
@@ -42,12 +44,14 @@ function TankPanel({tank}: {tank: Tank}) {
   const color=productColor(tank.fuelType);
   const metrics = [
     {label:'Capacity',value:litres(tank.capacity),icon:IconDatabase},
-    {label:'Ullage',value:missing?'—':litres(tank.ullage),icon:IconDroplet},
-    {label:'Temperature',value:missing?'—':tank.temperature.toFixed(1)+' °C',icon:IconTemperature},
+    {label:'Ullage',value:missing?'-':litres(tank.ullage),icon:IconDroplet},
+    {label:'Temperature',value:missing?'-':tank.temperature.toFixed(1)+' °C',icon:IconTemperature},
     {label:'Product',value:tank.fuelType,icon:IconDroplet},
+    {label:'Product Height',value:missing?'-':mm(tank.productHeight),icon:IconRuler2},
+    {label:'Water Height',value:missing?'-':mm(tank.waterHeight),icon:IconRuler2},
   ];
   return <article className="tm-panel tm-card">
-    <div className="tm-row"><h2><IconDroplet style={{color}}/>Tank {tank.number} – {tank.fuelType}</h2><Status tank={tank}/></div>
+    <div className="tm-row"><h2><IconDroplet style={{color}}/>Tank {tank.number} - {tank.fuelType}</h2><Status tank={tank}/></div>
     <TankGauge color={color} percent={tank.currentLevel} volume={litres(tank.currentVolume)} unavailable={missing}/>
     <div className="tm-readings">{metrics.map(({label,value,icon:Icon})=>
       <div key={label}><Icon style={{color:Icon===IconDroplet?color:Icon===IconTemperature?'#e50060':'#172447'}}/><div>{label}<strong style={label==='Product'?{background:color+'22',borderRadius:16,paddingInline:8}:undefined}>{value}</strong></div></div>)}</div>
@@ -102,23 +106,23 @@ export function TanksScreen() {
   for (const tank of tanks) {
     const name = 'Tank '+tank.number;
     if (!unavailable(tank)) {
-      events.push({time:tank.lastUpdated,text:name+' level updated – '+litres(tank.currentVolume)+' ('+tank.currentLevel.toFixed(0)+'%)',alarm:false});
-      events.push({time:tank.lastUpdated,text:name+' temperature – '+tank.temperature.toFixed(1)+' °C',alarm:false});
+      events.push({time:tank.lastUpdated,text:name+' level updated - '+litres(tank.currentVolume)+' ('+tank.currentLevel.toFixed(0)+'%)',alarm:false});
+      events.push({time:tank.lastUpdated,text:name+' temperature - '+tank.temperature.toFixed(1)+' °C',alarm:false});
     }
-    if (tank.status!=='normal') events.push({time:tank.lastUpdated,text:name+' – '+status(tank),alarm:true});
-    for (const a of tank.alarms ?? []) events.push({time:a.time,text:name+' – '+a.message,alarm:a.type!=='delivery'});
-    for (const d of tank.deliveries ?? []) events.push({time:d.endTime,text:name+' delivery – '+litres(d.volumeDelivered),alarm:false});
+    if (tank.status!=='normal') events.push({time:tank.lastUpdated,text:name+' - '+status(tank),alarm:true});
+    for (const a of tank.alarms ?? []) events.push({time:a.time,text:name+' - '+a.message,alarm:a.type!=='delivery'});
+    for (const d of tank.deliveries ?? []) events.push({time:d.endTime,text:name+' delivery - '+litres(d.volumeDelivered),alarm:false});
   }
   for(const d of deliveries){
-    if(!simulated)events.push({time:d.endTime,text:'Tank '+d.tank+(d.source==='pts-scan'?' estimated delivery – ':' delivery – ')+litres(d.volumeDelivered),alarm:false});
+    if(!simulated)events.push({time:d.endTime,text:'Tank '+d.tank+(d.source==='pts-scan'?' estimated delivery - ':' delivery - ')+litres(d.volumeDelivered),alarm:false});
   }
   events.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time) || Number(b.alarm)-Number(a.alarm));
   const alarms = events.filter(e=>e.alarm);
   const metrics = [
     {label:'Tanks',value:tanks.length,icon:IconDatabase},
-    {label:valid.length===tanks.length?'Total Volume':'Reported Volume',value:valid.length?litres(volume):'—',icon:IconDroplet},
+    {label:valid.length===tanks.length?'Total Volume':'Reported Volume',value:valid.length?litres(volume):'-',icon:IconDroplet},
     {label:'Total Capacity',value:litres(capacity),icon:IconGasStation},
-    {label:'Average Ullage',value:Number.isFinite(average)?average.toFixed(1)+'%':'—',icon:IconCircleDashed},
+    {label:'Average Ullage',value:Number.isFinite(average)?average.toFixed(1)+'%':'-',icon:IconCircleDashed},
     {label:'Tank Status',value:alarms.length?'Attention':'Normal',icon:alarms.length?IconAlertTriangle:IconCircleCheck},
   ];
   const current = Math.min(page,Math.max(0,Math.ceil(tanks.length/2)-1));
@@ -134,41 +138,46 @@ export function TanksScreen() {
     {!tanks.length && !live.isLoading && !live.isError && <p>No tanks available.</p>}
     {!!tanks.length && permitted[0] && <div className="tm-summary">{metrics.map(({label,value,icon:Icon},i)=>
       <div className="tm-panel" key={label} data-warning={i===4 && !!alarms.length}><Icon/><div><strong>{value}</strong>{label}</div></div>)}</div>}
-    {!!tanks.length && tab===0 && <div className="tm-layout">
-      <div className="tm-pair">{visible.map(tank=>simulated ? <TankPanel key={tank.id} tank={tank}/> :
-        <Link key={tank.id} to={paths.tankDetails(tank.id)}><TankPanel tank={tank}/></Link>)}</div>
-      {permitted[2]&&<VolumeTrend tanks={visible} simulator={simulated} expanded={false}/>}
-      <section className="tm-panel tm-inventory">
-        <div className="tm-row"><h2><IconDatabase/>Tank Inventory</h2>
-          {tanks.length>2 && <div><button disabled={!current} onClick={()=>setPage(current-1)}>Previous</button>
-            {current+1} / {Math.ceil(tanks.length/2)}
-            <button disabled={(current+1)*2>=tanks.length} onClick={()=>setPage(current+1)}>Next</button></div>}</div>
+    {!!tanks.length && tab===0 && <div className="tm-layout tm-stack">
+      <div className="tm-top">
+        <div className="tm-pair">{visible.map(tank=>simulated ? <TankPanel key={tank.id} tank={tank}/> :
+          <Link key={tank.id} to={paths.tankDetails(tank.id)}><TankPanel tank={tank}/></Link>)}</div>
+        {permitted[2]&&<VolumeTrend tanks={visible} simulator={simulated} expanded={false}/>}
+      </div>
+      {tanks.length>2 && <div className="tm-pager tm-row"><span>Showing tanks {current*2+1}-{Math.min(tanks.length,current*2+2)} of {tanks.length}</span>
+        <div><button disabled={!current} onClick={()=>setPage(current-1)}>Previous</button>
+          {current+1} / {Math.ceil(tanks.length/2)}
+          <button disabled={(current+1)*2>=tanks.length} onClick={()=>setPage(current+1)}>Next</button></div></div>}
+      <CollapsibleSection id="tanks-inventory" className="tm-panel tm-inventory" icon={IconDatabase} title="Tank Inventory"
+        summary={tanks.length+' tanks · '+(valid.length?litres(volume):'-')+' in stock'}>
         <div className="tm-table"><table><thead><tr>
           {['Tank','Product','Capacity (L)','Volume (L)','Ullage (L)','Level','Temp (°C)','Status'].map(h=><th key={h}>{h}</th>)}
-        </tr></thead><tbody>{visible.map(t=><tr key={t.id}>
+        </tr></thead><tbody>{tanks.map(t=><tr key={t.id}>
           <td>Tank {t.number}</td><td><IconDroplet style={{color:productColor(t.fuelType)}}/>{t.fuelType}</td>
-          <td>{number(t.capacity)}</td><td>{unavailable(t)?'—':number(t.currentVolume)}</td>
-          <td>{unavailable(t)?'—':number(t.ullage)}</td><td><span className="tm-status" style={{color:productColor(t.fuelType),background:productColor(t.fuelType)+'19'}}>{unavailable(t)?'—':t.currentLevel.toFixed(0)+'%'}</span></td>
-          <td>{unavailable(t)?'—':t.temperature.toFixed(1)}</td><td><Status tank={t}/></td>
+          <td>{number(t.capacity)}</td><td>{unavailable(t)?'-':number(t.currentVolume)}</td>
+          <td>{unavailable(t)?'-':number(t.ullage)}</td><td><span className="tm-status" style={{color:productColor(t.fuelType),background:productColor(t.fuelType)+'19'}}>{unavailable(t)?'-':t.currentLevel.toFixed(0)+'%'}</span></td>
+          <td>{unavailable(t)?'-':t.temperature.toFixed(1)}</td><td><Status tank={t}/></td>
         </tr>)}</tbody></table></div>
-      </section>
-      {permitted[1]&&<section className="tm-panel tm-offloads">
-        <div className="tm-row"><h2><IconTruckDelivery/>Fuel Offloaded Recently</h2><button onClick={()=>setTab(1)}>View All →</button></div>
+      </CollapsibleSection>
+      {permitted[1]&&<CollapsibleSection id="tanks-offloads" className="tm-panel tm-offloads" icon={IconTruckDelivery} title="Fuel Offloaded Recently"
+        summary={!simulated&&recent.isLoading?'Loading…':deliveries.length+' deliveries · last 7 days'}
+        actions={<button className="tm-link" onClick={()=>setTab(1)}>View All</button>}>
         <div className="tm-table"><table>
           <thead><tr>{['Date & Time','Product','Volume (L)','Tank','Driver','Delivery Note'].map(h=><th key={h}>{h}</th>)}</tr></thead>
           <tbody>{deliveries.slice(0,3).map((d,i)=><tr key={i}>
             <td>{new Date(d.endTime).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
             <td><IconDroplet style={{color:productColor(d.fuelGrade)}}/>{d.fuelGrade}</td>
             <td>{d.source==='pts-scan'?'Est. ':''}{number(d.volumeDelivered)}</td>
-            <td>Tank {d.tank}</td><td>{d.driver||'—'}</td><td>{d.noteRef||'—'}</td>
+            <td>Tank {d.tank}</td><td>{d.driver||'-'}</td><td>{d.noteRef||'-'}</td>
           </tr>)}
           {!deliveries.length&&<tr><td colSpan={6}>{!simulated&&recent.isLoading?'Loading deliveries…':!simulated&&recent.isError?'Delivery history unavailable.':'No deliveries recorded in the last seven days.'}</td></tr>}</tbody>
         </table></div>
-      </section>}
-      {permitted[3]&&<section className="tm-panel tm-recent">
-        <div className="tm-row"><h2><IconClock/>Recent Tank Activity</h2><button onClick={()=>setActivityOpen(true)}>View All →</button></div>
+      </CollapsibleSection>}
+      {permitted[3]&&<CollapsibleSection id="tanks-activity" className="tm-panel tm-recent" icon={IconClock} title="Recent Tank Activity"
+        summary={alarms.length?alarms.length+' alarm'+(alarms.length===1?'':'s'):'No alarms'}
+        actions={<button className="tm-link" onClick={()=>setActivityOpen(true)}>View All</button>}>
         <Events events={events.slice(0,4)}/>
-      </section>}
+      </CollapsibleSection>}
     </div>}
     {tab===1 && <FuelDeliveryReport key={String(simulated)} tanks={tanks} dashboard simulated={simulated}/>}
     {tab===2 && <VolumeTrend tanks={tanks} simulator={simulated} expanded/>}

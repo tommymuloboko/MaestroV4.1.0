@@ -42,7 +42,7 @@ export function ReportTable({sheet}:{sheet:Sheet}) {
   return <div className="fr-table"><table>
     <thead><tr>{sheet.headers.map((h,i)=><th key={i}>{h}</th>)}</tr></thead>
     <tbody>{sheet.rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j} data-rating={sheet.headers[j]==="Status" && typeof v==="string"?v:undefined}>
-      {typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:4}):v??'—'}
+      {typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:4}):v??'-'}
     </td>)}</tr>)}</tbody>
   </table></div>;
 }

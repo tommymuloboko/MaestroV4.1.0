@@ -1,9 +1,9 @@
 import { getApiService } from '@/lib/api/apiAdapter';
 import type { Attendant } from '@/types/attendants';
+import { env } from '@/config/env';
 
 export async function getStationConfig() {
-  // Station config is loaded from local storage / env — not from backend
-  const { env } = await import('@/config/env');
+  // Station config is loaded from local storage / env - not from backend
   return {
     stationId: env.stationId,
     stationName: env.appName,
@@ -12,7 +12,7 @@ export async function getStationConfig() {
 }
 
 export async function updateStationConfig() {
-  // Persisted locally — see StationConfigContext
+  // Persisted locally - see StationConfigContext
   throw new Error('Use StationConfigContext to update station config locally');
 }
 
@@ -48,5 +48,5 @@ export async function getPaymentTypes() {
 
 export async function updatePaymentTypes() {
   // Future: allow admin to configure which payment types are available
-  throw new Error('Not implemented — payment types are static');
+  throw new Error('Not implemented - payment types are static');
 }

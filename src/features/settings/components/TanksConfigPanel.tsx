@@ -112,7 +112,7 @@ export function TanksConfigPanel() {
                 {/* Fuel type */}
                 <Group gap="xs">
                   <Text size="xs" c="dimmed" fw={500}>Fuel Type:</Text>
-                  <Text size="xs" fw={600}>{tank.fuelType || '—'}</Text>
+                  <Text size="xs" fw={600}>{tank.fuelType || '-'}</Text>
                 </Group>
 
                 {/* Fill level */}
@@ -183,12 +183,12 @@ export function TanksConfigPanel() {
                         </Group>
                       </Table.Td>
                       <Table.Td fw={500}>
-                        {tank.temperature !== undefined ? `${tank.temperature.toFixed(1)} °C` : '—'}
+                        {tank.temperature !== undefined ? `${tank.temperature.toFixed(1)} °C` : '-'}
                       </Table.Td>
                     </Table.Tr>
                     <Table.Tr>
                       <Table.Td c="dimmed">ATG Source</Table.Td>
-                      <Table.Td fw={500}>{tank.atgSource || '—'}</Table.Td>
+                      <Table.Td fw={500}>{tank.atgSource || '-'}</Table.Td>
                     </Table.Tr>
                   </Table.Tbody>
                 </Table>

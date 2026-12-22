@@ -1,5 +1,5 @@
 /**
- * SecurityScreen — Security and Compliance management.
+ * SecurityScreen - Security and Compliance management.
  * Placeholder screen for security features.
  */
 

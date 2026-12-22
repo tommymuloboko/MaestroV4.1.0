@@ -217,7 +217,7 @@ export function AttendantsTagsPanel() {
                   <Table.Td>
                     <Text fw={500} size="sm">{att.attendant_name ?? att.attendant_no}</Text>
                   </Table.Td>
-                  <Table.Td>{att.phone ?? '—'}</Table.Td>
+                  <Table.Td>{att.phone ?? '-'}</Table.Td>
                   <Table.Td>
                     <Badge color={att.is_active ? 'green' : 'gray'} variant="light">
                       {att.is_active ? 'Active' : 'Inactive'}
@@ -301,7 +301,7 @@ export function AttendantsTagsPanel() {
                     <Badge ff="monospace" variant="light" color="orange">{tag.tag_number}</Badge>
                   </Table.Td>
                   <Table.Td>
-                    <Text fw={500} size="sm">{tag.attendant_name ?? tag.attendant_no ?? '—'}</Text>
+                    <Text fw={500} size="sm">{tag.attendant_name ?? tag.attendant_no ?? '-'}</Text>
                   </Table.Td>
                   <Table.Td>
                     {new Date(tag.issued_at).toLocaleDateString()}
@@ -424,7 +424,7 @@ export function AttendantsTagsPanel() {
             placeholder="Select attendant"
             data={attendants.map((a) => ({
               value: a.id,
-              label: `${a.attendant_no} – ${a.attendant_name ?? a.attendant_no}`,
+              label: `${a.attendant_no} - ${a.attendant_name ?? a.attendant_no}`,
             }))}
             value={tagAttendantId}
             onChange={setTagAttendantId}

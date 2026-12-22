@@ -1,5 +1,5 @@
 /**
- * Debtor API functions — wired to the real backend /api/debtors.
+ * Debtor API functions - wired to the real backend /api/debtors.
  * Maps between backend DTO shape and frontend Debtor type.
  */
 

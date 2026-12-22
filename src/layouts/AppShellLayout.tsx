@@ -9,8 +9,7 @@ import { Outlet, useMatch } from "react-router-dom";
 import SideNav from "./SideNav";
 import BackofficeHeader from "./HeaderBar";
 
-const SIDEBAR_WIDTH = 240;
-const SIDEBAR_MARGIN = 10;
+const SIDEBAR_WIDTH = 250;
 
 function PumpLog(){usePumpLog();return null;}
 export default function AppShellLayout() {
@@ -21,13 +20,13 @@ export default function AppShellLayout() {
 
   const dashboard = !!useMatch(paths.dashboard);
   const tanks = !!useMatch(paths.monitoringTanks);
-  const pumps = !!useMatch(paths.monitoringPumps);
   const reports = !!useMatch(paths.reports + "/*");
-  const forecourt = pumps || tanks || reports;
   const overlay = isMobile;
   const sidebarVisible = isMobile ? mobileOpen : !collapsed;
-  const width = reports ? 260 : dashboard ? 220 : pumps ? 240 : forecourt ? 232 : SIDEBAR_WIDTH;
-  const margin = dashboard || forecourt || isMobile ? 0 : SIDEBAR_MARGIN;
+  // Same sidebar width, position and style on every page so it doesn't jump.
+  const width = SIDEBAR_WIDTH;
+  const margin = 0;
+  const shellClass = ["fc-shell", dashboard && "pos-shell", reports && "reports-shell", tanks && "tank-shell"].filter(Boolean).join(" ");
 
   const handleToggle = () => {
     if (isMobile) {
@@ -38,7 +37,7 @@ export default function AppShellLayout() {
   };
 
   return (
-    <Box className={dashboard ? "pos-shell" : reports ? "fc-shell reports-shell" : tanks ? "fc-shell tank-shell" : forecourt ? "fc-shell" : undefined} style={{ minHeight: "100vh", background: dashboard ? "#fff" : "var(--content-bg)" }}>
+    <Box className={shellClass} style={{ minHeight: "100vh", background: dashboard ? "#fff" : "var(--content-bg)" }}>
       {/* Mobile overlay backdrop */}
       {overlay && sidebarVisible && (
         <Box className="sidebar-overlay" onClick={handleToggle} />
@@ -61,10 +60,8 @@ export default function AppShellLayout() {
         <Box
           style={{
             height: "100%",
-            borderRadius: dashboard || forecourt ? 0 : 12,
             overflow: "hidden",
             border: "1px solid var(--sidebar-border)",
-            boxShadow: dashboard || forecourt ? "none" : "0 4px 12px rgba(0, 0, 0, 0.08)",
           }}
         >
           <div style={{height:"100%"}} onClick={event => { if (isMobile && (event.target as Element).closest("a")) setMobileOpen(false) }}><SideNav /></div>
@@ -87,7 +84,7 @@ export default function AppShellLayout() {
           component="header"
           className="no-print"
           style={{
-            height: dashboard ? 84 : pumps ? 56 : 64,
+            height: dashboard ? 84 : 64,
 
             flexShrink: 0,
             background: "#ffffff",
@@ -100,7 +97,8 @@ export default function AppShellLayout() {
             zIndex: 50,
           }}
         >
-          <BackofficeHeader showClock={pumps || tanks || reports} forecourt={forecourt} dashboard={dashboard} onToggleNavbar={handleToggle} />
+          {/* Same header on every page: station name, clock and one status pill. */}
+          <BackofficeHeader showClock={!dashboard} forecourt={!dashboard} dashboard={dashboard} onToggleNavbar={handleToggle} />
         </Box>
 
         {/* Main content */}
@@ -108,7 +106,9 @@ export default function AppShellLayout() {
           component="main"
           style={{
             flex: 1,
-            padding: forecourt ? 0 : dashboard ? "clamp(12px,1.4vw,26px)" : isMobile ? "14px 12px 24px" : "14px 20px 24px",
+            // One page padding for every screen so content never sits against the sidebar, header or right edge.
+            padding: "var(--page-pad)",
+            minWidth: 0,
           }}
         >
           {can('pumps.view')&&<PumpLog/>}<Outlet />

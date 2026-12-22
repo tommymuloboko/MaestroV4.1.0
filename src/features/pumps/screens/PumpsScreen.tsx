@@ -11,6 +11,7 @@ import type { PumpTransactionRecord } from '@/features/dashboard/api/dashboard.t
 import { formatMoney,formatVolume } from '@/lib/utils/money';
 import { paths } from '@/routes/paths';
 import { PumpCard,Grade,PumpTime } from '../components/PumpCard';
+import { CollapsibleSection } from '@/components/common/CollapsibleSection';
 import './pumpStatus.css';
 
 function Metric({icon:Icon,color,label,value}:{icon:TablerIcon;color:string;label:string;value:string|number}){
@@ -27,7 +28,7 @@ export function PumpsScreen(){
   const [day,setDay]=useState(today);
   const [page,setPage]=useState(1);
   const {live,pumps}=useMonitoredPumps();
-  const countsReady=live.data&&!live.configurationMissing;
+  const countsReady=!!live.data;
   const sales=useDashboardPumpPerformance(day);
   const transactions=[...(sales.data?.data??[])].sort((a,b)=>Date.parse(b.DateTime)-Date.parse(a.DateTime));
   const latest=new Map<number,PumpTransactionRecord>();
@@ -44,7 +45,7 @@ export function PumpsScreen(){
   const idle=known.filter(p=>p.status==='idle').length;
   const faults=known.filter(p=>p.status==='error').length;
   const online=known.length-offline.length-faults;
-  const percent=(n:number)=>total?Number((100*n/total).toFixed(1))+'%':'—';
+  const percent=(n:number)=>total?Number((100*n/total).toFixed(1))+'%':'-';
   const breakdown=[
     {label:'Online',n:online,color:'#06d82e'},
     {label:'Dispensing',n:active.length,color:'#a100d6'},
@@ -94,41 +95,43 @@ export function PumpsScreen(){
       </div>
     </header>
     <div className="ps-metrics">
-      <Metric icon={IconGasStation} color={pink} label="Total Pumps" value={countsReady?total:'—'}/>
-      <Metric icon={IconCircleCheck} color={green} label="Online" value={countsReady?online:'—'}/>
-      <Metric icon={IconPlayerPlay} color={purple} label="Dispensing" value={countsReady?active.length:'—'}/>
-      <Metric icon={IconPlayerPause} color={gray} label="Offline" value={countsReady?offline.length:'—'}/>
-      <Metric icon={IconClock} color={orange} label="Idle" value={countsReady?idle:'—'}/>
-      <Metric icon={IconGasStation} color={purple} label="Total Dispensed" value={sales.data?formatVolume(volume):'—'}/>
-      <Metric icon={IconCoins} color={green} label="Total Sales" value={sales.data?formatMoney(amount):'—'}/>
+      <Metric icon={IconGasStation} color={pink} label="Total Pumps" value={countsReady?total:'-'}/>
+      <Metric icon={IconCircleCheck} color={green} label="Online" value={countsReady?online:'-'}/>
+      <Metric icon={IconPlayerPlay} color={purple} label="Dispensing" value={countsReady?active.length:'-'}/>
+      <Metric icon={IconPlayerPause} color={gray} label="Offline" value={countsReady?offline.length:'-'}/>
+      <Metric icon={IconClock} color={orange} label="Idle" value={countsReady?idle:'-'}/>
+      <Metric icon={IconGasStation} color={purple} label="Total Dispensed" value={sales.data?formatVolume(volume):'-'}/>
+      <Metric icon={IconCoins} color={green} label="Total Sales" value={sales.data?formatMoney(amount):'-'}/>
     </div>
     {(live.isError||sales.isError)&&<Alert color="orange">{live.isError&&'Pump status unavailable. '}{sales.isError&&'Transaction history unavailable. '}Use Refresh to retry.</Alert>}
     {offlineOnly&&<button className="ps-link" onClick={()=>{setParams({});setPage(1);}}>Showing offline pumps · Show all</button>}
-    {live.configurationMissing?<Alert color="orange" title="PTS-2 configuration needed">The station returned status readings without configured pump IDs. <button className="ps-link" onClick={()=>navigate(paths.settings+'?tab=pumps-config')}>Open Pumps Configuration</button></Alert>:live.isLoading?'Loading pumps…':!list.length&&!live.isError?<div className="ps-panel">{offlineOnly?'No confirmed offline pumps.':'No pumps available.'}</div>:
+    {live.isLoading?'Loading pumps…':!list.length&&!live.isError?<div className="ps-panel">{offlineOnly?'No confirmed offline pumps.':'No pumps available.'}</div>:
       <div className="ps-grid">{list.slice((current-1)*8,current*8).map(p=>
         <PumpCard key={p.number} pump={p} today={day===today} lastTransaction={latest.get(p.number)}/>)}</div>}
     {pages>1&&<Pagination size="sm" color="pink" total={pages} value={current} onChange={setPage}/>}
     <div className="ps-bottom">
-      <section className="ps-panel">
-        <div className="ps-row"><h2><IconBroadcast/>{today===day?'Live Transactions (Today)':'Transactions · '+day}</h2>
-          <button className="ps-link" onClick={()=>report(paths.reportPumpTransactions)}>View All Transactions <IconArrowRight/></button></div>
+      <CollapsibleSection id="pumps-transactions" className="ps-panel" icon={IconBroadcast}
+        title={today===day?'Latest Transactions (Today)':'Transactions · '+day}
+        summary={sales.data?transactions.length+' sales · '+formatMoney(amount):undefined}
+        actions={<button className="ps-link" onClick={()=>report(paths.reportPumpTransactions)}>View All <IconArrowRight/></button>}>
         <div className="ps-scroll"><table>
           <thead><tr>{['Time','Pump','Fuel Grade','Litres','Amount','Attendant','Status'].map(h=><th key={h}>{h}</th>)}</tr></thead>
           <tbody>{rows.map((r,i)=><tr key={i}><td><PumpTime value={r.time}/></td><td>{r.pump}</td><td><Grade name={r.fuel||''}/></td>
-            <td>{r.volume==null?'—':formatVolume(r.volume)}</td><td>{r.amount==null?'—':formatMoney(r.amount)}</td>
-            <td>{r.user||'—'}</td><td><span className="ps-grade" style={{color:r.active?purple:green}}>{r.active?'Dispensing':'Completed'}</span></td></tr>)}</tbody>
+            <td>{r.volume==null?'-':formatVolume(r.volume)}</td><td>{r.amount==null?'-':formatMoney(r.amount)}</td>
+            <td>{r.user||'-'}</td><td><span className="ps-grade" style={{color:r.active?purple:green}}>{r.active?'Dispensing':'Completed'}</span></td></tr>)}</tbody>
         </table></div>
         {!rows.length&&<p>{sales.isLoading?'Loading transactions…':sales.isError?'Sales unavailable':'No transactions for this date.'}</p>}
-      </section>
-      <section className="ps-panel"><h2><IconChartBar/>Pump Availability</h2>
+      </CollapsibleSection>
+      <CollapsibleSection id="pumps-availability" className="ps-panel" icon={IconChartBar} title="Pump Availability"
+        summary={countsReady?percent(online)+' online ('+online+'/'+total+')':undefined}>
         <div className="ps-availability">
           <div className="ps-ring" role="img" aria-label={countsReady?online+' of '+total+' pumps online, including '+active.length+' dispensing and '+idle+' idle':'Awaiting pump configuration'} style={{background:stops.length?'conic-gradient('+stops.join(',')+')':'#edf0f6'}}>
-            <div><strong>{percent(online)}</strong><span>Online</span><span>{countsReady?'('+online+'/'+total+')':'—'}</span></div>
+            <div><strong>{percent(online)}</strong><span>Online</span><span>{countsReady?'('+online+'/'+total+')':'-'}</span></div>
           </div>
           <div className="ps-legend">{breakdown.map((b,i)=>i>3&&!b.n?null:
-            <div key={b.label}><i style={{background:b.color}}/>{b.label}<b>{countsReady?b.n:'—'}</b><span>{percent(b.n)}</span></div>)}</div>
+            <div key={b.label}><i style={{background:b.color}}/>{b.label}<b>{countsReady?b.n:'-'}</b><span>{percent(b.n)}</span></div>)}</div>
         </div>
-      </section>
+      </CollapsibleSection>
     </div>
   </div>;
 }

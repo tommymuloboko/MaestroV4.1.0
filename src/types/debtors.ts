@@ -1,5 +1,5 @@
 /**
- * Debtor types — mirrors the Supabase schema and Hipos Debtors Maintenance screens.
+ * Debtor types - mirrors the Supabase schema and Hipos Debtors Maintenance screens.
  */
 
 // ─── Account Types ───────────────────────────────────────────

@@ -66,7 +66,7 @@ export function PaymentReportScreen({report}:{report:PaymentReport}){
   const [source,setSource]=useState<Source>(params.get('source')==='local'&&options.includes('local')?'local':options[0]);
   const verified=source==='verified';
   const device=source==='invoice'||source==='otp';
-  const scope=verified?'All dates':from+' – '+to;
+  const scope=verified?'All dates':from+' - '+to;
   const ready=(!!station||device)&&(verified||valid({from,to})&&to<=today);
   const storageKey=paymentKey(station,source==='simulation');
   const result=useQuery({

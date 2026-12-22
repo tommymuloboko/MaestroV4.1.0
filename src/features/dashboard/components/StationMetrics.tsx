@@ -72,7 +72,7 @@ export function StationMetrics({day, today, onDayChange, rows, failed}: Props) {
     {label:'Total Fuel Sales', value:formatMoney(revenue), icon:IconTag},
     {label:'Fuel Sold', value:formatVolume(volume), icon:IconGasStation},
     {label:'Transactions', value:rows?.length.toLocaleString(), icon:IconReceipt},
-    {label:'Average Sale', value:rows?.length ? formatMoney(revenue / rows.length) : '—', icon:IconWallet},
+    {label:'Average Sale', value:rows?.length ? formatMoney(revenue / rows.length) : '-', icon:IconWallet},
   ];
   const trend = useMemo(() => {
     const dates = Array.from({length:days}, (_,index) => {
@@ -117,7 +117,7 @@ export function StationMetrics({day, today, onDayChange, rows, failed}: Props) {
           onChange={event => { if (event.target.validity.valid) onDayChange(event.target.value); }} />
       </div>
       <div className="sales-heading">
-        <strong>{history.data ? formatMoney(trend.total) : '—'}</strong>
+        <strong>{history.data ? formatMoney(trend.total) : '-'}</strong>
         <div className="sales-period">{[30,14,7,1].map(n => <button key={n} aria-pressed={days === n}
           onClick={() => setDays(n)}>{n === 1 ? '1 day' : n + ' days'}</button>)}</div>
       </div>
@@ -125,7 +125,7 @@ export function StationMetrics({day, today, onDayChange, rows, failed}: Props) {
         <div className="trend-canvas"><EChart notMerge option={trend.option} height="100%" loading={history.isLoading} /></div>}
     </section>
     <section className="pos-metrics" aria-label={'Sales for ' + date}>
-      {metrics.map(({label,value,icon:Icon}) => <div key={label}><Icon/><span>{label}</span><strong>{rows ? value : '—'}</strong></div>)}
+      {metrics.map(({label,value,icon:Icon}) => <div key={label}><Icon/><span>{label}</span><strong>{rows ? value : '-'}</strong></div>)}
     </section>
     <section className="sales-products">
       <div className="sales-heading"><h2>Top Selling Products</h2>

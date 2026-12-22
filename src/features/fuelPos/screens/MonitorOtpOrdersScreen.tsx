@@ -135,7 +135,7 @@ export function MonitorOtpOrdersScreen() {
         <Stack gap={2}>
           <Badge color={o.product === 'diesel' ? 'orange' : 'blue'} variant="light" size="sm">{o.product.toUpperCase()}</Badge>
           <Text size="xs" c="dimmed">
-            {o.requested_litres ? `${o.requested_litres} L` : o.requested_amount ? `K ${o.requested_amount.toLocaleString()}` : '—'}
+            {o.requested_litres ? `${o.requested_litres} L` : o.requested_amount ? `K ${o.requested_amount.toLocaleString()}` : '-'}
           </Text>
         </Stack>
       ),
@@ -171,13 +171,13 @@ export function MonitorOtpOrdersScreen() {
           {o.pump_number && <Text size="xs">Pump {o.pump_number}</Text>}
           {o.attendant_name && <Text size="xs" c="dimmed">{o.attendant_name}</Text>}
         </Stack>
-      ) : <Text size="xs" c="dimmed">—</Text>,
+      ) : <Text size="xs" c="dimmed">-</Text>,
     },
     {
       key: 'actions', header: '',
       render: (o: OtpOrder) => o.status === 'pending' ? (
         <Group gap={6} wrap="nowrap">
-          <Tooltip label="Fulfil order — enter OTP to confirm">
+          <Tooltip label="Fulfil order - enter OTP to confirm">
             <ActionIcon color="green" variant="light" size="sm" onClick={e => { e.stopPropagation(); setFulfillTarget(o); setEnteredOtp(''); }}>
               <IconCheck size={14} />
             </ActionIcon>
@@ -292,7 +292,7 @@ export function MonitorOtpOrdersScreen() {
                 </div>
                 <div>
                   <Text size="xs" c="dimmed">Qty</Text>
-                  <Text size="sm">{fulfillTarget.requested_litres ? `${fulfillTarget.requested_litres} L` : fulfillTarget.requested_amount ? `K ${fulfillTarget.requested_amount.toLocaleString()}` : '—'}</Text>
+                  <Text size="sm">{fulfillTarget.requested_litres ? `${fulfillTarget.requested_litres} L` : fulfillTarget.requested_amount ? `K ${fulfillTarget.requested_amount.toLocaleString()}` : '-'}</Text>
                 </div>
               </Group>
               {(fulfillTarget.vehicle_plate || fulfillTarget.driver_name) && (

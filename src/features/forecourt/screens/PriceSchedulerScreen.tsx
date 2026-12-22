@@ -388,7 +388,7 @@ export function PriceSchedulerScreen() {
                       <Table.Td>
                         {entry.scheduled_at
                           ? new Date(entry.scheduled_at).toLocaleString()
-                          : '—'}
+                          : '-'}
                       </Table.Td>
                     </Table.Tr>
                   ))}

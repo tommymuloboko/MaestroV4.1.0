@@ -1,5 +1,5 @@
 /**
- * RFID Transactions API — calls /api/rfid/transactions on the backend.
+ * RFID Transactions API - calls /api/rfid/transactions on the backend.
  */
 
 import { api } from '@/lib/api/client';

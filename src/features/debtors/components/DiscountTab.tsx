@@ -1,5 +1,5 @@
 /**
- * DiscountTab — Settlement and trade discounts.
+ * DiscountTab - Settlement and trade discounts.
  * Mirrors the Hipos "Discount" tab in Debtors Maintenance.
  */
 

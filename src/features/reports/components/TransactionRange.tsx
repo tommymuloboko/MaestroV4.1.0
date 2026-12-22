@@ -59,7 +59,7 @@ export function TransactionRange({initial,today,label,shift,loading,onClose,onAp
       </section>)}
       <aside><h3><IconClock/>Time Range</h3>
         <Radio.Group value={all?'all':'time'} onChange={value=>{setAll(value==='all');setName('Custom Range');}}>
-          <Radio color="pink" value="all" label="All Day (12:00 AM – 11:59 PM)" size="xs"/>
+          <Radio color="pink" value="all" label="All Day (12:00 AM - 11:59 PM)" size="xs"/>
           <Radio color="pink" value="time" label="Custom Time" size="xs"/>
         </Radio.Group>
         {sides.map(key=><TimePicker key={key} format="12h" withDropdown popoverProps={{withinPortal:false}}
@@ -71,7 +71,7 @@ export function TransactionRange({initial,today,label,shift,loading,onClose,onAp
       </aside>
     </div>
     <footer><IconCalendar/><div aria-live="polite">{error?<strong role="alert">{error}</strong>:<>
-      <b>Selected Range</b> {display(period.from)} – {display(period.to)} <strong>({name})</strong></>}</div>
+      <b>Selected Range</b> {display(period.from)} - {display(period.to)} <strong>({name})</strong></>}</div>
       <button onClick={onClose}>Cancel</button><button disabled={!!error} onClick={()=>onApply(period,name)}><IconCheck/>Apply</button>
     </footer>
   </Modal>;

@@ -1,5 +1,5 @@
 /**
- * Maestro-Lite — Electron Preload Script
+ * Maestro-Lite - Electron Preload Script
  *
  * Exposes a safe, typed bridge between the Electron main process
  * and the React renderer process via contextBridge.

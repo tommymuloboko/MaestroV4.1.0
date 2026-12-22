@@ -69,7 +69,7 @@ export function TankDetailsScreen() {
       if (!id) return;
       try {
         const api = await getApiService();
-        // Use getTanks() (the list endpoint) and find by number — the list endpoint
+        // Use getTanks() (the list endpoint) and find by number - the list endpoint
         // is confirmed working and returns properly normalized tanks. The single-tank
         // endpoint (/pts/tanks/:id) may not exist or returns a different shape.
         const tanks = await api.getTanks();

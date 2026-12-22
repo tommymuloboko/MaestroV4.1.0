@@ -1,7 +1,7 @@
 .ps-page {
   --ps-ink:#0a0d20; --ps-line:#dde4f0; --ps-muted:#344260; --ps-card:#fff;
   --ps-pink:linear-gradient(160deg,#fa006c,#be0049);
-  display:grid; gap:clamp(9px,1.45vh,16px); grid-template-columns:minmax(0,1fr);
+  display:grid; gap:clamp(12px,1.4vw,20px); grid-template-columns:minmax(0,1fr);
   font-size:clamp(12px,.91vw,16px); letter-spacing:-.024em; color:var(--ps-ink);
   font-weight:550; line-height:1.25; container-type:inline-size;
 }
@@ -38,9 +38,9 @@
 .ps-metric strong{display:block;font-size:1.76em;letter-spacing:-.055em;font-weight:850}
 .ps-metric:nth-last-child(-n+2) strong{font-size:1.36em}
 .ps-grid{grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ps-line);padding-top:.85em}
-.ps-card{display:grid;grid-template-columns:30% minmax(0,1fr);gap:.35em .65em;padding:.66em .95em;min-height:clamp(154px,20vh,226px);grid-template-rows:1fr auto}
+.ps-card{display:grid;grid-template-columns:30% minmax(0,1fr);gap:.35em .65em;padding:.66em .95em;min-height:clamp(124px,15vh,176px);grid-template-rows:1fr auto}
 .ps-card.fueling{border-color:#f00066;background:linear-gradient(140deg,#ffeff880,var(--ps-card));box-shadow:0 3px 9px #c6005533}
-.ps-dispenser{width:100%;height:100%;max-height:15vh;align-self:center;filter:drop-shadow(0 2px 2px #17223420)}
+.ps-dispenser{width:100%;height:100%;max-height:12vh;align-self:center;filter:drop-shadow(0 2px 2px #17223420)}
 .ps-details{display:flex;flex-direction:column;align-items:start;justify-content:space-between;gap:.25em;min-width:0}
 .ps-details .ps-row{width:100%;font-size:.9em}
 .ps-details strong{font-size:1.45em;font-weight:850}
@@ -100,9 +100,9 @@
 .ps-ring{position:relative;box-shadow:inset 0 4px 10px #ffffff22,inset 0 -4px 10px #00000008}
 .ps-ring>div{position:relative}
 @media(max-height:800px){
- .ps-page{gap:8px}
+ .ps-page{gap:12px}
  .ps-grid{padding-top:.55em;gap:.65em}
- .ps-card{min-height:145px;padding-block:.5em}
+ .ps-card{min-height:118px;padding-block:.45em}
  .ps-bottom .ps-panel{padding-block:.55em}
  .ps-ring{max-width:18vh}
  .ps-page td{padding:.24em}
@@ -135,3 +135,9 @@
 }
 
 .ps-card.fueling footer span{display:flex;align-items:center;gap:.4em;min-width:0}
+
+/* Collapsible bottom panels: don't stretch a closed panel to its open neighbour's height */
+.ps-bottom{align-items:start}
+
+/* Pump tiles: balanced, but compact enough that the whole forecourt fits without scrolling */
+.ps-grid .ps-card{min-height:clamp(150px,21vh,220px)}

@@ -1,4 +1,5 @@
 ﻿.fc-shell {
+  --page-pad:clamp(16px,1.6vw,28px);
   --selected-button-bg:rgb(235, 207, 220); --selected-button-text:#532339;
   --sidebar-active-bg:var(--selected-button-bg); --sidebar-text:#101528; --sidebar-text-dim:#355070;
   --sidebar-text-active:var(--selected-button-text); --sidebar-icon-active:var(--selected-button-text); --sidebar-active-border:var(--selected-button-bg);
@@ -159,3 +160,4 @@
   .fc-controls label {flex:1}
   .fc-controls input {width:100%; min-width:0}
 }
+@media(max-width:768px){.fc-shell{--page-pad:12px}}

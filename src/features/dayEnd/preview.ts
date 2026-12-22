@@ -38,7 +38,7 @@ export async function preview(station:string,day:string){
     shifts:daily.map(s=>{
       const saved:XReadReport|null=JSON.parse(localStorage.getItem('maestro_xread_'+s.id)??'null');
       const c=saved?.shiftId===s.id&&saved.cashup.status==='submitted'?saved:null;
-      return {id:s.id,cashier:s.created_by||'—',closed:!!s.end_datetime&&s.status!=='open',
+      return {id:s.id,cashier:s.created_by||'-',closed:!!s.end_datetime&&s.status!=='open',
         expected:c?.expectedCash??null,actual:c?.cashup.actualCashCounted??null,sales:c?.totalSales??null};
     }),
     fuel:transactions.map(t=>{

@@ -81,7 +81,7 @@ export function accessService(db, host) {
     check(saved,503,'Password update failed');
   }
   function change(p,input) {
-    const action=({role:'settings.permissions',employee:'settings.users',password:'settings.users',stations:'settings.access',rules:'settings.rules'})[input.kind];
+    const action=({role:'settings.permissions',employee:'settings.users',password:'settings.users',delete:'settings.users',stations:'settings.access',rules:'settings.rules'})[input.kind];
     check(typeof action==='string',400);
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -103,6 +103,10 @@ export function accessService(db, host) {
         check(subset(input.rules,gatedActions),400);
         data.rules=input.rules;
         target=input.rules.join(', ');
+      } else if(input.kind==='delete'){
+        const account=data.employees.find(e=>e.id===target);
+        check(account && account.id!==p.id && account.role!=='admin');
+        data.employees=data.employees.filter(e=>e!==account);
       } else if(input.kind==='password'){
         const account=data.employees.find(e=>e.id===target);
         check(account && account.id!==p.id && account.role!=='admin');

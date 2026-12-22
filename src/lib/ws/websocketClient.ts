@@ -1,5 +1,5 @@
 /**
- * WebSocket Client — reconnecting, authenticated WS manager.
+ * WebSocket Client - reconnecting, authenticated WS manager.
  *
  * Features:
  *  • Exponential backoff reconnect (1 s → 30 s cap)
@@ -150,6 +150,11 @@ export class WebSocketClient {
     private handleMessage(raw: unknown): void {
         if (typeof raw !== 'string') return;
 
+        // Any message proves the connection is alive. The station server streams
+        // pump/tank updates continuously but never answers 'ping', so waiting for
+        // a 'pong' alone dropped a healthy connection every ~40 seconds.
+        this.clearHeartbeatTimeout();
+
         // Handle bare pong responses
         if (raw === 'pong') {
             this.clearHeartbeatTimeout();
@@ -178,7 +183,7 @@ export class WebSocketClient {
         // Extract the effective payload:
         // If the server wraps data in { type, payload }, use msg.payload.
         // Otherwise the backend sends flat objects like { type, pump, status, nozzle }
-        // — gather all fields except `type` and `timestamp` as the payload.
+        // - gather all fields except `type` and `timestamp` as the payload.
         const effectivePayload: unknown =
             msg.payload !== undefined
                 ? msg.payload
@@ -222,7 +227,7 @@ export class WebSocketClient {
                 // to prevent leaked timers from stacking up and force-closing the connection
                 this.clearHeartbeatTimeout();
                 this.heartbeatTimeout = setTimeout(() => {
-                    console.warn('[WS] Heartbeat timeout — closing connection');
+                    console.warn('[WS] Heartbeat timeout - closing connection');
                     this.ws?.close(4000, 'Heartbeat timeout');
                 }, HEARTBEAT_TIMEOUT_MS);
             }

@@ -99,7 +99,7 @@ export function ZReadReport() {
     win.document.write(`
       <html>
         <head>
-          <title>Z-Read Report – Shift ${SHIFT.number}</title>
+          <title>Z-Read Report - Shift ${SHIFT.number}</title>
           <style>
             * { box-sizing: border-box; margin: 0; padding: 0; }
             body { font-family: 'Courier New', monospace; font-size: 11px; padding: 16px; color: #000; }
@@ -148,7 +148,7 @@ export function ZReadReport() {
         {/* ── Header ── */}
         <Paper withBorder p="md" radius="md" mb="md">
           <Text fw={800} size="lg" ta="center" tt="uppercase" mb={4}>
-            Z-READ REPORT — SHIFT #{SHIFT.number}
+            Z-READ REPORT - SHIFT #{SHIFT.number}
           </Text>
           <Text size="xs" ta="center" c="dimmed" mb="sm">
             Generated: {new Date().toLocaleString()}
@@ -340,7 +340,7 @@ export function ZReadReport() {
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>
                   {ATTENDANTS.reduce((s, a) => s + a.txQty, 0)}
                 </td>
-                <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>—</td>
+                <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>-</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>
                   {fmt(ATTENDANTS.reduce((s, a) => s + a.amount, 0))}
                 </td>
