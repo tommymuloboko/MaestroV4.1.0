@@ -14,7 +14,7 @@ function load(name, imports = {}) {
   return out;
 }
 
-const { salesSheet, compareSales, priceSheet, seriesFor } = load('fuelData.ts', {
+const { bounds, inPeriod, periodDays, salesSheet, compareSales, priceSheet, seriesFor } = load('fuelData.ts', {
   '@/lib/utils/dayKey': load('../../lib/utils/dayKey.ts'),
 });
 const period = { from:'2025-12-28', to:'2026-01-02' };
@@ -58,4 +58,49 @@ test('previous prices are specific to each grade and can precede the filter',()=
   assert.equal(report.rows.length,1);
   assert.equal(report.rows[0][1],25);
   assert.equal(report.rows[0][4],'manager');
+});
+
+test('custom overnight reports include the entire final minute',()=>{
+  const range={from:'2026-12-31',to:'2027-01-01',start:'22:30',end:'05:15'};
+  assert.deepEqual(periodDays(range),['2026-12-31','2027-01-01']);
+  assert.equal(inPeriod('2026-12-31T22:29:59',range),false);
+  assert.equal(inPeriod('2026-12-31T22:30:00',range),true);
+  assert.equal(inPeriod('2027-01-01T05:15:59.999',range),true);
+  assert.equal(inPeriod('2027-01-01T05:16:00',range),false);
+});
+
+test('date-only reports default to complete local days',()=>{
+  assert.deepEqual(bounds({from:'2026-12-01',to:'2026-12-02'}),
+    {from:'2026-12-01T00:00:00',to:'2026-12-02T23:59:59'});
+});
+
+const {gradeTotals,rowTotals,appendTotals,amountRows}=load('gradeTotals.ts');
+
+test('grade totals combine prices and mixed case and keep unknown grades',()=>{
+  const summary=gradeTotals([
+    {fuel_grade:' Diesel ',volume:10.125,amount:250},
+    {fuel_grade:'diesel',volume:'3.125',amount:'80'},
+    {fuel_grade:'Petrol',volume:2,amount:60},
+    {fuel_grade:null,volume:1,amount:20},
+  ]);
+  assert.deepEqual(summary.grades[0],{grade:'Diesel',litres:13.25,amount:330});
+  assert.equal(summary.grades.length,3);
+  assert.deepEqual(summary.total,{grade:'Grand total',litres:16.25,amount:410});
+  assert.equal(gradeTotals([]),undefined);
+});
+
+test('missing prices stay unavailable and totals cover all filtered pages',()=>{
+  const rows=Array.from({length:45},(_,i)=>['Diesel',1,i===44?null:2]);
+  assert.equal(rowTotals(rows,0,1,2).total.amount,null);
+  const summary=rowTotals(rows.slice(0,44),0,1,2);
+  assert.equal(summary.total.litres,44);
+  assert.equal(summary.total.amount,88);
+  assert.match(appendTotals('detail',summary),/"Grand total",44.000,88.00$/);
+});
+
+test('payment totals sum portions once and keep currencies separate',()=>{
+  const parts=amountRows(['Date','Payment (ZMW)','Sale total (ZMW)'],[['a',40,100],['a',60,100]]);
+  assert.deepEqual(parts.at(-1),['Total amount',100,null]);
+  const currencies=amountRows(['Method','Currency','Transactions','Amount'],[['Cash','USD',1,2],['Cash','ZMW',1,40]]);
+  assert.deepEqual(currencies.slice(2),[['Total amount','USD',null,2],['Total amount','ZMW',null,40]]);
 });

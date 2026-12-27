@@ -1,3 +1,5 @@
+import { GradeDisclosure } from '../components/GradeTotals';
+import { gradeTotals,appendTotals } from '../gradeTotals';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,7 +8,7 @@ import {
 } from '@mantine/core';
 import { IconChartBar, IconDroplet, IconGasStation, IconListDetails, IconDownload } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import type { DateRange } from '@/types/common';
 import { formatMoney, formatVolume } from '@/lib/utils/money';
@@ -76,7 +78,7 @@ function fmtDate(d: Date, endOfDay = false) {
   const y = d.getFullYear();
   const m = pad(d.getMonth() + 1);
   const day = pad(d.getDate());
-  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+  return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
 // ─── Component ──────────────────────────────────────────────
@@ -253,8 +255,8 @@ export function PumpTotalsReport() {
   // ─── Render ───────────────────────────────────────────────
 
   const handleExportCsv = () => {
-    downloadCsv(
-      generateCsv(data, [
+    const totals=gradeTotals(data.map(t=>({fuel_grade:t.FuelGradeName,volume:t.Volume,amount:t.Amount})));
+    downloadCsv(appendTotals(generateCsv(data, [
         { header: 'Date/Time', accessor: (r) => r.DateTime },
         { header: 'Pump', accessor: (r) => r.Pump },
         { header: 'Nozzle', accessor: (r) => r.Nozzle },
@@ -265,7 +267,7 @@ export function PumpTotalsReport() {
         { header: 'Price/L', accessor: (r) => r.Price },
         { header: 'Tag', accessor: (r) => r.Tag },
         { header: 'Paid', accessor: (r) => (r.IsPaid ? 'Yes' : 'No') },
-      ]),
+      ]),totals),
       `pump_totals_${new Date().toISOString().slice(0, 10)}.csv`,
     );
   };
@@ -333,20 +335,22 @@ export function PumpTotalsReport() {
 
               {/* Fuel grade breakdown cards */}
               {summary.byFuel.size > 0 && (
-                <Group gap="md" wrap="wrap">
-                  {[...summary.byFuel.entries()].map(([fuel, totals]) => (
-                    <Paper key={fuel} p="sm" radius="md" withBorder style={{ flex: 1, minWidth: 160 }}>
-                      <Group gap={6} mb={4}>
-                        <ThemeIcon size="xs" color={fuelBadgeColor(fuel)} variant="light" radius="xl">
-                          <IconDroplet size={10} />
-                        </ThemeIcon>
-                        <Text size="xs" tt="uppercase" fw={700} c="dimmed">{fuel}</Text>
-                      </Group>
-                      <Text size="lg" fw={700}>{formatVolume(totals.volume)}</Text>
-                      <Text size="xs" c="dimmed">{formatMoney(totals.amount)} · {totals.count} txns</Text>
-                    </Paper>
-                  ))}
-                </Group>
+                <GradeDisclosure title="Totals per grade">
+                  <Group gap="md" wrap="wrap">
+                    {[...summary.byFuel.entries()].map(([fuel, totals]) => (
+                      <Paper key={fuel} p="sm" radius="md" withBorder style={{ flex: 1, minWidth: 160 }}>
+                        <Group gap={6} mb={4}>
+                          <ThemeIcon size="xs" color={fuelBadgeColor(fuel)} variant="light" radius="xl">
+                            <IconDroplet size={10} />
+                          </ThemeIcon>
+                          <Text size="xs" tt="uppercase" fw={700} c="dimmed">{fuel}</Text>
+                        </Group>
+                        <Text size="lg" fw={700}>{formatVolume(totals.volume)}</Text>
+                        <Text size="xs" c="dimmed">{formatMoney(totals.amount)} · {totals.count} txns</Text>
+                      </Paper>
+                    ))}
+                  </Group>
+                </GradeDisclosure>
               )}
 
               {/* Charts row */}

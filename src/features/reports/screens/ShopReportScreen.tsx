@@ -1,3 +1,6 @@
+import {reportStart} from '../smartReportSearch';
+import { ReportPeriod } from '../components/ReportPeriod';
+import { type Range, inPeriod, periodLabel } from '../fuelData';
 ﻿import { useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -23,31 +26,30 @@ export function ShopReportScreen({report}:{report:ShopReport}){
   const today=getLocalDayKey(new Date());
   const chosen=params.get('day');
   const day=chosen && chosen<=today && getLocalDayKey(new Date(chosen+'T12:00:00'))===chosen?chosen:today;
-  const [from,setFrom]=useState(day);
-  const [to,setTo]=useState(day);
+  const [period,setPeriod]=useState<Range>({from:reportStart(params,day),to:day});
+  const {from,to}=period;
   const [category,setCategory]=useState('');
   const [horizon,setHorizon]=useState(30);
   const current=snapshot(slug);
-  const scope=current?'Current stock · '+today:from+' - '+to;
+  const scope=current?'Current stock · '+today:periodLabel(period);
   const ready=current||valid({from,to})&&to<=today;
   const result=useQuery({queryKey:['shop-inventory',station],queryFn:()=>readInventory(inventoryKey(station)),
     enabled:!!station,staleTime:0,retry:false,refetchOnMount:'always'});
   const categories=[...new Set(result.data?.products.map(p=>p.category))].sort();
-  const sheet=result.data&&ready?shopSheet(slug,result.data,from,to,today,horizon,category):undefined;
+  const sheet=result.data&&ready?shopSheet(slug,current?result.data:{...result.data,movements:result.data.movements.filter(m=>inPeriod(m.date,period))},from,to,today,horizon,category):undefined;
   return <div className="fuel-reports" id="report-content">
     <div className="fr-head">
       <div><Link className="no-print" to={'/reports?library=shop&day='+day}>← Shop &amp; Inventory Reports</Link>
         <h1>{title}</h1><span>{description}</span></div>
       <div className="fr-tools no-print">
-        <ReportActions file={slug+'_'+(current?today:from+'_'+to)} disabled={result.isError||result.isFetching||!sheet?.rows.length}
+        <ReportActions title={title} file={slug+'_'+(current?today:from+'_'+to)} disabled={result.isError||result.isFetching||!sheet?.rows.length}
           sheet={{headers:['Station','Period','Category filter',...(sheet?.headers??[])],
             rows:(sheet?.rows??[]).map(row=>[stationName,scope,category||'All',...row])}}/>
       </div>
     </div>
     <div className="fr-box fr-tools no-print">
       {!current&&<>
-        <label>From <input type="date" value={from} max={today} onChange={e=>setFrom(e.target.value)}/></label>
-        <label>To <input type="date" value={to} max={today} onChange={e=>setTo(e.target.value)}/></label>
+        <ReportPeriod value={period} datesOnly={false} change={v=>{setPeriod(v);}}/>
       </>}
       <select aria-label="Category" value={category} onChange={e=>setCategory(e.target.value)}>
         <option value="">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}

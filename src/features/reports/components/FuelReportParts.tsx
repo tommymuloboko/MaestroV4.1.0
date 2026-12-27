@@ -1,14 +1,11 @@
-import { useAccess } from '@/features/access/useAccess';
+import {GridActions} from '@/components/common/GridActions';
+import { appendTotals,type GradeSummary } from '../gradeTotals';
 import { formatMoney, formatVolume } from '@/lib/utils/money';
-import { IconDownload, IconPrinter } from '@tabler/icons-react';
 import { EChart } from '@/components/charts/EChart';
 import { downloadCsv, generateCsv } from '@/lib/utils/csv';
-import { usePrint } from '@/hooks/usePrint';
 import type { Sheet } from '../fuelData';
 
-export function ReportActions({file,sheet,disabled=false}:{file:string;sheet:Sheet;disabled?:boolean}) {
-  const {can}=useAccess();
-  const {printById,isPrinting}=usePrint();
+export function ReportActions({title,file,sheet,totals=[],disabled=false}:{title:string;file:string;sheet:Sheet;totals?:(GradeSummary|undefined)[];disabled?:boolean}) {
   function exportTable() {
     const csv=generateCsv(sheet.rows,sheet.headers.map((header,i)=>({
       header,accessor:(row:Sheet['rows'][number])=>{
@@ -16,12 +13,22 @@ export function ReportActions({file,sheet,disabled=false}:{file:string;sheet:She
         return typeof value==='string' && /^[=+@-]/.test(value) ? "'"+value : value ?? '';
       },
     })));
-    downloadCsv(csv,file+'.csv');
+    downloadCsv(appendTotals(csv,...totals),file+'.csv');
   }
-  return <>
-    <button hidden={!can('reports.print')} disabled={disabled || isPrinting} onClick={()=>void printById('report-content')}><IconPrinter/>Print</button>
-    <button hidden={!can('reports.export')} className="fr-primary" disabled={disabled} onClick={exportTable}><IconDownload/>Export CSV</button>
-  </>;
+  const sections=totals.flatMap(t=>t?[{name:t.title,headers:['Fuel grade','Total litres (L)','Total amount (ZMW)'],
+    rows:[...t.grades,t.total].map(g=>[g.grade,g.litres,g.amount])}]:[]);
+  // Move repeated station and filter columns into the report heading.
+  const scope:string[]=[];
+  let offset=0;
+  while(offset<sheet.headers.length-1 && sheet.rows.length &&
+    /^(Station|Date|Scope|Period|Source|From|To|Customer filter|Category filter)$/.test(sheet.headers[offset])){
+    const first=sheet.rows[0][offset];
+    if(!sheet.rows.every(row=>row[offset]===first))break;
+    if(first)scope.push(sheet.headers[offset]+': '+first);
+    offset++;
+  }
+  return <GridActions title={title} file={file} disabled={disabled} csv={exportTable}
+    scope={scope.join('  |  ')||'Filtered report'} data={{sections,headers:sheet.headers.slice(offset),rows:sheet.rows.map(r=>r.slice(offset))}}/>;
 }
 
 export function SalesPlot({values,height=215}:{values:[string,number][];height?:number|string}) {
@@ -41,7 +48,7 @@ export function SalesPlot({values,height=215}:{values:[string,number][];height?:
 export function ReportTable({sheet}:{sheet:Sheet}) {
   return <div className="fr-table"><table>
     <thead><tr>{sheet.headers.map((h,i)=><th key={i}>{h}</th>)}</tr></thead>
-    <tbody>{sheet.rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j} data-rating={sheet.headers[j]==="Status" && typeof v==="string"?v:undefined}>
+    <tbody>{sheet.rows.map((row,i)=><tr key={i} style={row[0]==='Total amount'?{fontWeight:700}:undefined}>{row.map((v,j)=><td key={j} data-rating={sheet.headers[j]==="Status" && typeof v==="string"?v:undefined}>
       {typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:4}):v??'-'}
     </td>)}</tr>)}</tbody>
   </table></div>;

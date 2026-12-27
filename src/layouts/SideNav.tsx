@@ -1,8 +1,8 @@
 import { useAccess } from '@/features/access/useAccess';
 import { pages } from '@/features/access/policy';
 import { financeLibrary } from '@/features/reports/financeLibrary';
-import { reportGroups } from '@/features/reports/reportGroups';
-import { fuelLibrary, reportUrl } from '@/features/reports/fuelLibrary';
+import { attendantPerformance, fuelMenu, reportGroups } from '@/features/reports/reportGroups';
+import { reportUrl } from '@/features/reports/fuelLibrary';
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink as RRNavLink, useLocation, useNavigate } from "react-router-dom";
@@ -13,6 +13,7 @@ import {
   IconGasStation,
   IconUsers,
   IconReportAnalytics,
+  IconMessageQuestion,
   IconSettings,
   IconLogout,
   IconUserPlus,
@@ -146,7 +147,7 @@ const reportsDropdown: DropdownItem = {
   matchPaths: [paths.reports, paths.generalMaestroReport, "/day-end-report"],
   children: [
     { labelKey: "Reports Overview", to: paths.reports, icon: IconReportAnalytics },
-    ...fuelLibrary.map(report => ({
+    ...fuelMenu.map(report => ({
       labelKey: report.slug === 'daily-sales-summary' ? 'nav.dailySalesSummary' : report.title,
       to: reportUrl(report.slug), icon: report.icon,
     })),
@@ -161,6 +162,7 @@ const managementDropdown: DropdownItem = {
   matchPaths: [paths.attendants, paths.management, paths.tagEnrollment],
   children: [
     { labelKey: "nav.attendants", to: paths.attendants, icon: IconUserPlus },
+    { labelKey: attendantPerformance.title, to: paths.reportAttendantPerformance, icon: attendantPerformance.icon },
     { labelKey: "nav.rfidTags", to: paths.managementRfidTags, icon: IconNfc },
     { labelKey: "nav.tagEnrollment", to: paths.tagEnrollment, icon: IconDeviceFloppy },
     { labelKey: "nav.attendantsTransactions", to: paths.managementRfidTransactions, icon: IconReceipt2 },
@@ -171,10 +173,9 @@ const shiftsDropdown: DropdownItem = {
   labelKey: "nav.shiftManagement",
   icon: IconRocket,
   to: paths.stationShifts,
-  matchPaths: [paths.stationShifts, paths.advancedShifts, ...(SHOW_POINT_OF_SALE ? [] : ['/run-day-end'])],
+  matchPaths: [paths.stationShifts, "/advanced-shifts", ...(SHOW_POINT_OF_SALE ? [] : ['/run-day-end'])],
   children: [
     { labelKey: "nav.stationShifts", to: paths.stationShifts, icon: IconClockPlay },
-    { labelKey: "nav.manageShifts", to: paths.advancedShifts, icon: IconRocket },
     // Run Day End lives under Point of Sale; while that menu is hidden it moves here.
     ...(SHOW_POINT_OF_SALE ? [] : [{ labelKey: "Run Day End", to: '/run-day-end', icon: IconReportAnalytics }]),
   ],
@@ -551,8 +552,8 @@ export default function SideNav() {
           <SideItem item={tanksItem} active={pathname.startsWith(paths.monitoringTanks)} />
 
           {moduleDropdowns.map(({ key, dropdown }) => (
+            <React.Fragment key={key}>
             <ReportsDropdownNav
-              key={key}
               dropdown={dropdown}
               pathname={pathname}
               active={activeDropdown === key}
@@ -564,6 +565,8 @@ export default function SideNav() {
                 setPinError(false);
               }}
             />
+            {key==='reports'&&<SideItem item={{labelKey:'Smart Questions',to:paths.smartQuestions,icon:IconMessageQuestion}} active={pathname===paths.smartQuestions}/>}
+            </React.Fragment>
           ))}
 
           {!can('reports.view')&&can('shifts.reconcile')&&<SideItem item={{labelKey:'Shift Reconciliation',to:paths.reportShiftSummary,icon:IconClock}} active={pathname===paths.reportShiftSummary}/>}

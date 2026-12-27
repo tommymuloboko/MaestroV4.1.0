@@ -1,3 +1,8 @@
+import { getStoredTokens } from '@/lib/storage/secureStore';
+import { useAuth } from '@/hooks/useAuth';
+import { useAccess } from '@/features/access/useAccess';
+import { notifications } from '@mantine/notifications';
+import { IconLock } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '@/layouts/Screen';
@@ -17,7 +22,32 @@ export function AdminFunctionsScreen() {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
+  const {user}=useAuth();
+  const {can,session}=useAccess();
+  const demo=getStoredTokens()?.accessToken==='demo';
+  const station=user?.stationId;
+  const passwordAllowed=!demo && !!session.data?.administrator && can('settings.stations');
+  async function openSupport(){
+    if(!passwordAllowed)return;
+    try{
+      const updated=await session.refetch();
+      if(updated.isError||!updated.data?.administrator||!updated.data.grants.includes('settings.stations')){
+        notifications.show({color:'red',message:'Administrator access is required.'});
+        return;
+      }
+      const token=getStoredTokens()?.accessToken;
+      if(!token||!station){
+        notifications.show({color:'red',message:'Sign in to your station again.'});
+        return;
+      }
+      const result=await window.electronAPI?.openSupportSetup?.({token,station,legacy:!!updated.data.legacy});
+      if(result)return;
+    }catch{/* Show the desktop recovery instructions below. */}
+    notifications.show({color:'orange',message:'Restart the updated Maestro desktop app to open password settings.'});
+  }
+
   const adminActions = [
+    { label: 'Server Support Password', description: !passwordAllowed ? 'Administrator access required' : 'Change or recover the Server Settings password on this PC', icon: IconLock, color: 'pink', to: null, open: openSupport },
     { label: t('admin.userManagement'), description: t('admin.userManagementDesc'), icon: IconUsers, color: 'blue', to: null },
     { label: t('admin.stationConfiguration'), description: t('admin.stationConfigurationDesc'), icon: IconBuildingStore, color: 'teal', to: null },
     { label: t('admin.accessControl'), description: t('admin.accessControlDesc'), icon: IconKey, color: 'violet', to: null },
@@ -31,8 +61,8 @@ export function AdminFunctionsScreen() {
     <Screen title={t('admin.title')}>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
         {adminActions.map((action) => (
-          <UnstyledButton key={action.label} style={{ display: 'block' }} onClick={() => action.to && navigate(action.to)}>
-            <Paper withBorder p="lg" radius="md" style={{ cursor: action.to ? 'pointer' : 'default', transition: 'box-shadow 150ms ease' }}
+          <UnstyledButton key={action.label} style={{ display: 'block' }} disabled={!!action.open && (!passwordAllowed || session.isFetching)} onClick={() => action.open ? void action.open() : action.to && navigate(action.to)}>
+            <Paper withBorder p="lg" radius="md" style={{ cursor: action.to || action.open ? 'pointer' : 'default', transition: 'box-shadow 150ms ease' }}
               onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.12)')}
               onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
             >

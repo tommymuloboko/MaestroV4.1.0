@@ -1,10 +1,10 @@
 import { useAccess } from '@/features/access/useAccess';
 import { StationSelector } from '@/features/access/StationSelector';
-import { StationBell } from '@/features/notifications/StationBell';
-import { useNavigate } from "react-router-dom";
+import { StationBell, ShiftReminderButton } from '@/features/notifications/StationBell';
+import { useLocation, useNavigate } from "react-router-dom";
 import { paths } from "@/routes/paths";
-import { IconSearch } from "@tabler/icons-react";
-import { Autocomplete } from "@mantine/core";
+import { IconSearch, IconClockStop } from "@tabler/icons-react";
+import { Autocomplete, Button } from "@mantine/core";
 
 import React from "react";
 import {
@@ -55,6 +55,8 @@ type BackofficeHeaderProps = {
   onToggleNavbar?: () => void;
 };
 
+const EndShift = React.lazy(() => import('@/features/shifts/components/Handover').then(m=>({default:m.EndShift})));
+
 function useClock(): string {
   const [now, setNow] = React.useState<Date>(new Date());
 
@@ -75,8 +77,11 @@ export default function BackofficeHeader({
   bannerText,
   onToggleNavbar,
 }: BackofficeHeaderProps) {
+  const [ending,setEnding]=React.useState(false);
   const {allows,session,can}=useAccess();
   const navigate = useNavigate();
+  const {pathname} = useLocation();
+  const managingRfid = pathname.startsWith(paths.advancedShifts) || pathname.startsWith('/advanced-shifts');
   const { user: authUser } = useAuth();
   const { stationName: configStationName } = useStationConfig();
   const { t, i18n } = useTranslation();
@@ -175,6 +180,10 @@ export default function BackofficeHeader({
         }} />}
       {/* Right side */}
       <Group gap="xs" wrap="nowrap" align="center">
+        {!managingRfid && can('shifts.close') && <Button color="#087873" className="end-shift-button" radius="xl"
+          leftSection={<IconClockStop size={18}/>} onClick={()=>setEnding(true)}>End Shift</Button>}
+        {can('shifts.view') && <ShiftReminderButton hasBell={can('security.view')}/>}
+        {ending && can('shifts.close') && <React.Suspense fallback={null}><EndShift onClose={()=>setEnding(false)}/></React.Suspense>}
         {!dashboard && (!forecourt || showClock) && (
         <Badge
           size="lg"

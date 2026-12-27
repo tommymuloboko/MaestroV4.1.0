@@ -7,7 +7,7 @@ import {
   IconAlertCircle, IconArrowUpRight, IconArrowDownRight, IconMinus, IconMath, IconDownload,
 } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import { ReportKpiCard } from './shared/ReportKpiCard';
 import { ReportSectionTitle } from './shared/ReportSectionTitle';
@@ -139,7 +139,7 @@ export function VarianceReport() {
       {/* ── SCREEN UI ──────────────────────────────────────────── */}
       <div className="no-print">
         <Group align="flex-end" gap="xs" mb="xs">
-          <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
+          <DateRangePicker clearable value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           {rows.length > 0 && (
             <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
               {t('reports.exportCsv')}

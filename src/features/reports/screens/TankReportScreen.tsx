@@ -1,3 +1,9 @@
+import {reportStart} from '../smartReportSearch';
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals,rowTotals } from '../gradeTotals';
+import { tankSales } from '../tankData';
+import { ReportPeriod } from '../components/ReportPeriod';
+import { type Range, inPeriod, periodLabel } from '../fuelData';
 ﻿import { VarianceLimits } from '../components/VarianceLimits';
 import { useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
@@ -26,8 +32,8 @@ export function TankReportScreen({report}:{report:TankReport}){
   const today=getLocalDayKey(new Date());
   const chosen=params.get('day');
   const day=chosen && chosen<=today && getLocalDayKey(new Date(chosen+'T12:00:00'))===chosen?chosen:today;
-  const [from,setFrom]=useState(slug==='stock-forecast'?shiftDay(day,-6):day);
-  const [to,setTo]=useState(day);
+  const [period,setPeriod]=useState<Range>({from:reportStart(params,day,slug==='stock-forecast'?shiftDay(day,-6):day),to:day});
+  const {from,to}=period;
   const [tank,setTank]=useState('');
   const [legacy,setLegacy]=useState(false);
   const [selected,setSelected]=useState('');
@@ -42,17 +48,16 @@ export function TankReportScreen({report}:{report:TankReport}){
   const needsDelivery=balance||offload||slug==='fuel-deliveries';
   const needsSales=balance||slug==='stock-forecast';
   const ready=valid({from,to}) && to<=today;
-  const range=bounds({from,to});
+  const range=bounds(period);
   const receiptKey='maestro_offloading_'+station;
   const result=useQuery({
-    queryKey:['reports','wet-stock',station,slug,from,to],
+    queryKey:['reports','wet-stock',station,slug,period],
     enabled:ready && !!station,
     queryFn:async()=>{
       if(dips){
         const records:ClosingStockRecord[]=JSON.parse(localStorage.getItem(STORAGE_KEY)??'[]');
         return {records:records.filter(d=>{
-          const date=getLocalDayKey(new Date(d.recorded_at));
-          return (!d.station_id||d.station_id===station) && date>=from && date<=to;
+          return (!d.station_id||d.station_id===station) && inPeriod(d.recorded_at,period);
         }),histories:[],sales:[]};
       }
       const [histories,transactions]=await Promise.all([
@@ -71,22 +76,25 @@ export function TankReportScreen({report}:{report:TankReport}){
   const sheet=dips?dipSheet(slug==='atg-vs-dip',records.filter(r=>legacy||r.station_id===station)):
     tankSheet(slug,visible,result.data?.sales??[],receipts.data??{},limits);
   const deliveries=visible.flatMap(h=>h.deliveries);
+  const gradeSummary=needsSales?gradeTotals(tankSales(visible,result.data?.sales??[]),'Pump sales between tank readings by grade'):
+    offload||slug==='fuel-deliveries'?gradeTotals(deliveries.map(d=>({fuel_grade:d.fuelGrade,volume:d.volumeDelivered})),'Delivered litres by grade'):
+    slug==='atg-readings'?rowTotals([...new Map(sheet.rows.map(r=>[r[0],r])).values()],1,4,-1,'Latest stock by grade'):
+    slug==='tank-stock-movement'?rowTotals(sheet.rows.filter(r=>r[4]!=null),1,4,-1,'Stock change by grade'):undefined;
   const active=deliveries.find(d=>deliveryKey(d)===selected);
   const saved=receipts.data?.[selected];
   const failed=result.isError||receipts.isError;
   const loading=result.isLoading||receipts.isLoading;
-  const scope=from===to?to:from+' - '+to;
+  const scope=periodLabel(period);
   return <div id="report-content" className="fuel-reports">
     <div className="fr-head">
       <div><Link className="no-print" to={'/reports?library=tanks&day='+day}>← Tank &amp; Wet Stock Reports</Link>
         <h1>{title}</h1><span>{description}</span></div>
-      <div className="fr-tools no-print"><ReportActions file={slug+'_'+from+'_'+to}
+      <div className="fr-tools no-print"><ReportActions title={title} totals={[gradeSummary]} file={slug+'_'+from+'_'+to}
         disabled={!ready||failed||loading||!sheet.rows.length}
         sheet={{headers:['Station','Period',...sheet.headers],rows:sheet.rows.map(row=>[legacy?'Device records':stationName,scope,...row])}}/></div>
     </div>
     <div className="fr-box fr-tools no-print">
-      <label>From <input type="date" max={today} value={from} onChange={e=>{setFrom(e.target.value);setTank('');setSelected('');}}/></label>
-      <label>To <input type="date" max={today} value={to} onChange={e=>{setTo(e.target.value);setTank('');setSelected('');}}/></label>
+      <ReportPeriod value={period} datesOnly={false} change={v=>{setPeriod(v);setTank('');setSelected('');}}/>
       {!dips && <select value={tank} aria-label="Tank" onChange={e=>{setTank(e.target.value);setSelected('');}}>
         <option value="">All tanks</option>{histories.map(({tank:t})=><option key={t.number} value={t.number}>{t.name} · {t.fuelType}</option>)}
       </select>}
@@ -122,6 +130,7 @@ export function TankReportScreen({report}:{report:TankReport}){
       <section className="fr-box">
         <h2><Icon/>{legacy?'Device records':stationName} · {scope}</h2>
         {sheet.note && <p>{sheet.note}</p>}
+        <GradeTotals summary={gradeSummary}/>
         {sheet.rows.length?<><p>{sheet.rows.length} records</p><ReportTable sheet={sheet}/></>:<p>No matching records for this period.</p>}
       </section>
     </>}

@@ -1,0 +1,34 @@
+.grade-totals {
+  overflow-x:auto;
+  margin:12px 0;
+  flex-shrink:0;
+  border:1px solid #dce3ee;
+  border-radius:10px;
+  background:white;
+  color:#24365b;
+}
+.grade-totals table {width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.grade-disclosure {min-width:0}
+.grade-disclosure button.grade-toggle {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;padding:10px 14px;background:white;border:0;box-shadow:none;
+  font-size:14px;font-weight:700;color:#24365b;text-align:left;cursor:pointer;
+}
+.grade-disclosure .grade-toggle span:last-child {display:flex;align-items:center;gap:5px;color:#b5004b;font-size:12px}
+.grade-disclosure .grade-toggle:hover {background:#fff5f9}
+.grade-disclosure .grade-toggle:focus-visible {outline:2px solid #c60052;outline-offset:-3px}
+.grade-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+@media screen {
+  .grade-toggle[aria-expanded=false] ~ .grade-content {display:none}
+}
+@media print {
+  .grade-disclosure button.grade-toggle {display:none!important}
+}
+.grade-totals table tr > * {text-align:right;padding:7px 14px;border-top:1px solid #e5ebf3;white-space:nowrap}
+.grade-totals table tr > :first-child {text-align:left}
+.grade-totals table thead th {background:#f5f7fb;color:#526485;font-size:12px}
+.grade-totals table tfoot tr > * {background:#fff0f6;color:#ab004b;font-weight:700}
+@media print {
+  .grade-totals {break-inside:avoid;overflow:visible}
+  .grade-totals table tr > * {color:black!important;font-size:10pt;padding:4px}
+}

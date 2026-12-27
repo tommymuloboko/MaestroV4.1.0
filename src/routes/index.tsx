@@ -21,6 +21,7 @@ import { lazyScreen } from './lazyScreen';
 const AccessScreen = lazyScreen(() => import('@/features/access/AccessScreen'), 'AccessScreen');
 const PersonalScreen = lazyScreen(() => import('@/features/access/PersonalScreen'), 'PersonalScreen');
 const RunDayEnd = lazyScreen(() => import('@/features/dayEnd/RunDayEnd'), 'RunDayEnd');
+const SmartQuestions = lazyScreen(() => import('@/features/reports/SmartQuestions'), 'SmartQuestions');
 const LiveTransactionsScreen = lazyScreen(() => import('@/features/reports/screens/LiveTransactionsScreen'), 'LiveTransactionsScreen');
 const FraudReportScreen = lazyScreen(() => import('@/features/reports/screens/FraudReportScreen'), 'FraudReportScreen');
 const FinanceReportScreen = lazyScreen(() => import('@/features/reports/screens/FinanceReportScreen'), 'FinanceReportScreen');
@@ -31,8 +32,8 @@ const PumpReportScreen = lazyScreen(() => import('@/features/reports/screens/Pum
 const ShiftReportScreen = lazyScreen(() => import('@/features/reports/screens/ShiftReportScreen'), 'ShiftReportScreen');
 const FuelReportScreen = lazyScreen(() => import('@/features/reports/screens/FuelReportScreen'), 'FuelReportScreen');
 const DemoModeScreen = lazyScreen(() => import('@/features/dashboard/screens/DemoModeScreen'), 'default');
-const StationShiftsScreen = lazyScreen(() => import('@/features/shifts/screens/StationShiftsScreen'), 'StationShiftsScreen');
 const StationShiftDetailsScreen = lazyScreen(() => import('@/features/shifts/screens/StationShiftDetailsScreen'), 'StationShiftDetailsScreen');
+const StationShiftsScreen = lazyScreen(() => import('@/features/shifts/screens/ShiftManagement'), 'StationShiftsScreen');
 const PumpsScreen = lazyScreen(() => import('@/features/pumps/screens/PumpsScreen'), 'PumpsScreen');
 const PumpTransactionsScreen = lazyScreen(() => import('@/features/pumps/screens/PumpTransactionsScreen'), 'PumpTransactionsScreen');
 const TanksScreen = lazyScreen(() => import('@/features/tanks/screens/TanksScreen'), 'TanksScreen');
@@ -54,7 +55,7 @@ const AdvancedShiftDetailsScreen = lazyScreen(() => import('@/features/advancedS
 const BankingScreen = lazyScreen(() => import('@/features/banking/screens/BankingScreen'), 'BankingScreen');
 const TagEnrollmentScreen = lazyScreen(() => import('@/features/enrollment/screens/TagEnrollmentScreen'), 'TagEnrollmentScreen');
 const ShiftCashupScreen = lazyScreen(() => import('@/features/shifts/screens/ShiftCashupScreen'), 'ShiftCashupScreen');
-const XReadReportScreen = lazyScreen(() => import('@/features/shifts/screens/XReadReportScreen'), 'XReadReportScreen');
+const XReadReportScreen = lazyScreen(() => import('@/features/shifts/screens/ShiftXRead'), 'XReadReportScreen');
 const DayEndReportScreen = lazyScreen(() => import('@/features/shifts/screens/DayEndReportScreen'), 'DayEndReportScreen');
 const FuelPosAccountsScreen = lazyScreen(() => import('@/features/fuelPos/screens/FuelPosAccountsScreen'), 'FuelPosAccountsScreen');
 const FuelPosFleetScreen = lazyScreen(() => import('@/features/fuelPos/screens/FuelPosFleetScreen'), 'FuelPosFleetScreen');
@@ -150,10 +151,7 @@ export const router = createHashRouter([
             path: paths.stationShifts,
             element: <StationShiftsScreen />,
           },
-          {
-            path: 'station-shifts/:id',
-            element: <StationShiftDetailsScreen />,
-          },
+          { path: 'station-shifts/:id', element: <StationShiftDetailsScreen /> },
           {
             path: 'station-shifts/:id/cashup',
             element: <ShiftCashupScreen />,
@@ -170,11 +168,15 @@ export const router = createHashRouter([
             element: <DayEndReportScreen />,
           },
           {
+            path: '/advanced-shifts', element: <Navigate replace to={paths.advancedShifts}/>
+          },
+          {path:'advanced-shifts/:id', element:<AdvancedShiftDetailsScreen/>},
+          {
             path: paths.advancedShifts,
             element: <AdvancedShiftScreen />,
           },
           {
-            path: 'advanced-shifts/:id',
+            path: 'station-shifts/manage/:id',
             element: <AdvancedShiftDetailsScreen />,
           },
           {
@@ -193,6 +195,7 @@ export const router = createHashRouter([
               { path: 'rfid-transactions', element: <RfidTransactionsScreen /> },
             ],
           },
+          { path: 'smart-questions', element: <SmartQuestions /> },
           {
             path: 'reports',
             children: [

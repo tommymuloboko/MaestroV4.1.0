@@ -1,0 +1,15 @@
+.end-shift-button:not(:disabled):not([data-disabled]) {
+  box-shadow: 0 0 6px 1px rgba(13, 184, 174, .16);
+  animation: end-shift-glow 4.6s ease-in-out infinite;
+}
+
+@keyframes end-shift-glow {
+  0%, 100% { box-shadow: 0 0 3px 0 rgba(13, 184, 174, .08); }
+  50% { box-shadow: 0 0 13px 3px rgba(13, 184, 174, .29); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-shift-button:not(:disabled):not([data-disabled]) {
+    animation: none;
+  }
+}

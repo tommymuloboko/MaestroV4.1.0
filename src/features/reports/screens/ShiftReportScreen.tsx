@@ -1,3 +1,8 @@
+import {reportStart} from '../smartReportSearch';
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals } from '../gradeTotals';
+import { ReportPeriod } from '../components/ReportPeriod';
+import { type Range, inPeriod, periodLabel } from '../fuelData';
 ﻿import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -8,7 +13,6 @@ import { getStoredStationId } from '@/lib/storage/secureStore';
 import { getLocalDayKey } from '@/lib/utils/dayKey';
 import { getShiftSummary, getShiftPtsSales } from '@/features/shifts/api/stationShifts.api';
 import type { XReadReport } from '@/features/shifts/screens/ShiftCashupScreen';
-import { paths } from '@/routes/paths';
 import { isUnclosed, shiftSheet, stamp, type CashBook, type ShiftData } from '../shiftData';
 import type { ShiftReport } from '../shiftLibrary';
 import { ReportActions, ReportTable } from '../components/FuelReportParts';
@@ -29,20 +33,24 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
   const [params]=useSearchParams();
   const today=getLocalDayKey(new Date());
   const chosen=params.get('day');
-  const [day,setDay]=useState(chosen && chosen<=today && getLocalDayKey(new Date(chosen+'T12:00:00'))===chosen?chosen:today);
+  const initialDay=(chosen && chosen<=today && getLocalDayKey(new Date(chosen+'T12:00:00'))===chosen?chosen:today);
   const [shiftId,setShiftId]=useState('');
   const [revision,setRevision]=useState(0);
   const [saveError,setSaveError]=useState('');
   const current=slug==='x-read';
   const unclosed=slug==='unclosed-shifts';
+  const [filterStarts,setFilterStarts]=useState(false);
+  const [period,setPeriod]=useState<Range>({from:reportStart(params,initialDay),to:initialDay});
+  const day=period.to;
   const daily=slug==='day-end';
   const local=['cash-denominations','safe-drops','cash-movements'].includes(slug);
   const shifts=useQuery({queryKey:['reports','station-shifts',station],queryFn:()=>stationShifts(station),
     enabled:!!station,refetchInterval:current||unclosed?30000:false});
   const eligible=(shifts.data??[]).filter(s=>{
+    if(filterStarts&&!inPeriod(s.start_datetime,period))return false;
     if(unclosed) return isUnclosed(s);
     if(current) return s.status==='open' && !s.end_datetime;
-    return getLocalDayKey(new Date(s.start_datetime))===day && (slug!=='z-read' || !isUnclosed(s));
+    return inPeriod(s.start_datetime,period) && (slug!=='z-read' || !isUnclosed(s));
   });
   const selectedId=eligible.some(s=>s.id===shiftId)?shiftId:eligible[0]?.id;
   const selected=unclosed || daily?eligible:eligible.filter(s=>s.id===selectedId);
@@ -52,7 +60,10 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
     enabled:!unclosed,
     refetchInterval:current?30000:false as const,
     queryFn:async():Promise<ShiftData>=>{
-      if(current) return {shift,book:{movements:[]},livePumps:(await getShiftPtsSales(shift.id)).pump_totals};
+      if(current) {
+        const sales=await getShiftPtsSales(shift.id);
+        return {shift,book:{movements:[]},livePumps:sales.pump_totals,sales:sales.transactions};
+      }
       const book=read<CashBook>(bookKey(shift.id))??{movements:[]};
       const bank=read<{counts:Record<string,number>}>('maestro_banking_count_'+shift.id);
       if(!book.counts && bank?.counts) book.counts=bank.counts;
@@ -62,7 +73,8 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
 
       const summary=await getShiftSummary(shift.id);
       if(!summary.success || summary.shift.id!==shift.id) throw new Error('Shift summary unavailable');
-      return {shift,book,closing,summary};
+      const sales=await getShiftPtsSales(shift.id).catch(()=>undefined);
+      return {shift,book,closing,summary,sales:sales?.transactions};
     },
   }))});
   const details:ShiftData[]=unclosed ? selected.map(shift=>({shift,book:{movements:[]}})):
@@ -70,8 +82,17 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
   const loading=shifts.isLoading || results.some(r=>r.isLoading);
   const failed=shifts.isError || results.some(r=>r.isError);
   const sheet=shiftSheet(slug,details);
+  const gradeSummary=gradeTotals(details.flatMap(d=>{
+    const pumps=d.livePumps??d.summary?.pts_totals_per_pump??[];
+    const count=pumps.reduce((n,p)=>n+Number(p.txn_count),0);
+    if(d.sales?.length&&(!count||count===d.sales.length)){
+      return d.sales.map(t=>({fuel_grade:t.fuel_grade??t.FuelGradeName,
+        volume:t.volume??t.Volume,amount:t.amount??t.Amount}));
+    }
+    return pumps.map(p=>({fuel_grade:'Unspecified',volume:p.total_volume,amount:p.total_amount}));
+  }),'Shift fuel sales by grade');
   const ready=!!station && !failed && !loading && !!sheet.rows.length;
-  const scope=unclosed?'All open or incomplete shifts':current?'Current shift':'Shift start date · '+day;
+  const scope=filterStarts?'Shift starts · '+periodLabel(period):unclosed?'All open or incomplete shifts':current?'Current shift':'Shift starts · '+periodLabel(period);
   const selectedShift=selected[0];
   const save=(book:CashBook)=>{
     try {
@@ -88,17 +109,16 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
     <div className="fr-head">
       <div><Link className="no-print" to={'/reports?library=shifts&day='+day}>← Shift &amp; Cashier Reports</Link>
         <h1>{title}</h1>{daily&&<Link className="no-print" to={'/run-day-end?day='+day}>Run Day End → </Link>}<span>{description}</span></div>
-      <div className="fr-tools no-print"><ReportActions disabled={!ready} file={slug+'_'+(current||unclosed?today:day)}
+      <div className="fr-tools no-print"><ReportActions title={title} totals={[gradeSummary]} disabled={!ready} file={slug+'_'+(current||unclosed?today:day)}
         sheet={{headers:['Station','Scope',...sheet.headers],rows:sheet.rows.map(row=>[stationName,scope,...row])}}/></div>
     </div>
     <div className="fr-tools fr-box no-print">
-      {!current && !unclosed && <label>Shift start date <input type="date" max={today} value={day}
-        onChange={e=>{if(e.target.value && e.target.validity.valid){setDay(e.target.value);setShiftId('');setSaveError('');}}}/></label>}
+      <ReportPeriod empty={(current||unclosed)&&!filterStarts} label="Shift start" value={period} change={v=>{setPeriod(v);setFilterStarts(true);setShiftId('');setSaveError('');}}/>
+      {(current||unclosed)&&filterStarts&&<button onClick={()=>setFilterStarts(false)}>All dates</button>}
       {!daily && !unclosed && !!eligible.length && <select aria-label="Shift" value={selectedId} onChange={e=>{setShiftId(e.target.value);setSaveError('');}}>
         {eligible.map(s=><option key={s.id} value={s.id}>{stamp(s.start_datetime)} · {s.status} · {s.id}</option>)}
       </select>}
       <button onClick={()=>{void shifts.refetch();setRevision(n=>n+1);}}>Refresh</button>
-      {selected.length===1 && <Link to={paths.stationShiftDetails(selectedShift.id)}>Shift details</Link>}
     </div>
     {!station?<Alert color="orange">No station selected.</Alert>:loading?<Loader color="pink"/>:failed?
       <Alert color="red">Could not load all shift records. Refresh to retry.</Alert>:<>
@@ -109,8 +129,9 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
         <h2>{stationName} · {scope}</h2>
         {selected.length===1 && <p>{stamp(selectedShift.start_datetime)} - {selectedShift.end_datetime?stamp(selectedShift.end_datetime):'Open'}</p>}
         {sheet.note && <p>{sheet.note}</p>}
+        <GradeTotals summary={gradeSummary}/>
         {sheet.rows.length ? <><p>Amounts in ZMW · Volumes in litres</p><ReportTable sheet={sheet}/></> :
-          <p>{!eligible.length?(current?'No open shift.':unclosed?'No unclosed shifts.':slug==='z-read'?'No closed shifts started on this date.':'No shifts started on this date.'):'No records for this shift.'}</p>}
+          <p>{!eligible.length?(current?'No open shift.':unclosed?'No unclosed shifts.':slug==='z-read'?'No closed shifts started in this range.':'No shifts started in this range.'):'No records for this shift.'}</p>}
       </section>
     </>}
   </div>;

@@ -32,3 +32,23 @@ test('Closing dips follow tank IDs even for the same grade and reordered tanks',
   assert.equal(entries[0].measured,false);
   assert.equal(entries[1].variance_litres,10);
 });
+
+test('Automatic closing snapshots preserve ATG and pump electronic readings', () => {
+  const tanks = [{
+    id:'tank-1', name:'Diesel', fuelType:'Diesel', productHeight:1250,
+    currentVolume:4200, temperature:21.5, status:'normal', atgSource:'ATG',
+  }];
+  const pumps = [{
+    id:'pump-2', number:2, nozzles:[
+      {id:'P2-N1',number:1,fuelType:'Diesel',totalizer:123456.78},
+    ],
+  }];
+  assert.deepEqual(closing.captureAtgReadings(tanks),[{
+    tank_id:'tank-1', name:'Diesel', fuel_type:'Diesel', product_height_mm:1250,
+    volume_litres:4200, temperature_c:21.5, status:'normal', source:'ATG', measured:true,
+  }]);
+  assert.deepEqual(closing.capturePumpReadings(pumps),[{
+    pump_id:'pump-2', pump_number:2, nozzle_id:'P2-N1', nozzle_number:1,
+    fuel_type:'Diesel', totalizer:123456.78,
+  }]);
+});

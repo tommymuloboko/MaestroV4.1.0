@@ -1,0 +1,20 @@
+.ps-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ps-summary>div{padding:10px 14px;border-radius:10px;background:#eef3fa;color:#26344b;font-size:13px}
+.ps-summary>div:nth-child(2){background:#ffe9f2;color:#a20044}
+.ps-summary strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.payment-slips p{font-size:13px;margin:10px 0}
+.payment-slips [role=alert]{color:#b0003c;font-weight:650}
+.ps-list{max-height:44dvh;overflow:auto}
+.ps-list table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;text-align:left}
+.ps-list th{position:sticky;top:0;background:#edf2fa;color:#142343}
+.ps-list :is(td,th){padding:6px 4px}
+.ps-list :is(td,th):first-child,.ps-list :is(td,th):nth-child(6){width:32px}
+.ps-list :is(td,th):nth-child(5){width:145px;text-align:right}
+.ps-list input{width:100%;min-width:0;font:inherit;padding:8px;border-radius:6px;border:1px solid #c8d3e4}
+.ps-list input[inputmode=decimal]{text-align:right;font-weight:700}
+.ps-list input:focus{outline:2px solid #c50048}
+.ps-list button{border:none;color:#ac0040;background:transparent;cursor:pointer}
+.sr .sr-receipts{display:inline-flex;align-items:center;gap:5px;justify-content:flex-end}
+.sr .sr-receipts button{color:#ac0040;font-size:.92em;background:#fff1f6;border:1px solid #f3c9d9;padding:.3em .48em}
+.sr .sr-receipts button:hover{background:#ffdce9}
+@media(max-width:1150px){.sr .sr-receipts{flex-wrap:wrap}.sr .sr-cashier table{white-space:normal}}

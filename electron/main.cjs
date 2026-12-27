@@ -18,21 +18,25 @@ app.commandLine.appendSwitch('disable-software-rasterizer');
 
 // ─── Environment ──────────────────────────────────────────────
 const isDev = !app.isPackaged;
-const DEV_URL = 'http://localhost:5173';
+const preview = isDev && process.argv.includes('--maestro-preview');
+const DEV_URL = preview ? 'http://localhost:5174' : 'http://localhost:5173';
+// Both development ports use the same desktop station settings and single-instance lock.
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
 let setupWindow;
+let recoverySession;
 let support;
 function showSupportSetup() {
   if (setupWindow && !setupWindow.isDestroyed()) return setupWindow.focus();
   setupWindow = new BrowserWindow({
-    width:480,height:550,parent:mainWindow,modal:true,autoHideMenuBar:true,
+    width:500,height:680,parent:mainWindow,modal:true,autoHideMenuBar:true,
     webPreferences:{preload:path.join(__dirname,'support-preload.cjs'),contextIsolation:true,sandbox:true},
   });
+  setupWindow.once('closed',()=>{recoverySession=undefined;});
   setupWindow.webContents.on('will-navigate',event=>event.preventDefault());
   setupWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  setupWindow.loadFile(path.join(__dirname,'support-setup.html'));
+  return setupWindow.loadFile(path.join(__dirname,'support-setup.html'));
 }
 function trusted(event,win) {
   if (!win || win.isDestroyed() || event.sender!==win.webContents || event.senderFrame!==win.webContents.mainFrame) return false;
@@ -48,6 +52,30 @@ ipcMain.on('station:read',(event,legacy)=>{
 ipcMain.handle('station:unlock',(event,password)=>trusted(event,mainWindow)?support.unlock(password):{error:'Access denied'});
 ipcMain.handle('station:save',(event,value,key)=>trusted(event,mainWindow)&&support.save(value,key));
 ipcMain.on('station:lock',event=>{if(trusted(event,mainWindow)) support.lock();});
+ipcMain.handle('support:open',async (event,session)=>{
+  if(!trusted(event,mainWindow))return false;
+  const route=new URL(event.senderFrame.url).hash.split('?')[0];
+  if(route!=='#/admin')return false;
+  if(setupWindow&&!setupWindow.isDestroyed()){setupWindow.focus();return true;}
+  if(!session?.token||session.token==='demo'||!session.station)return false;
+  const context={token:session.token,station:session.station,legacy:session.legacy===true,reset:false};
+  recoverySession=context;
+  await showSupportSetup();
+  if(setupWindow.isDestroyed())return true;
+  return new Promise(resolve=>setupWindow.once('closed',()=>resolve(context.reset?'reset':true)));
+});
+function recoveryAllowed(event,context){
+  return !!context&&context===recoverySession&&!context.reset&&trusted(event,setupWindow)&&
+    mainWindow&&!mainWindow.isDestroyed()&&new URL(mainWindow.webContents.getURL()).hash.split('?')[0]==='#/admin';
+}
+ipcMain.handle('support:can-recover',event=>!!recoveryAllowed(event,recoverySession));
+ipcMain.handle('support:recover',async(event,username,password,next)=>{
+  const context=recoverySession;
+  if(!recoveryAllowed(event,context))return {error:'Reopen from Admin Functions.'};
+  const result=await support.recover(context,username,password,next,()=>recoveryAllowed(event,context));
+  if(result.saved)context.reset=true;
+  return result;
+});
 ipcMain.handle('support:configured',event=>trusted(event,setupWindow)&&support.configured());
 ipcMain.handle('support:setup',(event,old,next)=>trusted(event,setupWindow)?support.setup(old,next):{error:'Access denied'});
 
@@ -142,7 +170,22 @@ function createWindow() {
 
   // Load the app
   if (isDev) {
-    mainWindow.loadURL(DEV_URL);
+    // A different checkout may already be using the development port.
+    const project = require('node:crypto').createHash('sha256').update(path.resolve(__dirname, '..')).digest('hex');
+    fetch(DEV_URL + '/__maestro_project', {signal: AbortSignal.timeout(5000)})
+      .then(async response => {
+        if (!response.ok || await response.text() !== project) throw Error('Project mismatch');
+        if (preview) {
+          mainWindow.on('page-title-updated', event => event.preventDefault());
+          mainWindow.setTitle('MaestroV4.1.0 - Station Shifts preview');
+        }
+        return mainWindow.loadURL(preview ? DEV_URL + '/#/station-shifts' : DEV_URL);
+      })
+      .catch(() => {
+        require('electron').dialog.showErrorBox('Maestro development server',
+          'This project is not running on ' + DEV_URL + '. Check for another Maestro checkout on that port, then run npm run dev:electron in ' + app.getAppPath());
+        app.quit();
+      });
   } else {
     mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }

@@ -1,7 +1,8 @@
+import {GridActions} from '@/components/common/GridActions';
 import { useAccess } from '@/features/access/useAccess';
 import { useRef } from 'react';
 import { Table, Pagination, Group, Text, Loader, Center, Button } from '@mantine/core';
-import { IconDownload, IconPrinter } from '@tabler/icons-react';
+import { IconPrinter } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useExportCsv } from '@/hooks/useExportCsv';
 import { usePrint } from '@/hooks/usePrint';
@@ -22,6 +23,8 @@ interface CsvColumnDef<T> {
 
 interface DataTableProps<T> {
   data: T[];
+  /** Limit the displayed rows while keeping all data for printing and CSV. */
+  pageSize?: number;
   columns: Column<T>[];
   isLoading?: boolean;
   page?: number;
@@ -44,6 +47,7 @@ export function DataTable<T extends object>({
   columns,
   isLoading,
   page = 1,
+  pageSize,
   totalPages = 1,
   onPageChange,
   onRowClick,
@@ -90,18 +94,14 @@ export function DataTable<T extends object>({
 
   return (
     <>
-      {showToolbar && (
+      {showToolbar && csvColumns && exportFilename ? (
+        <GridActions title={printTitle||exportFilename.replace(/[-_]/g,' ')} file={exportFilename} csv={handleExport}
+          data={{headers:csvColumns.map(c=>c.header),rows:data.map(row=>csvColumns.map(({accessor})=>{
+            const v=typeof accessor==='function'?accessor(row):row[accessor];
+            return v==null?null:typeof v==='number'?v:String(v);
+          }))}}/>
+      ) : showToolbar && (
         <Group justify="flex-end" mb="xs" gap="xs">
-          {can('reports.export') && csvColumns && exportFilename && (
-            <Button
-              variant="light"
-              size="xs"
-              leftSection={<IconDownload size={16} />}
-              onClick={handleExport}
-            >
-              Export CSV
-            </Button>
-          )}
           {can('reports.print') && printTitle && (
             <Button
               variant="light"
@@ -127,7 +127,7 @@ export function DataTable<T extends object>({
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {data.map((row) => (
+          {(pageSize ? data.slice((page - 1) * pageSize, page * pageSize) : data).map((row) => (
             <Table.Tr
               key={getRowKey(row)}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
@@ -142,7 +142,7 @@ export function DataTable<T extends object>({
       </Table>
 
       {/* Hidden print-ready table */}
-      {can('reports.print') && printTitle && (
+      {!csvColumns && can('reports.print') && printTitle && (
         <div id={printRef.current} style={{ display: 'none' }}>
           <PrintLayout title={printTitle}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>

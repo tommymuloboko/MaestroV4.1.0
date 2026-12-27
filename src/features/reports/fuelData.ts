@@ -3,7 +3,7 @@ import type { PriceChangeLog } from '@/features/forecourt/api/forecourt.types';
 import { getLocalDayKey } from '@/lib/utils/dayKey';
 import type { FuelReport } from './fuelLibrary';
 
-export type Range = {from:string; to:string};
+export type Range = {from:string; to:string; start?:string; end?:string};
 export type Interval = 'Daily'|'Weekly'|'Monthly'|'Annual';
 export type Cell = string | number | null;
 export type Sheet = {headers:string[]; rows:Cell[][]; note?:string; chart?:{label:string;values:[string,number][]}};
@@ -12,7 +12,21 @@ export const shiftDay = (day:string, delta:number) => {
   date.setDate(date.getDate()+delta);
   return getLocalDayKey(date);
 };
-export const bounds = ({from,to}:Range) => ({from:from+'T00:00:00',to:to+'T23:59:59'});
+export const bounds = ({from,to,start='00:00',end='23:59'}:Range) => ({from:from+'T'+start+':00',to:to+'T'+end+':59'});
+export function inPeriod(value:string|Date,range:Range) {
+  const period=bounds(range);
+  const time=new Date(value).getTime();
+  return time>=Date.parse(period.from) && time<Date.parse(period.to)+1000;
+}
+export function periodDays(range:Range) {
+  const days:string[]=[];
+  for(let day=range.from;day<=range.to;day=shiftDay(day,1)) days.push(day);
+  return days;
+}
+export function periodLabel(range:Range) {
+  const {from,to}=bounds(range);
+  return [from,to].map(v=>v.slice(0,16).replace('T',' ')).join(' - ');
+}
 export const valid = (range:Range) => !!range.from && !!range.to && range.from<=range.to;
 const round = (n:number) => Math.round(n*100)/100;
 const hour = (date:Date) => String(date.getHours()).padStart(2,'0')+':00';
@@ -55,7 +69,7 @@ export function priceSheet(log:PriceChangeLog[],range:Range): Sheet {
     const when = new Date(effective(row));
     const day = getLocalDayKey(when);
     const price = Number(row.new_price);
-    if(day>=range.from && day<=range.to) rows.push([
+    if(inPeriod(when,range)) rows.push([
       row.fuel_grade_name || 'Grade '+row.fuel_grade_id,previous.get(row.fuel_grade_id) ?? null,price,
       day+' '+when.toLocaleTimeString('en-GB'),row.changed_by || null,row.change_type,
     ]);
@@ -114,7 +128,7 @@ export function compareSales(a:PtsLiveTransaction[],b:PtsLiveTransaction[],range
   const totals=(rows:PtsLiveTransaction[])=>aggregate(rows,()=>'', [''])[0];
   const first=totals(a),second=totals(b);
   const diff=(name:string,x:number,y:number)=>[name,x,y,round(x-y),y?round((x-y)*100/y):null];
-  const label=(r:Range)=>r.from+' - '+r.to;
+  const label=(r:Range)=>r.start?periodLabel(r):r.from+' - '+r.to;
   return {headers:['Metric',label(range),label(other),'Difference','Change (%)'],rows:[
     diff('Litres sold',first.volume,second.volume),diff('Revenue (ZMW)',first.amount,second.amount),
     diff('Transactions',first.count,second.count)],

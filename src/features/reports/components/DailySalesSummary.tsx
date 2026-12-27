@@ -1,3 +1,7 @@
+import {reportStart} from '../smartReportSearch';
+import { GradeDisclosure } from '../components/GradeTotals';
+import { ReportPeriod } from '../components/ReportPeriod';
+import { type Range, periodLabel, inPeriod } from '../fuelData';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -30,12 +34,14 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
   const today=getLocalDayKey(new Date());
   const chosen=params.get('day') || '';
   const day=chosen && chosen<=today && getLocalDayKey(new Date(chosen+'T12:00:00'))===chosen?chosen:today;
-  const range={from:shiftDay(day,-6),to:day};
-  const summary=usePtsSummary(bounds({from:day,to:day}));
+  const [period,setPeriod]=useState<Range>({from:reportStart(params,day),to:day});
+  const scope=periodLabel(period);
+  const range=period.start?period:{from:shiftDay(day,-6),to:day};
+  const summary=usePtsSummary(bounds(period));
   const history=usePtsLiveTransactions(bounds(range));
 
   const shifts=useQuery({queryKey:['reports','station-shifts',station],queryFn:()=>stationShifts(station),enabled:!!station});
-  const records=(shifts.data??[]).filter(s=>getLocalDayKey(new Date(s.start_datetime))===day).reverse();
+  const records=(shifts.data??[]).filter(s=>inPeriod(s.start_datetime,period)).reverse();
   const payments=useQuery({
     queryKey:['reports','daily-payments',station,day,records.map(s=>s.id)],
     enabled:!!records.length,
@@ -79,7 +85,7 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
     amount:totals.total_amount,deduction:discount,balance:net});
   const headers=['Fuel Grade','Transactions','Litres Sold','Revenue (ZMW)','Discounts','Net Sales (ZMW)'];
   const sheet:Sheet={headers:['Station','Date',...headers,'Discount source'],
-    rows:rows.map(r=>[stationName,day,r.name,r.count,r.volume,r.amount,r.deduction,r.balance,source])};
+    rows:rows.map(r=>[stationName,scope,r.name,r.count,r.volume,r.amount,r.deduction,r.balance,source])};
   const refreshing=[summary,history,shifts,payments].some(q=>q.isFetching);
   function refresh(){
     void summary.refetch();
@@ -90,22 +96,20 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
   return <div className="fuel-reports ds" id="report-content">
     <div className="fr-head no-print">
       <div><h1>Reports</h1><span>Sales, fuel, pumps, tanks, attendants and operational reports</span></div>
-      <div className="fr-tools"><ReportActions file={'daily_sales_summary_'+day} sheet={sheet} disabled={!totals || invalid}/></div>
+      <div className="fr-tools"><ReportActions title="Daily Sales Summary" file={'daily_sales_summary_'+day} sheet={sheet} disabled={!totals || invalid}/></div>
     </div>
     <ReportPicker value="daily-sales-summary" onChange={onChange}/>
     <div className="fr-box ds-title">
       <h2>Daily Sales Summary</h2>
       <div className="fr-tools no-print">
-        <input type="date" aria-label="Sales date" value={day} max={today} onChange={e=>{
-          if(e.target.value && e.target.validity.valid){setParams({day:e.target.value});setEntered('');}
-        }}/>
+        <ReportPeriod value={period} change={v=>{setPeriod(v);setParams({day:v.to});setEntered('');}}/>
         <button onClick={refresh} disabled={refreshing}><IconRefresh size={20}/>{refreshing?'Refreshing…':'Refresh'}</button>
       </div>
-      <div className="print-only">{stationName} · {day} · Discounts - {source}</div>
+      <div className="print-only">{stationName} · {scope} · Discounts - {source}</div>
     </div>
     <div className="fr-stats">
       {stats.map(({label,icon:Icon,value,amount,prior})=>{
-        const change=prior && amount!=null?(amount/prior-1)*100:null;
+        const change=period.from===period.to&&!period.start&&prior && amount!=null?(amount/prior-1)*100:null;
         return <div key={label} className="fr-box"><Icon/><div>{label}<strong>{value}</strong></div>
           {change!=null && <small><b style={{color:change<0?'#b62748':'#008329'}}>{change<0?'↓':'↑'} {Math.abs(change).toFixed(1)}%</b></small>}
         </div>;
@@ -117,24 +121,25 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
         {series.length?<div className="fr-plot"><SalesPlot height="100%" values={series.map(s=>[new Date(s.name+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}),s.volume])}/></div>:<p>{history.isLoading?'Loading…':'Trend unavailable'}</p>}
       </section>
       <section className="fr-box"><h2><IconChartBar/>Sales by Fuel Grade</h2>
-        {grades.length?<SplitChart items={grades}/>:<p>{totals?'No sales for this day':'No grade data'}</p>}</section>
+        {grades.length?<SplitChart items={grades}/>:<p>{totals?'No sales in this range':'No grade data'}</p>}</section>
       <section className="fr-box"><h2><IconChartBar/>Sales by Payment Type</h2>
-        <small>Declared payments · Shifts starting this day</small>
+        <small>Declared payments · Shifts starting in this range</small>
         {methods.length?<SplitChart items={methods} money/>:<p>{payments.isLoading?'Loading…':payments.isError || shifts.isError || !station?'Payments unavailable':'No declared payments'}</p>}
       </section>
     </div>
 
     <div className="ds-base">
       <section className="fr-box">
-        <h2><IconGasStation/>Sales Summary by Fuel Grade</h2>
-        <div className="fr-table"><table>
-          <thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{rows.map((r,i)=><tr key={i}>
-            <td>{i<grades.length && <IconDroplet size={18} color={['#09b82d','#a00071','#ff8200','#0092f8'][i%4]}/>}{r.name}</td>
-            <td>{r.count}</td><td>{formatVolume(r.volume)}</td><td>{formatMoney(r.amount)}</td>
-            <td>{r.deduction==null?'-':formatMoney(r.deduction)}</td><td>{r.balance==null?'-':formatMoney(r.balance)}</td>
-          </tr>)}</tbody>
-        </table></div>
+        <GradeDisclosure title="Sales Summary by Fuel Grade">
+          <div className="fr-table"><table>
+            <thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead>
+            <tbody>{rows.map((r,i)=><tr key={i}>
+              <td>{i<grades.length && <IconDroplet size={18} color={['#09b82d','#a00071','#ff8200','#0092f8'][i%4]}/>}{r.name}</td>
+              <td>{r.count}</td><td>{formatVolume(r.volume)}</td><td>{formatMoney(r.amount)}</td>
+              <td>{r.deduction==null?'-':formatMoney(r.deduction)}</td><td>{r.balance==null?'-':formatMoney(r.balance)}</td>
+            </tr>)}</tbody>
+          </table></div>
+        </GradeDisclosure>
         {totals && reported==null && <label className="ds-discount no-print">Unreported discounts (ZMW)
           <input type="number" min="0" max={revenue} step="0.01" value={entered} placeholder="Optional" onChange={e=>setEntered(e.target.value)}/>
           {invalid?'Enter an amount between zero and revenue.':'For this report only. Enter 0 if none.'}</label>}

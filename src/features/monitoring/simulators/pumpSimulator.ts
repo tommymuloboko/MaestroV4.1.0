@@ -74,7 +74,7 @@ export function createInitialSimPumps(count = 6): Pump[] {
     const status: SimPumpStatus = maybe(0.07) ? 'offline' : maybe(0.04) ? 'error' : 'idle';
     const nozzles = buildNozzles(number);
 
-    initial.push({
+    const pump: SimPumpState = {
       id: `SIM-P${number}`,
       number,
       name: `Pump ${number}`,
@@ -85,7 +85,8 @@ export function createInitialSimPumps(count = 6): Pump[] {
       __targetVolume: undefined,
       __flowRate: undefined,
       __activeNozzleId: undefined,
-    });
+    };
+    initial.push(number === 1 ? beginFueling(pump) : pump);
   }
 
   return initial;
@@ -94,6 +95,7 @@ export function createInitialSimPumps(count = 6): Pump[] {
 function beginFueling(pump: SimPumpState): SimPumpState {
   const nozzle = pick(pump.nozzles);
   const product = products.find((p) => p.fuelTypeId === nozzle.fuelTypeId) ?? products[0];
+  const targetVolume = Number(rand(8, 60).toFixed(2));
 
   return {
     ...pump,
@@ -102,9 +104,10 @@ function beginFueling(pump: SimPumpState): SimPumpState {
       fuelType: nozzle.fuelType,
       volume: 0,
       amount: 0,
+      targetVolume,
       startTime: nowIso(),
     },
-    __targetVolume: Number(rand(8, 60).toFixed(2)),
+    __targetVolume: targetVolume,
     __flowRate: Number(rand(0.28, 0.72).toFixed(3)),
     __activeNozzleId: nozzle.id,
     lastUpdated: nowIso(),
@@ -161,7 +164,7 @@ function tickFueling(pump: SimPumpState): SimPumpState {
     };
   });
 
-  if (done || maybe(0.02)) {
+  if (done) {
     return {
       ...pump,
       status: 'idle',

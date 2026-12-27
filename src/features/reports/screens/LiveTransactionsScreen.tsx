@@ -1,3 +1,6 @@
+import {reportStart} from '../smartReportSearch';
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals } from '../gradeTotals';
 import { useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -37,8 +40,8 @@ export function LiveTransactionsScreen(){
   const [customLabel,setCustomLabel]=useState('Custom Range');
   const chosen=params.get('day');
   const initial=chosen&&chosen<=today&&catStamp(catTime(chosen+'T12:00:00')).slice(0,10)===chosen?chosen:today;
-  const [range,setRange]=useState(initial===today?0:4);
-  const [custom,setCustom]=useState({from:initial+'T00:00',to:initial+'T23:59'});
+  const [range,setRange]=useState(initial===today&&!params.has('from')?0:4);
+  const [custom,setCustom]=useState({from:reportStart(params,initial)+'T00:00',to:initial+'T23:59'});
   const [draft,setDraft]=useState<Criteria>({});
   const [filters,setFilters]=useState<Criteria>({});
   const [search,setSearch]=useState('');
@@ -78,11 +81,12 @@ export function LiveTransactionsScreen(){
     ['Completed',completed.length,IconCircleCheck,'#00ab22'],
     ['Voided / Cancelled',rows.filter(r=>r.status==='Voided / Cancelled').length,IconX,'#f62331'],
   ] as const;
+  const gradeSummary=gradeTotals(completed.map(r=>({fuel_grade:r.fuel,volume:r.volume,amount:r.amount})),'Completed sales by grade');
   const count=Math.max(1,Math.ceil(rows.length/size));
   const active=Math.min(count,page);
   const offset=(active-1)*size;
   const scope=range===4?period.from.replace('T',' ')+' - '+period.to.replace('T',' '):ranges[range];
-  const sheet={headers:['Station',...headers,'Customer','Customer Type','Vehicle Type','Ticket Status'],rows:rows.map(r=>[stationName||'',...fields(r),r.customer,r.customerType,r.vehicleType,r.ticketStatus])};
+  const sheet={headers:['Station','Period',...headers,'Customer','Customer Type','Vehicle Type','Ticket Status'],rows:rows.map(r=>[stationName||'',window.from+' to '+window.to,...fields(r),r.customer,r.customerType,r.vehicleType,r.ticketStatus])};
   const invalid=(draft.minVolume&&draft.maxVolume&&+draft.minVolume>+draft.maxVolume)||(draft.minAmount&&draft.maxAmount&&+draft.minAmount>+draft.maxAmount);
   const activeFilters=Object.values(filters).filter(Boolean).length;
   function reset(){setFilters({});setDraft({});setSearch('');setPage(1);}
@@ -98,7 +102,7 @@ export function LiveTransactionsScreen(){
   return <div className={'lt-page'+(expanded?' lt-expanded':'')} id="report-content" onKeyDown={e=>{if(e.key==='Escape')setExpanded(false);}}>
     <header><IconBroadcast/><div><Link className="no-print" to={'/reports?library=pumps&day='+period.to.slice(0,10)}>Forecourt &amp; Pump Reports <IconChevronRight/></Link>
       <h1>Live Transactions</h1>Real-time fueling transactions</div>
-      <div className="lt-actions no-print"><ReportActions file={'live-transactions_'+(range===4?custom.from.replace(':','-'):window.from.slice(0,10))+'_'+period.to.replace(':','-')} sheet={sheet} disabled={!rows.length||history.isError}/></div>
+      <div className="lt-actions no-print"><ReportActions title="Live transactions" totals={[gradeSummary]} file={'live-transactions_'+(range===4?custom.from.replace(':','-'):window.from.slice(0,10))+'_'+period.to.replace(':','-')} sheet={sheet} disabled={!rows.length||history.isError}/></div>
     </header>
     <div className="lt-summary">{metrics.map(([label,value,Icon,color],i)=><article key={label} title={i===1||i===2?'Completed transactions only':label}>
       <Icon style={{color}}/><div><strong>{!ready||history.isLoading||history.isError?'-':value}</strong>{label}</div></article>)}</div>
@@ -116,7 +120,8 @@ export function LiveTransactionsScreen(){
       {!!invalid&&<small role="alert">Minimum values must be less than or equal to maximum values.</small>}
     </form>
     {warning&&<Alert color="orange">{warning}</Alert>}
-    <section className="lt-panel lt-results">
+    <GradeTotals summary={gradeSummary}/>
+        <section className="lt-panel lt-results">
       <div className="lt-toolbar"><IconListDetails/><div><h2>{stationName||'Station'} - Live Transactions <span>({scope})</span></h2>{rows.length} records</div>
         <div className="lt-actions no-print">
           {current&&<Switch labelPosition="left" label="Auto Refresh" color="green" checked={!paused} onChange={e=>setPaused(e.currentTarget.checked?null:source)}/>}

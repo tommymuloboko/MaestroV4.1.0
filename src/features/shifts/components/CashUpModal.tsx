@@ -108,20 +108,15 @@ export function CashUpModal({
   const [declaredCash, setDeclaredCash] = useState(0);
   const [declaredCard, setDeclaredCard] = useState(0);
   const [declaredMobile, setDeclaredMobile] = useState(0);
-  const [selectedAttendant, setSelectedAttendant] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Debtor line items
   const [debtorRows, setDebtorRows] = useState<DebtorRow[]>([]);
   const [rowKey, setRowKey] = useState(1);
 
-  // Auto-select attendant for this pump
-  useEffect(() => {
-    if (pumpId !== null) {
-      const match = attendants.find((a) => a.pump_id === pumpId);
-      if (match) setSelectedAttendant(match.attendant_id);
-    }
-  }, [pumpId, attendants]);
+  const pumpSales=ptsTransactions.filter(t=>Number(t.Pump??t.pump)===pumpId);
+  const ids=new Set(pumpSales.map(t=>t.attendant_id));
+  const selectedAttendant=ids.size===1?pumpSales[0]?.attendant_id:undefined;
 
   // Reset form on open
   useEffect(() => {
@@ -254,17 +249,6 @@ export function CashUpModal({
 
   /* ── derived data for selects ──────────────────────────── */
 
-  const attendantOptions = Array.from(
-    new Map(
-      attendants
-        .filter((a) => pumpId === null || a.pump_id === pumpId)
-        .map((a) => [
-          a.attendant_id,
-          { value: a.attendant_id, label: `${a.full_name} (Pump ${a.pump_id})` },
-        ]),
-    ).values(),
-  );
-
   const uniqueDebtors = Array.from(
     new Map(debtors.map((d) => [d.value, d])).values(),
   );
@@ -298,14 +282,7 @@ export function CashUpModal({
       scrollAreaComponent={ScrollArea.Autosize}
     >
       <Stack gap="md">
-        <Select
-          label={t('shifts.form.attendant')}
-          data={attendantOptions}
-          value={selectedAttendant}
-          onChange={setSelectedAttendant}
-          placeholder={t('shifts.form.selectAttendant')}
-          clearable
-        />
+        <Text>Attendants: {[...new Set(attendants.filter(a=>a.pump_id===pumpId).map(a=>a.full_name))].join(', ')||'Unidentified'}</Text>
 
         <Divider label={t('shifts.cashUpModal.paymentBreakdown')} labelPosition="center" />
 

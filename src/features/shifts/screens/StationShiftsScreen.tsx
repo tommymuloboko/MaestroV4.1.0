@@ -6,8 +6,9 @@ import { useAccess } from '@/features/access/useAccess';
  * Uses the /api/shifts backend endpoints.
  */
 
-import { useMemo, useState } from 'react';
-import { Button, Badge, Loader, Center, Group, Text } from '@mantine/core';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, Badge, Loader, Center, Group } from '@mantine/core';
+import './stationShifts.css';
 import { IconPlus, IconPlayerPlay } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { Screen } from '@/layouts/Screen';
@@ -78,6 +79,38 @@ export function StationShiftsScreen() {
   const companyId = user?.companyId || '';
 
   const { data: shifts, isLoading } = useStationShifts({ station_id: stationId });
+  const tableArea = useRef<HTMLDivElement>(null);
+  const [pageSize, setPageSize] = useState(1);
+  const [firstRow, setFirstRow] = useState(0);
+  const count = shifts?.length ?? 0;
+  const totalPages = Math.max(1, Math.ceil(count / pageSize));
+  const page = Math.min(totalPages, Math.floor(firstRow / pageSize) + 1);
+
+  useLayoutEffect(() => {
+    const area = tableArea.current;
+    const body = area?.querySelector('tbody');
+    if (!area || !body) return;
+
+    const fitRows = () => {
+      const main = area.closest('main');
+      const padding = main ? parseFloat(getComputedStyle(main).paddingBottom) : 0;
+      const available = window.innerHeight - body.getBoundingClientRect().top - window.scrollY - padding - 2;
+      const rowHeight = body.rows[0]?.getBoundingClientRect().height;
+      if (!rowHeight) return;
+      const pagerHeight = count * rowHeight > available ? 48 : 0;
+      setPageSize(Math.max(1, Math.floor((available - pagerHeight) / rowHeight)));
+    };
+
+    fitRows();
+    const observer = new ResizeObserver(fitRows);
+    observer.observe(area);
+    observer.observe(body);
+    window.addEventListener('resize', fitRows);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fitRows);
+    };
+  }, [count, isLoading]);
   const openShiftMut = useOpenShift();
 
   const navigate = useNavigate();
@@ -141,13 +174,6 @@ export function StationShiftsScreen() {
         header: '',
         render: (s: StationShiftDto) => (
           <Group gap="xs" justify="flex-end">
-            <Button
-              size="xs"
-              variant="subtle"
-              onClick={(e) => { e.stopPropagation(); navigate(paths.stationShiftDetails(s.id)); }}
-            >
-              Details
-            </Button>
             {s.status === 'open' && can('shifts.close') && (
               <Button
                 size="xs"
@@ -219,23 +245,21 @@ export function StationShiftsScreen() {
         </Group>
       }
     >
-      {(shifts ?? []).length === 0 ? (
-        <Text size="sm" c="dimmed" py="md">
-          No shifts found. Click "Open Shift" to start one.
-        </Text>
-      ) : null}
-
-      <DataTable
-        data={shifts ?? []}
-        columns={columns}
-        isLoading={isLoading}
-        getRowKey={(s) => s.id}
-        emptyMessage="No shifts found"
-        onRowClick={(s) => navigate(paths.stationShiftDetails(s.id))}
-        csvColumns={csvColumns}
-        exportFilename="station-shifts"
-        printTitle="Station Shifts"
-      />
+      <div className="station-shifts-table" ref={tableArea}>
+        <DataTable
+          data={shifts ?? []}
+          columns={columns}
+          page={page}
+          pageSize={pageSize}
+          totalPages={totalPages}
+          onPageChange={(next) => setFirstRow((next - 1) * pageSize)}
+          getRowKey={(s) => s.id}
+          emptyMessage="No shifts found"
+          csvColumns={csvColumns}
+          exportFilename="station-shifts"
+          printTitle="Station Shifts"
+        />
+      </div>
 
       {/* ── Demo: Shift Cash-Up Modal ── */}
       <ShiftCashUpModal

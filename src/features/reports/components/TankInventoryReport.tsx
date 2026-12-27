@@ -1,3 +1,5 @@
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals,appendTotals } from '../gradeTotals';
 import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,7 +10,7 @@ import {
   IconDroplet, IconRefresh, IconDownload, IconTemperature, IconAlertTriangle,
 } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import { ReportSectionTitle } from './shared/ReportSectionTitle';
 import type { DateRange } from '@/types/common';
@@ -40,7 +42,7 @@ interface TankMeasurement {
 const pad = (n: number) => String(n).padStart(2, '0');
 function fmtDate(d: Date, endOfDay = false) {
   const y = d.getFullYear(), m = pad(d.getMonth() + 1), day = pad(d.getDate());
-  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+  return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
 function fuelBadgeColor(name: string): string {
@@ -136,9 +138,9 @@ export function TankInventoryReport() {
     };
   }, [data]);
 
+  const gradeSummary=gradeTotals(latestByTank.map(m=>({fuel_grade:m.FuelGradeName,volume:m.ProductVolume})),'Latest stock by grade');
   const handleExportCsv = () => {
-    downloadCsv(
-      generateCsv(data, [
+    downloadCsv(appendTotals(generateCsv(data, [
         { header: 'DateTime', accessor: (r) => r.DateTime },
         { header: 'Tank', accessor: (r) => r.Tank },
         { header: 'Fuel Grade', accessor: (r) => r.FuelGradeName },
@@ -150,7 +152,7 @@ export function TankInventoryReport() {
         { header: 'Temperature (°C)', accessor: (r) => r.Temperature },
         { header: 'Ullage (L)', accessor: (r) => r.ProductUllage },
         { header: 'Fill %', accessor: (r) => r.TankFillingPercentage },
-      ]),
+      ]),gradeSummary),
       `tank_inventory_${new Date().toISOString().slice(0, 10)}.csv`,
     );
   };
@@ -180,6 +182,7 @@ export function TankInventoryReport() {
       ) : (
         <>
           {/* ── Latest Snapshot per Tank ── */}
+          <GradeTotals summary={gradeSummary}/>
           <SimpleGrid cols={{ base: 1, sm: 2, md: latestByTank.length >= 3 ? 3 : 2 }} mb="md">
             {latestByTank.map((m) => (
               <Paper key={m.Tank} withBorder p="md" radius="md">

@@ -37,6 +37,7 @@ app.use('/api/auth', authRoutes);`)
     {compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;
   return {'index.js':index,'routes/auth.routes.js':auth,'middleware/auth.js':middleware,
     'access/policy.cjs':generated,'access/postgres.cjs':fs.readFileSync(path.join(__dirname,'postgres.cjs'),'utf8'),
+    'access/handover.cjs':fs.readFileSync(path.join(__dirname,'handover.cjs'),'utf8'),
     'access/guard.cjs':fs.readFileSync(path.join(__dirname,'guard.cjs'),'utf8'),
     'access/postgres.sql':fs.readFileSync(path.join(__dirname,'postgres.sql'),'utf8')};
 }

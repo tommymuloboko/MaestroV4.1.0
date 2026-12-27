@@ -48,3 +48,32 @@ test('failed attempts survive restart and a verified password change invalidates
   assert.ok((await restart.unlock(password)).error);
   assert.ok((await restart.unlock('new-fixture-password')).key);
 });
+
+test('recovery verifies the same administrator and preserves the station',async t=>{
+  const store=supportStore(fixture(t));
+  const station='https://station.invalid';
+  store.address(station);
+  await store.setup('',password);
+  const session={token:'test-session',station:'A'};
+  const user={id:'one',username:'admin',is_active:true,company_id:'company'};
+  let fresh=user;
+  const next='replacement-fixture-123';
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(options.redirect,'error');
+    assert.equal(new URL(url).origin,station);
+    if(url.endsWith('/auth/me'))return Response.json({user});
+    if(url.endsWith('/auth/login'))return Response.json({user:fresh,token:'fresh'});
+    assert.ok(url.endsWith('/access/me'));
+    return Response.json({administrator:true,grants:['settings.stations'],stations:[{id:'A'}]});
+  });
+  const reset=(open=true)=>store.recover(session,'admin','fixture-login',next,()=>open);
+  fresh={...user,id:'other'};
+  assert.ok((await reset()).error);
+  fresh=user;
+  assert.ok((await reset(false)).error);
+  assert.ok((await store.unlock(password)).key);
+  assert.ok((await reset()).saved);
+  assert.equal(store.address(),station);
+  assert.ok((await store.unlock(password)).error);
+  assert.ok((await store.unlock(next)).key);
+});

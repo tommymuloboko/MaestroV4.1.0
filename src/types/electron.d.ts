@@ -5,6 +5,7 @@
 
 export interface ElectronAPI {
   stationAddress: (legacy:string|null)=>string|null;
+  openSupportSetup?: (session:{token:string;station:string;legacy:boolean})=>Promise<boolean|'reset'>;
   unlockStation: (password:string)=>Promise<{key?:string;error?:string}>;
   saveStation: (address:string,key:string)=>Promise<boolean>;
   lockStation: ()=>void;

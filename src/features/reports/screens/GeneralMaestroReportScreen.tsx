@@ -1,3 +1,4 @@
+import { GradeDisclosure } from '../components/GradeTotals';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Table, Text, Loader, Center, Group, Select, Badge, Paper, Stack,
@@ -8,7 +9,7 @@ import {
   IconGasStation, IconDroplet, IconCurrencyDollar, IconReceipt,
 } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import { Screen } from '@/layouts/Screen';
 import type { DateRange } from '@/types/common';
@@ -66,7 +67,7 @@ function fmtDate(d: Date, endOfDay = false) {
   const y = d.getFullYear();
   const m = pad(d.getMonth() + 1);
   const day = pad(d.getDate());
-  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+  return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
 function fmtDateTime(iso: string | null): string {
@@ -400,29 +401,30 @@ export function GeneralMaestroReportScreen() {
                 {/* Fuel grade breakdown */}
                 {summary.byFuel.size > 0 && (
                   <Paper p="md" radius="md" withBorder>
-                    <Text size="sm" fw={600} mb="sm">Fuel Grade Breakdown</Text>
-                    <Table striped highlightOnHover>
-                      <Table.Thead>
-                        <Table.Tr>
-                          <Table.Th>Fuel Grade</Table.Th>
-                          <Table.Th ta="right">Transactions</Table.Th>
-                          <Table.Th ta="right">Volume (L)</Table.Th>
-                          <Table.Th ta="right">Sales (K)</Table.Th>
-                        </Table.Tr>
-                      </Table.Thead>
-                      <Table.Tbody>
-                        {[...summary.byFuel.entries()].map(([grade, v]) => (
-                          <Table.Tr key={grade}>
-                            <Table.Td>
-                              <Badge color={fuelBadgeColor(grade)} variant="light">{grade}</Badge>
-                            </Table.Td>
-                            <Table.Td ta="right">{v.count}</Table.Td>
-                            <Table.Td ta="right">{formatVolume(v.volume)}</Table.Td>
-                            <Table.Td ta="right">{formatMoney(v.amount)}</Table.Td>
+                    <GradeDisclosure title="Fuel Grade Breakdown">
+                      <Table striped highlightOnHover>
+                        <Table.Thead>
+                          <Table.Tr>
+                            <Table.Th>Fuel Grade</Table.Th>
+                            <Table.Th ta="right">Transactions</Table.Th>
+                            <Table.Th ta="right">Volume (L)</Table.Th>
+                            <Table.Th ta="right">Sales (K)</Table.Th>
                           </Table.Tr>
-                        ))}
-                      </Table.Tbody>
-                    </Table>
+                        </Table.Thead>
+                        <Table.Tbody>
+                          {[...summary.byFuel.entries()].map(([grade, v]) => (
+                            <Table.Tr key={grade}>
+                              <Table.Td>
+                                <Badge color={fuelBadgeColor(grade)} variant="light">{grade}</Badge>
+                              </Table.Td>
+                              <Table.Td ta="right">{v.count}</Table.Td>
+                              <Table.Td ta="right">{formatVolume(v.volume)}</Table.Td>
+                              <Table.Td ta="right">{formatMoney(v.amount)}</Table.Td>
+                            </Table.Tr>
+                          ))}
+                        </Table.Tbody>
+                      </Table>
+                    </GradeDisclosure>
                   </Paper>
                 )}
 

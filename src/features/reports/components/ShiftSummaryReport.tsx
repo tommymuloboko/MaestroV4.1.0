@@ -1,3 +1,5 @@
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals,appendTotals } from '../gradeTotals';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,7 +9,7 @@ import {
   IconList, IconCircleCheck, IconAlertTriangle, IconCurrencyDollar, IconTrendingUp, IconDownload,
 } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import { ReportKpiCard } from './shared/ReportKpiCard';
 import { ReportSectionTitle } from './shared/ReportSectionTitle';
@@ -133,9 +135,9 @@ export function ShiftSummaryReport() {
     ? `${fmtDateLabel(dateRange.start)} - ${fmtDateLabel(dateRange.end)}`
     : undefined;
 
+  const gradeSummary=gradeTotals(data.map(r=>({fuel_grade:'Unspecified',volume:r.totalVolume,amount:r.totalSales})),'Shift totals');
   const handleExportCsv = () => {
-    downloadCsv(
-      generateCsv(data, [
+    downloadCsv(appendTotals(generateCsv(data, [
         { header: 'Attendant', accessor: (r) => r.attendantName },
         { header: 'Start', accessor: (r) => formatDateTime(r.startTime) },
         { header: 'End', accessor: (r) => (r.endTime ? formatDateTime(r.endTime) : '') },
@@ -145,7 +147,7 @@ export function ShiftSummaryReport() {
         { header: 'Transactions', accessor: (r) => r.transactionCount },
         { header: 'Variance', accessor: (r) => r.variance },
         { header: 'Status', accessor: (r) => r.status },
-      ]),
+      ]),gradeSummary),
       `shift_summary_${new Date().toISOString().slice(0, 10)}.csv`,
     );
   };
@@ -155,7 +157,7 @@ export function ShiftSummaryReport() {
       {/* ── SCREEN UI ──────────────────────────────────────────── */}
       <div className="no-print">
         <Group align="flex-end" gap="xs" mb="xs">
-          <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
+          <DateRangePicker clearable value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           {data.length > 0 && (
             <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
               {t('reports.exportCsv')}
@@ -199,7 +201,8 @@ export function ShiftSummaryReport() {
                 </Grid>
 
                 {/* Table */}
-                <ReportSectionTitle>{t('reports.shiftSummary.shiftDetails')}</ReportSectionTitle>
+                <GradeTotals summary={gradeSummary}/>
+          <ReportSectionTitle>{t('reports.shiftSummary.shiftDetails')}</ReportSectionTitle>
                 <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
                   <Table.Thead>
                     <Table.Tr>
@@ -270,6 +273,7 @@ export function ShiftSummaryReport() {
             { label: 'Net Variance', value: formatMoney(kpis.netVariance) },
           ]}
         >
+          <GradeTotals summary={gradeSummary}/>
           <div className="report-print-section">Shift Details</div>
           <table>
             <thead>

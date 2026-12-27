@@ -1,3 +1,4 @@
+import { GradeDisclosure } from '../components/GradeTotals';
 ﻿import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -5,7 +6,7 @@ import {
 } from '@mantine/core';
 import { IconReceipt, IconDroplet, IconCurrencyDollar, IconTag, IconDownload } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import { ReportKpiCard } from './shared/ReportKpiCard';
 import { ReportSectionTitle } from './shared/ReportSectionTitle';
@@ -22,11 +23,11 @@ function fmtDate(d: Date, endOfDay = false) {
   const y = d.getFullYear();
   const m = pad(d.getMonth() + 1);
   const day = pad(d.getDate());
-  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+  return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
 function fmtDateLabel(d: Date) {
-  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
+  return d.toLocaleString('en-US', { hour:'2-digit', minute:'2-digit', year: 'numeric', month: 'short', day: '2-digit' });
 }
 
 function fuelBadgeColor(name: string): string {
@@ -189,31 +190,38 @@ export function DailySalesByPaymentReport() {
             </Grid>
 
             {/* By Fuel Grade */}
-            <ReportSectionTitle>{t('reports.dailySales.byFuelGrade')}</ReportSectionTitle>
-            <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm" mb="lg">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>{t('common.fuel')}</Table.Th>
-                  <Table.Th ta="right">{t('common.price')}</Table.Th>
-                  <Table.Th ta="right">{t('reports.dailySales.transactions')}</Table.Th>
-                  <Table.Th ta="right">{t('common.volume')}</Table.Th>
-                  <Table.Th ta="right">{t('reports.shiftSummary.sales')}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {data.by_fuel_grade.map((g) => (
-                  <Table.Tr key={g.fuel_grade}>
-                    <Table.Td>
-                      <Badge color={fuelBadgeColor(g.fuel_grade)} variant="light">{g.fuel_grade}</Badge>
-                    </Table.Td>
-                    <Table.Td ta="right">{formatMoney(g.price)}</Table.Td>
-                    <Table.Td ta="right">{g.count}</Table.Td>
-                    <Table.Td ta="right">{formatVolume(g.volume)}</Table.Td>
-                    <Table.Td ta="right" fw={600}>{formatMoney(g.amount)}</Table.Td>
+            <GradeDisclosure title={t('reports.dailySales.byFuelGrade')}>
+              <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm" mb="lg">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>{t('common.fuel')}</Table.Th>
+                    <Table.Th ta="right">{t('common.price')}</Table.Th>
+                    <Table.Th ta="right">{t('reports.dailySales.transactions')}</Table.Th>
+                    <Table.Th ta="right">{t('common.volume')}</Table.Th>
+                    <Table.Th ta="right">{t('reports.shiftSummary.sales')}</Table.Th>
                   </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+                </Table.Thead>
+                <Table.Tbody>
+                  {data.by_fuel_grade.map((g) => (
+                    <Table.Tr key={g.fuel_grade}>
+                      <Table.Td>
+                        <Badge color={fuelBadgeColor(g.fuel_grade)} variant="light">{g.fuel_grade}</Badge>
+                      </Table.Td>
+                      <Table.Td ta="right">{formatMoney(g.price)}</Table.Td>
+                      <Table.Td ta="right">{g.count}</Table.Td>
+                      <Table.Td ta="right">{formatVolume(g.volume)}</Table.Td>
+                      <Table.Td ta="right" fw={600}>{formatMoney(g.amount)}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+                <Table.Tfoot><Table.Tr fw={700}>
+                  <Table.Td colSpan={2}>Grand total</Table.Td>
+                  <Table.Td ta="right">{data.totals.transaction_count}</Table.Td>
+                  <Table.Td ta="right">{formatVolume(data.totals.total_volume)}</Table.Td>
+                  <Table.Td ta="right">{formatMoney(data.totals.total_amount)}</Table.Td>
+                </Table.Tr></Table.Tfoot>
+              </Table>
+            </GradeDisclosure>
 
             {/* By Pump */}
             <ReportSectionTitle>By Pump</ReportSectionTitle>
@@ -314,6 +322,9 @@ export function DailySalesByPaymentReport() {
                     </tr>
                   ))}
                 </tbody>
+                <tfoot><tr><th colSpan={2}>Grand total</th><th className="num">{data.totals.transaction_count}</th>
+                  <th className="num">{formatVolume(data.totals.total_volume)}</th>
+                  <th className="num">{formatMoney(data.totals.total_amount)}</th></tr></tfoot>
               </table>
 
               <div className="report-print-section">By Pump</div>

@@ -12,6 +12,8 @@ export function observe(log:Observation[],pump:number|null,status:string,time:nu
     log.unshift({pump,status,start:time,end:time});
   }
 }
+export type PumpLabel=string|{key:string;returned:'Yes'|'No'};
+export const labelKey=(label:PumpLabel)=>typeof label==='string'?label:label.key;
 export const transactionKey=(t:Tx)=>[t.pump,t.nozzle,t.transaction_no,t.date_time].join('/');
 const round=(n:number)=>Math.round(n*1000)/1000;
 const stamp=(n:number)=>new Date(n).toLocaleTimeString('en-GB');
@@ -25,12 +27,12 @@ function group<T>(rows:T[],key:(row:T)=>string){
   return [...groups.values()];
 }
 
-export function pumpSheet(slug:PumpReport['slug'],transactions:Tx[],day:string,log:Observation[]=[],labels:string[]=[],now=Date.now()):Sheet {
+export function pumpSheet(slug:PumpReport['slug'],transactions:Tx[],day:string,log:Observation[]=[],labels:string[]=[],now=Date.now(),window?:{from:string;to:string}):Sheet {
   const sorted=[...transactions].sort((a,b)=>Date.parse(a.date_time)-Date.parse(b.date_time)||a.transaction_no-b.transaction_no);
-  const start=new Date(day+'T00:00:00');
+  const start=new Date(window?.from??day+'T00:00:00');
   const next=new Date(start);
   next.setDate(next.getDate()+1);
-  const elapsed=Math.min(now,next.getTime())-start.getTime();
+  const elapsed=Math.min(now,window?Date.parse(window.to)+1000:next.getTime())-start.getTime();
   if(slug==='pump-communication') return {
     headers:['First observed','Last observed','Source','Status'],
     rows:log.map(e=>[stamp(e.start),stamp(e.end),e.pump===null?'Station WebSocket':'Pump '+e.pump,e.status]),
@@ -58,7 +60,7 @@ export function pumpSheet(slug:PumpReport['slug'],transactions:Tx[],day:string,l
       return [items[0].pump,items.length,round(items.reduce((n,t)=>n+Number(t.volume),0)),
         round(items.reduce((n,t)=>n+Number(t.amount),0)),valid?round(active/60000):null,valid&&elapsed>0?round(active*100/elapsed):null];
     }),
-    note:'Utilization is fueling time divided by elapsed time on the selected day. Only pumps with recorded sales are included. Missing start times leave utilization blank.',
+    note:'Utilization is fueling time divided by elapsed time in the selected period. Only pumps with recorded sales are included. Missing start times leave utilization blank.',
   };
   if(slug==='pump-totalizers'||slug==='pump-reconciliation'){
     const reconcile=slug==='pump-reconciliation';

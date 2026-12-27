@@ -80,3 +80,7 @@
 .lt-tools .lt-filter-toggle{margin-left:auto}
 .lt-filter-chevron{transition:transform 150ms ease}
 .lt-filter-toggle[aria-expanded="true"] .lt-filter-chevron{transform:rotate(180deg)}
+
+.lt-page .grade-totals {margin:0;max-height:180px}
+@media screen {.lt-page{overflow:auto}}
+@media print {.lt-page .grade-totals{max-height:none}}

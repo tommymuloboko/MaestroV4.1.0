@@ -15,8 +15,6 @@ import { CloseDeclarationModal } from '../components/CloseDeclarationModal';
 import type { CloseDeclarationValues } from '../components/CloseDeclarationModal';
 import { attendantShiftsApi } from '../api/attendantShiftsApi';
 import type { Shift } from '../types/attendantShifts';
-import { useNavigate } from 'react-router-dom';
-import { paths } from '@/routes/paths';
 
 function toUiStatus(s: Shift): { label: string; color: string } {
   if (s.is_open) return { label: 'ACTIVE', color: 'blue' };
@@ -43,7 +41,6 @@ export function ShiftsScreen() {
   const [declarationShiftId, setDeclarationShiftId] = useState<string | null>(null);
   const [declarationAttendantName, setDeclarationAttendantName] = useState<string>('');
 
-  const navigate = useNavigate();
 
   const loadShifts = useCallback(async () => {
     try {
@@ -106,16 +103,6 @@ export function ShiftsScreen() {
         header: '',
         render: (shift: Shift) => (
           <Group gap="xs" justify="flex-end">
-            <Button
-              size="xs"
-              variant="subtle"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(paths.shiftDetails(shift.id));
-              }}
-            >
-              {t('common.details')}
-            </Button>
             {shift.is_open ? (
               <Button
                 size="xs"
@@ -149,7 +136,7 @@ export function ShiftsScreen() {
         ),
       },
     ],
-    [navigate]
+    [t]
   );
 
   const csvColumns: CsvColumnDef<Shift>[] = useMemo(
@@ -199,7 +186,6 @@ export function ShiftsScreen() {
         isLoading={isLoading}
         getRowKey={(shift) => shift.id}
         emptyMessage={t('shifts.noShiftsFound')}
-        onRowClick={(shift) => navigate(paths.shiftDetails(shift.id))}
         csvColumns={csvColumns}
         exportFilename="attendant-shifts"
         printTitle="Attendant Shifts"

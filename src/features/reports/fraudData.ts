@@ -20,7 +20,7 @@ type Sale = PtsLiveTransaction & {
   is_authorized?:boolean; container_fueling?:boolean; authorization_status?:string;
 };
 export function reviewSales(slug:string,sales:Sale[],rules:Rules):Sheet {
-  const sheet:Sheet={headers:['Time','Pump','Transaction','Attendant','Litres','Amount (ZMW)','Reason'],rows:[]};
+  const sheet:Sheet={headers:['Time','Pump','Transaction','Attendant','Litres','Amount (ZMW)','Reason','Fuel grade'],rows:[]};
   const missing = new Set<string>();
   for(const t of sales){
     const reasons:string[]=[];
@@ -46,7 +46,7 @@ export function reviewSales(slug:string,sales:Sale[],rules:Rules):Sheet {
       if(!Number.isFinite(date.getTime())) missing.add('time');
       else if(outside(date.toTimeString().slice(0,5),rules)) reasons.push('After hours');
     }
-    if(reasons.length) sheet.rows.push([time,t.pump,t.transaction_no,t.attendant_name,t.volume,t.amount,reasons.join(', ')]);
+    if(reasons.length) sheet.rows.push([time,t.pump,t.transaction_no,t.attendant_name,t.volume,t.amount,reasons.join(', '),t.fuel_grade??null]);
   }
   sheet.note='PTS transactions · '+sales.length+' checked.'+(missing.size?' Incomplete coverage. Missing fields include '+[...missing].join(', ')+'.':'');
   return sheet;

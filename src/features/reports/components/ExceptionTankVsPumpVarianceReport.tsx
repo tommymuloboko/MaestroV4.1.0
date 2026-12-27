@@ -1,3 +1,5 @@
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals,appendTotals } from '../gradeTotals';
 import { useState, useCallback, useMemo } from 'react';
 import {
   Badge, Button, Center, Group, Loader, Paper, SimpleGrid, Table, Text, ThemeIcon, Stack,
@@ -6,7 +8,7 @@ import {
   IconArrowDownRight, IconArrowUpRight, IconMath, IconMinus, IconRefresh, IconDownload,
 } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import { ReportKpiCard } from './shared/ReportKpiCard';
 import { ReportSectionTitle } from './shared/ReportSectionTitle';
@@ -39,7 +41,7 @@ interface TankReconciliation {
 const pad = (n: number) => String(n).padStart(2, '0');
 function fmtDate(d: Date, endOfDay = false) {
   const y = d.getFullYear(), m = pad(d.getMonth() + 1), day = pad(d.getDate());
-  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+  return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
 function fuelBadgeColor(name: string): string {
@@ -144,9 +146,9 @@ export function ExceptionTankVsPumpVarianceReport() {
     ],
   }), [data]);
 
+  const gradeSummary=gradeTotals(data.map(r=>({fuel_grade:r.fuelGradeName,volume:r.totalPumpSales})),'Pump sales by grade');
   const handleExportCsv = () => {
-    downloadCsv(
-      generateCsv(data, [
+    downloadCsv(appendTotals(generateCsv(data, [
         { header: 'Tank', accessor: (r) => r.tank },
         { header: 'Fuel Grade', accessor: (r) => r.fuelGradeName },
         { header: 'Opening Volume (L)', accessor: (r) => r.openingVolume },
@@ -156,7 +158,7 @@ export function ExceptionTankVsPumpVarianceReport() {
         { header: 'Variance (L)', accessor: (r) => r.variance },
         { header: 'Variance %', accessor: (r) => variancePct(r.openingVolume, r.variance) },
         { header: 'Status', accessor: (r) => varianceInfo(r.variance).label },
-      ]),
+      ]),gradeSummary),
       `tank_variance_exception_${new Date().toISOString().slice(0, 10)}.csv`,
     );
   };
@@ -209,6 +211,7 @@ export function ExceptionTankVsPumpVarianceReport() {
             />
           </SimpleGrid>
 
+          <GradeTotals summary={gradeSummary}/>
           <Paper withBorder p="md" radius="md" mb="md">
             <ReportSectionTitle>Variance by Tank</ReportSectionTitle>
             <EChart option={barOption} height={260} />

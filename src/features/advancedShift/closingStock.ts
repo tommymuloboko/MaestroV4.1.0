@@ -1,6 +1,8 @@
-import type { Payments } from './closingValues';
+import type { AtgReading, Payments, PumpElectronicReading } from './closingValues';
 export interface ClosingStockRecord {
   payments?: Payments;
+  atgReadings?: AtgReading[];
+  pumpReadings?: PumpElectronicReading[];
   station_id?: string;
   id: string;
   shift_id: string;

@@ -2,11 +2,14 @@ import { useStationConfig } from './useStationConfig';
 import { useAuth } from './useAuth';
 import { getStoredStationId } from '@/lib/storage/secureStore';
 import { applyPumpConfiguration } from '@/features/pumps/api/pumps.normalizers';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query/keys';
 import { pollingIntervals } from '@/config/ui';
 import { getPumpStatus } from '@/features/pumps/api/pumps.api';
 import { useWebSocket } from '@/context/WebSocketContext';
+import { useDataSource } from '@/context/DataSourceContext';
+import { createInitialSimPumps, tickSimPumps } from '@/features/monitoring/simulators/pumpSimulator';
+import type { Pump } from '@/types/pumps';
 
 const WS_CONNECTED_POLL_MS = 60_000;
 
@@ -30,14 +33,20 @@ export function usePumpConfiguration(){
 export function useLivePumps() {
   const {ids}=usePumpConfiguration();
   const { wsStatus } = useWebSocket();
+  const { useSimulator } = useDataSource();
+  const queryClient = useQueryClient();
   const interval = wsStatus === 'connected' ? WS_CONNECTED_POLL_MS : pollingIntervals.pumps;
+  const simulatorKey = [...queryKeys.pumps.status(), 'simulator'] as const;
 
   const result=useQuery({
-    queryKey: queryKeys.pumps.status(),
-    queryFn: getPumpStatus,
-    select:pumps=>applyPumpConfiguration(pumps,ids),
-    refetchInterval: interval,
-    staleTime: interval / 2,
+    queryKey: useSimulator ? simulatorKey : queryKeys.pumps.status(),
+    queryFn: () => useSimulator
+      ? tickSimPumps(queryClient.getQueryData<Pump[]>(simulatorKey) ?? createInitialSimPumps())
+      : getPumpStatus(),
+    initialData: useSimulator ? createInitialSimPumps : undefined,
+    select: pumps => useSimulator ? pumps : applyPumpConfiguration(pumps,ids),
+    refetchInterval: useSimulator ? 1000 : interval,
+    staleTime: useSimulator ? 0 : interval / 2,
   });
   return result;
 }

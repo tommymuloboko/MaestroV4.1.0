@@ -1,0 +1,19 @@
+@media screen {
+  .station-shifts-table > table {
+    table-layout: fixed;
+  }
+
+  .station-shifts-table > table th:nth-child(3),
+  .station-shifts-table > table th:nth-child(4) {
+    width: 128px;
+  }
+
+  .station-shifts-table > table tbody tr {
+    height: 44px;
+  }
+
+  .station-shifts-table > table td {
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+}

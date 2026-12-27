@@ -1,3 +1,8 @@
+import {reportStart} from '../smartReportSearch';
+import { GradeTotals } from '../components/GradeTotals';
+import { rowTotals } from '../gradeTotals';
+import { ReportPeriod } from '../components/ReportPeriod';
+import { type Range, periodLabel, periodDays, inPeriod } from '../fuelData';
 import { useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -27,18 +32,24 @@ function settings(key:string):Settings{
   if(!validRules(data.rules)||!Array.isArray(data.changes)) throw new Error('Invalid local settings');
   return data;
 }
-async function build(slug:string,station:string,day:string,rules:Rules,changes:Change[]):Promise<Sheet>{
-  const period={from:day,to:day};
+async function build(slug:string,station:string,period:Range,rules:Rules,changes:Change[]):Promise<Sheet>{
+  const day=period.to;
   const range=bounds(period);
-  if(slug==='duplicate-payments') return duplicatePayments(readJournal(paymentKey(station)).payments,day);
-  if(slug==='system-offline') return offlineSheet(JSON.parse(localStorage.getItem(logKey(station,day))??'[]'));
+  if(slug==='duplicate-payments') {
+    const payments=readJournal(paymentKey(station)).payments;
+    return {...duplicatePayments(payments,day),rows:periodDays(period).flatMap(date=>
+      duplicatePayments(payments,date).rows.map(row=>[date,...row])),
+      headers:['Date',...duplicatePayments(payments,day).headers]};
+  }
+  if(slug==='system-offline') return offlineSheet(periodDays(period).flatMap(date=>JSON.parse(localStorage.getItem(logKey(station,date))??'[]'))
+    .map(e=>({...e,start:Math.max(e.start,Date.parse(range.from)),end:Math.min(e.end,Date.parse(range.to)+999)})).filter(e=>e.end>=e.start));
   if(slug==='user-activity-audit'){
     const {payments,refunds}=readJournal(paymentKey(station));
-    return {headers:['Time','User','Action','Details'],note:'Device records only · Rule changes, payments and refunds. Import an audit export for additional actions.',
+    return {headers:['Time','User','Action','Details'],note:'Payments and refunds have dates only and include full days. Device records only · Rule changes, payments and refunds. Import an audit export for additional actions.',
       rows:[
-        ...changes.filter(c=>c.day===day).map(c=>[c.time,c.user,'Review rules updated',c.details]),
-        ...payments.filter(p=>p.date.slice(0,10)===day).map(p=>[null,p.operator,'Payment '+p.status,p.ref]),
-        ...refunds.filter(p=>p.date.slice(0,10)===day).map(p=>[null,p.operator,'Refund',p.reference+' · Approved by '+p.approvedBy]),
+        ...changes.filter(c=>inPeriod(c.day+'T'+c.time,period)).map(c=>[c.day+' '+c.time,c.user,'Review rules updated',c.details]),
+        ...payments.filter(p=>p.date>=period.from&&p.date<=period.to).map(p=>[p.date,p.operator,'Payment '+p.status,p.ref]),
+        ...refunds.filter(p=>p.date>=period.from&&p.date<=period.to).map(p=>[p.date,p.operator,'Refund',p.reference+' · Approved by '+p.approvedBy]),
       ]};
   }
   if(slug==='deleted-transactions') return {headers:[],rows:[],note:'A deletion audit export is required. Include the approving user and deletion reason in the event details.'};
@@ -75,6 +86,8 @@ function StationReport({station,operator,report}:{station:string;operator:string
   const today=getLocalDayKey(new Date());
   const chosen=params.get('day');
   const day=chosen && chosen<=today && getLocalDayKey(new Date(chosen+'T12:00:00'))===chosen?chosen:today;
+  const [period,setPeriod]=useState<Range>({from:reportStart(params,day),to:day});
+  const scope=periodLabel(period);
   const key='maestro_fraud_rules_'+station;
   const [saved,setSaved]=useState(()=>{try{return settings(key);}catch{return null;}});
   const [error,setError]=useState('');
@@ -82,26 +95,25 @@ function StationReport({station,operator,report}:{station:string;operator:string
   const imported=file?.day===day?file.sheet:null;
   const rules=saved?.rules??defaults;
   const query=useQuery({
-    queryKey:['reports','fraud',slug,station,day,rules],
+    queryKey:['reports','fraud',slug,station,period,rules],
     enabled:!!station && !!saved && !imported,
-    queryFn:()=>build(slug,station,day,rules,settings(key).changes),
+    queryFn:()=>build(slug,station,period,rules,settings(key).changes),
     refetchInterval:day===today && !['deleted-transactions','abnormal-fuel-loss'].includes(slug)?60000:false,
   });
-  const sheet=imported??query.data;
+  const sheet=imported?{...imported,rows:imported.rows.filter(row=>inPeriod(day+'T'+row[0],period))}:query.data;
+  const gradeSummary=sheet?.headers[7]==='Fuel grade'?rowTotals(sheet.rows,7,4,5,'Flagged transactions by grade'):undefined;
   const configurable=['suspicious-transactions','after-hours-transactions','price-override'].includes(slug);
   const template=JSON.stringify({station,day,report:slug,events:[{time:'12:30',user:'Operator',reference:'TX123',details:'Event and reason'}]},null,2);
   return <div className="fuel-reports" id="report-content">
     <div className="fr-head">
       <div><Link className="no-print" to={'/reports?library=fraud&day='+day}>← Fraud &amp; Exception Reports</Link>
         <h1>{title}</h1><span>{description}</span></div>
-      {sheet && <div className="fr-tools no-print"><ReportActions disabled={!sheet.rows.length||(!imported&&query.isError)}
+      {sheet && <div className="fr-tools no-print"><ReportActions title={title} totals={[gradeSummary]} disabled={!sheet.rows.length||(!imported&&query.isError)}
         file={slug+'_'+day+(imported?'_imported':'')} sheet={{headers:['Station','Date','Source',...sheet.headers],
-          rows:sheet.rows.map(row=>[stationName,day,imported?'Imported file':'App records',...row])}}/></div>}
+          rows:sheet.rows.map(row=>[stationName,scope,imported?'Imported file':'App records',...row])}}/></div>}
     </div>
     <div className="fr-box fr-tools no-print">
-      <label>Report date <input type="date" value={day} max={today} onChange={e=>{
-        if(e.target.value&&e.target.validity.valid){setParams({day:e.target.value});setFile(null);setError('');}
-      }}/></label>
+      <ReportPeriod datesOnly={!imported&&slug==='duplicate-payments'} value={period} change={v=>{setPeriod(v);setParams({day:v.to});if(v.to!==day)setFile(null);setError('');}}/>
       {imported?<button onClick={()=>setFile(null)}>Return to app records</button>:
         <button disabled={!station||query.isFetching} onClick={()=>void query.refetch()}>Refresh</button>}
       {slug==='abnormal-fuel-loss'&&<Link to={'/reports/fuel-loss-gain?day='+day}>Review loss tolerances</Link>}
@@ -149,7 +161,8 @@ function StationReport({station,operator,report}:{station:string;operator:string
     {!station||!saved?<Alert color="red">Station or local rule settings unavailable.</Alert>:
       !imported&&query.isError?<Alert color="red">Report unavailable. Refresh to retry or load an event file.</Alert>:
       !sheet?<Loader color="pink"/>:<section className="fr-box">
-        <h2><Icon/>{stationName} · {day}</h2><p>{sheet.note}</p>
+        <h2><Icon/>{stationName} · {scope}</h2><p>{sheet.note}</p>
+        <GradeTotals summary={gradeSummary}/>
         {sheet.rows.length?<><p>{sheet.rows.length} records</p><ReportTable sheet={sheet}/></>:
           !!sheet.headers.length&&<p>No matches in the available records.</p>}
       </section>}

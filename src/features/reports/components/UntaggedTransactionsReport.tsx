@@ -1,3 +1,5 @@
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals,appendTotals } from '../gradeTotals';
 /**
  * UntaggedTransactionsReport
  *
@@ -17,7 +19,7 @@ import {
 import {
   IconTag, IconTagOff, IconDownload, IconRefresh, IconAlertTriangle,
 } from '@tabler/icons-react';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { ReportKpiCard } from './shared/ReportKpiCard';
 import { ReportSectionTitle } from './shared/ReportSectionTitle';
 import type { DateRange } from '@/types/common';
@@ -67,7 +69,7 @@ function fmtApiDate(d: Date, endOfDay = false) {
   const y = d.getFullYear();
   const m = pad(d.getMonth() + 1);
   const day = pad(d.getDate());
-  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+  return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
 function fmtDisplay(iso: string | null): string {
@@ -148,6 +150,7 @@ export function UntaggedTransactionsReport() {
 
   // ── CSV export ────────────────────────────────────────────
 
+  const gradeSummary=gradeTotals(untagged.map(t=>({fuel_grade:t.FuelGradeName,volume:t.Volume,amount:t.Amount})));
   const handleExport = () => {
     const csv = generateCsv(untagged, [
       { header: 'Date/Time', accessor: (t) => fmtDisplay(t.DateTime) },
@@ -162,7 +165,7 @@ export function UntaggedTransactionsReport() {
       { header: 'Offline', accessor: (t) => t.IsOffline ? 'Yes' : 'No' },
       { header: 'Paid', accessor: (t) => t.IsPaid ? 'Yes' : 'No' },
     ]);
-    downloadCsv(csv, `untagged-transactions-${dateRange.start?.toISOString().split('T')[0] ?? 'report'}.csv`);
+    downloadCsv(appendTotals(csv,gradeSummary), `untagged-transactions-${dateRange.start?.toISOString().split('T')[0] ?? 'report'}.csv`);
   };
 
   // ── Render ────────────────────────────────────────────────
@@ -261,6 +264,7 @@ export function UntaggedTransactionsReport() {
         </Paper>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <GradeTotals summary={gradeSummary}/>
           <Table striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>

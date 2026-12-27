@@ -88,7 +88,7 @@ function ShiftTimes({schedule,save}:{schedule:Schedule;save:(value:Schedule)=>vo
     <Stack gap="sm">
       <Text size="sm">Daily in device local time. Cash-up reminders appear 10 minutes before each opening. Remove all rows to disable reminders.</Text>
       {draft.map((shift,i)=><Group key={i} align="end" grow wrap="nowrap">
-        {(['start','end'] as const).map(kind=><TextInput key={kind} type="time" required label={kind==='start'?'Open':'Close'}
+        {(['start','end'] as const).map(kind=><TextInput key={kind} type="time" required label={kind==='start'?'Shift starts':'End Shift reminder'}
           value={shift[kind]} onChange={e=>setDraft(draft.map((s,n)=>n===i?{...s,[kind]:e.target.value}:s))}/>)}
         <ActionIcon variant="light" color="red" aria-label={'Remove shift '+(i+1)} onClick={()=>setDraft(draft.filter((_,n)=>n!==i))}><IconTrash size={18}/></ActionIcon>
       </Group>)}
@@ -110,12 +110,7 @@ function Bell({station,dashboard}:{station:string;dashboard?:boolean}){
   const navigate=useNavigate();
   const [opened,setOpened]=useState(false);
   const [editing,setEditing]=useState(false);
-  const [schedule,setSchedule]=useState<Schedule>(()=>{
-    try{
-      const saved=JSON.parse(localStorage.getItem(key)??'null');
-      return Array.isArray(saved)?saved:defaults;
-    }catch{return defaults;}
-  });
+  const {schedule,save}=useShiftSchedule(key);
   const {items,errors,loading}=useStationNotices(station,schedule);
   const [read,setRead]=useState<Set<string>>(new Set());
   useStationAlerts(items,station);
@@ -147,8 +142,7 @@ function Bell({station,dashboard}:{station:string;dashboard?:boolean}){
           {!editing && <Button size="xs" variant="subtle" disabled={!unread} onClick={()=>setRead(new Set(items.map(n=>n.id)))}>Mark all read</Button>}
         </Group>
         {editing?<ShiftTimes schedule={schedule} save={value=>{
-          try{localStorage.setItem(key,JSON.stringify(value));setSchedule(value);setEditing(false);}
-          catch{notifications.show({color:'red',message:'Could not save reminder times on this device.'});}
+          if(save(value))setEditing(false);
         }}/>:<>
           <Text size="xs" c="dimmed">Active alerts · {schedule.length?'Shift times '+schedule.map(s=>s.start+'-'+s.end).join(', '):'Shift reminders off'}</Text>
           {!!errors.length && <Text size="sm" c="orange.9">Updates unavailable for {errors.join(', ')}. Earlier readings may still appear.</Text>}
@@ -164,4 +158,66 @@ function Bell({station,dashboard}:{station:string;dashboard?:boolean}){
       </Stack>
     </Modal>
   </>;
+}
+
+function useShiftSchedule(key:string){
+  const [schedule,setSchedule]=useState<Schedule>(()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem(key)??'null');
+      return Array.isArray(saved)?saved:defaults;
+    }catch{return defaults;}
+  });
+  useEffect(()=>{
+    function refresh(){
+      try{const saved=JSON.parse(localStorage.getItem(key)??'null');setSchedule(Array.isArray(saved)?saved:defaults)}catch{setSchedule(defaults)}
+    }
+    window.addEventListener('maestro:reminders-restored',refresh);
+    return ()=>window.removeEventListener('maestro:reminders-restored',refresh);
+  },[key]);
+  function save(value:Schedule){
+    try{
+      localStorage.setItem(key,JSON.stringify(value));
+      window.dispatchEvent(new Event('maestro:reminders-restored'));
+      notifications.show({color:'teal',message:value.length?'End Shift reminders saved for '+value.map(s=>s.end).join(', '):'Shift reminders off'});
+      return true;
+    }catch{
+      notifications.show({color:'red',message:'Could not save reminder times on this device.'});
+      return false;
+    }
+  }
+  return {schedule,save};
+}
+
+export function ShiftReminderButton({hasBell=false,dark=false}:{hasBell?:boolean;dark?:boolean}){
+  const {user}=useAuth();
+  const station=user?.stationId||getStoredStationId()||'';
+  return <ReminderControl key={station} station={station} hasBell={hasBell} dark={dark}/>;
+}
+
+function ReminderControl({station,hasBell,dark}:{station:string;hasBell:boolean;dark:boolean}){
+  const {schedule,save}=useShiftSchedule('maestro_shift_reminders_'+station);
+  const [open,setOpen]=useState(false);
+  return <>
+    {station&&!hasBell&&<EndReminders schedule={schedule} station={station}/>}
+    <Button variant="light" color={dark?'cyan.2':'teal.9'} radius="xl" size="sm"
+      leftSection={<IconClock size={16}/>} title="Set End Shift reminder times"
+      onClick={()=>station?setOpen(true):notifications.show({message:'Select a station first.'})}>
+      Reminder
+    </Button>
+    <Modal opened={open} onClose={()=>setOpen(false)} title="End Shift reminders" centered radius="lg">
+      {open&&<ShiftTimes schedule={schedule} save={value=>{if(save(value))setOpen(false)}}/>}
+    </Modal>
+  </>;
+}
+
+function EndReminders({schedule,station}:{schedule:Schedule;station:string}){
+  const [now,setNow]=useState(()=>new Date());
+  useEffect(()=>{
+    const tick=()=>setNow(new Date());
+    const timer=window.setInterval(tick,15000);
+    window.addEventListener('focus',tick);
+    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',tick);};
+  },[]);
+  useStationAlerts(reminders(now,schedule).filter(item=>item.id.startsWith('end')),station);
+  return null;
 }

@@ -11,6 +11,7 @@ import { endpoints } from '@/lib/api/endpoints';
 // ─── DTOs ───────────────────────────────────────────────────────
 
 export interface StationShiftDto {
+  cashier?: string;
   id: string;
   company_id: string;
   station_id: string;
@@ -31,6 +32,9 @@ export interface ShiftAttendantDto {
 }
 
 export interface ShiftPtsSaleDto {
+  AttendantName?: string;
+  PaymentMethod?: string;
+  payment_method?: string;
   // Supports both local DB (lowercase) and external API (PascalCase) fields
   id?: string;
   shift_id?: string;
@@ -208,11 +212,20 @@ export async function getShiftAttendants(shiftId: string): Promise<ShiftAttendan
   return res.attendants ?? [];
 }
 
+export async function storedShiftSales(id:string) {
+  const data=await api.get<{success:boolean;count:number;shift:StationShiftDto;records:(ShiftPtsSaleDto & {fuel_grade_name?:string})[];pump_totals:PumpTotalDto[]}>(
+    endpoints.stationShifts.get(id)+'/pts-sales-records',{signal:AbortSignal.timeout(10000)});
+  if(!data.success || data.shift?.id!==id || !data.shift.end_datetime || !Array.isArray(data.records)
+     || !data.records.length || data.count!==data.records.length || data.records.some(t=>t.shift_id!==id)) return;
+  return {transactions:data.records.map(t=>({...t,fuel_grade:t.fuel_grade??t.fuel_grade_name})),pump_totals:data.pump_totals};
+}
+
 export async function getShiftPtsSales(
   shiftId: string,
   pumpId?: number,
 ): Promise<{ transactions: ShiftPtsSaleDto[]; pump_totals: PumpTotalDto[] }> {
   return api.get(endpoints.stationShifts.ptsSales(shiftId), {
+    signal: AbortSignal.timeout(18000),
     params: pumpId !== undefined ? { pump_id: pumpId } : undefined,
   });
 }

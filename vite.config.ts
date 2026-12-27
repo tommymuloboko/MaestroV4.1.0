@@ -1,10 +1,20 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import path from 'path'
+import { createHash } from 'node:crypto'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'maestro-desktop-project',
+    configureServer(server) {
+      const project = createHash('sha256').update(path.resolve(__dirname)).digest('hex')
+      server.middlewares.use('/__maestro_project', (_req, res) => {
+        res.setHeader('Cache-Control', 'no-store')
+        res.end(project)
+      })
+    },
+  }],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

@@ -63,6 +63,7 @@ export function routeAllowed(path:string, can:(id:string)=>boolean, finance:stri
     case 'station-shifts': case 'advanced-shifts':
       return sub==='cashup' ? can('shifts.close') : can('shifts.view');
     case 'run-day-end': return can('shifts.approve');
+    case 'smart-questions':
     case 'day-end-report': case 'general-maestro-report': return can('reports.view');
     case 'reports': return can('reports.view') || (can('reports.finance') && finance.includes(key)) ||
       (can('shifts.reconcile') && key==='shift-summary');

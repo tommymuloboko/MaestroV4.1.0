@@ -1,3 +1,8 @@
+import {reportStart} from '../smartReportSearch';
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals,rowTotals } from '../gradeTotals';
+import { ReportPeriod } from '../components/ReportPeriod';
+import { type Range, periodLabel, periodDays } from '../fuelData';
 ﻿import { useEffect,useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -23,6 +28,8 @@ export function PumpReportScreen({report}:{report:PumpReport}){
   const today=getLocalDayKey(new Date());
   const chosen=params.get('day');
   const day=chosen && chosen<=today && getLocalDayKey(new Date(chosen+'T12:00:00'))===chosen?chosen:today;
+  const [period,setPeriod]=useState<Range>({from:reportStart(params,day),to:day});
+  const scope=periodLabel(period);
   const [pump,setPump]=useState('');
   const [selected,setSelected]=useState('');
   const [error,setError]=useState('');
@@ -31,10 +38,15 @@ export function PumpReportScreen({report}:{report:PumpReport}){
   const live=day===today && slug==='live-transactions';
   const storageKey=monitoring?logKey(station,day):['maestro',slug,station,day].join('_');
   const local=useQuery({
-    queryKey:['reports',storageKey],
+    queryKey:['reports',storageKey,period],
     enabled:monitoring||tagging,
     queryFn:():{log:Observation[];labels:string[]}=>{
-      const rows=JSON.parse(localStorage.getItem(storageKey)??'[]');
+      const rows=periodDays(period).flatMap(date=>{
+        const key=monitoring?logKey(station,date):['maestro',slug,station,date].join('_');
+        const entries=JSON.parse(localStorage.getItem(key)??'[]');
+        if(!Array.isArray(entries))throw new Error('Invalid records');
+        return entries;
+      });
       if(!Array.isArray(rows)) throw new Error('Invalid records');
       return monitoring?{log:rows,labels:[]}:{log:[],labels:rows};
     },
@@ -52,29 +64,36 @@ export function PumpReportScreen({report}:{report:PumpReport}){
     };
   },[monitoring,reload]);
   const sales=useQuery({
-    queryKey:['reports','pump-transactions',station,day],
+    queryKey:['reports','pump-transactions',station,period],
     enabled:!monitoring,
     queryFn:async()=>{
-      const response=await getPtsLiveTransactions(bounds({from:day,to:day}));
+      const response=await getPtsLiveTransactions(bounds(period));
       if(!response.success) throw new Error('Transactions unavailable');
       return response.transactions;
     },
     refetchInterval:live?10000:false,
   });
   const transactions=sales.data??[];
-  const log=local.data?.log??[];
+  const windowRange=bounds(period);
+  const log=(local.data?.log??[]).map(e=>({...e,start:Math.max(e.start,Date.parse(windowRange.from)),
+    end:Math.min(e.end,Date.parse(windowRange.to)+999)})).filter(e=>e.start<=e.end);
   const labels=local.data?.labels??[];
   const pumps=[...new Set(monitoring?log.flatMap(e=>e.pump===null?[]:[e.pump]):transactions.map(t=>t.pump))].sort((a,b)=>a-b);
   const rows=transactions.filter(t=>!pump || t.pump===Number(pump));
-  const sheet=pumpSheet(slug,rows,day,log.filter(e=>!pump || e.pump===Number(pump)),labels);
+  const sheet=pumpSheet(slug,rows,day,log.filter(e=>!pump || e.pump===Number(pump)),labels,Date.now(),windowRange);
+  const gradeSummary=monitoring?undefined:sheet.headers[1]==='Transaction'
+    ?rowTotals(sheet.rows,4,6,8):gradeTotals(rows);
   const loading=sales.isLoading || local.isLoading;
   const failed=sales.isError || local.isError;
   function toggleLabel(){
     if(!selected || !station) return;
     try {
-      const previous:string[]=JSON.parse(localStorage.getItem(storageKey)??'[]');
+      const tx=transactions.find(t=>transactionKey(t)===selected);
+      if(!tx)return;
+      const key=['maestro',slug,station,getLocalDayKey(new Date(tx.date_time))].join('_');
+      const previous:string[]=JSON.parse(localStorage.getItem(key)??'[]');
       const next=previous.includes(selected)?previous.filter(k=>k!==selected):[...previous,selected];
-      localStorage.setItem(storageKey,JSON.stringify(next));
+      localStorage.setItem(key,JSON.stringify(next));
       void reload();
       setSelected('');
       setError('');
@@ -85,14 +104,12 @@ export function PumpReportScreen({report}:{report:PumpReport}){
       <div><Link className="no-print" to={'/reports?library=pumps&day='+day}>← Forecourt &amp; Pump Reports</Link>
         <h1>{title}</h1><span>{description}</span></div>
       <div className="fr-tools no-print">
-        <ReportActions file={slug+'_'+day} disabled={loading || failed || !sheet.rows.length}
-          sheet={{headers:['Station','Date',...sheet.headers],rows:sheet.rows.map(row=>[stationName,day,...row])}}/>
+        <ReportActions title={title} totals={[gradeSummary]} file={slug+'_'+day} disabled={loading || failed || !sheet.rows.length}
+          sheet={{headers:['Station','Date',...sheet.headers],rows:sheet.rows.map(row=>[stationName,scope,...row])}}/>
       </div>
     </div>
     <div className="fr-tools fr-box no-print">
-      <label>Report date <input type="date" max={today} value={day} onChange={e=>{
-        if(e.target.value && e.target.validity.valid){setParams({day:e.target.value});setPump('');setSelected('');setError('');}
-      }}/></label>
+      <ReportPeriod value={period} change={v=>{setPeriod(v);setParams({day:v.to});setPump('');setSelected('');setError('');}}/>
       <select aria-label="Pump" value={pump} onChange={e=>{setPump(e.target.value);setSelected('');}}>
         <option value="">All pumps</option>
         {pumps.map(n=><option key={n} value={n}>Pump {n}</option>)}
@@ -112,9 +129,10 @@ export function PumpReportScreen({report}:{report:PumpReport}){
         <button disabled={!selected || !station} onClick={toggleLabel}>{labels.includes(selected)?'Remove label':'Add label'}</button></div>
       </section>}
       <section className="fr-box">
-        <h2><Icon/>{stationName} · {day}{pump?' · Pump '+pump:''}</h2>
+        <h2><Icon/>{stationName} · {scope}{pump?' · Pump '+pump:''}</h2>
         {sheet.note && <p>{sheet.note}</p>}
         {tagging && <p>Locally labeled transactions only.</p>}
+        <GradeTotals summary={gradeSummary}/>
         {sheet.rows.length?<><p>{sheet.rows.length} records</p><ReportTable sheet={sheet}/></>:<p>{monitoring?'No observations recorded on this device for this selection.':'No matching transactions.'}</p>}
       </section>
     </>}

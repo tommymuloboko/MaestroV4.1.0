@@ -11,6 +11,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   stationAddress: legacy=>ipcRenderer.sendSync('station:read',legacy),
+  openSupportSetup: session=>ipcRenderer.invoke('support:open',session),
   unlockStation: password=>ipcRenderer.invoke('station:unlock',password),
   saveStation: (address,key)=>ipcRenderer.invoke('station:save',address,key),
   lockStation: ()=>ipcRenderer.send('station:lock'),

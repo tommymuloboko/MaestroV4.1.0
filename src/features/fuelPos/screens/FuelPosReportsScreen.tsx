@@ -1,4 +1,8 @@
-import { useMemo } from 'react';
+import { GradeTotals } from '../../reports/components/GradeTotals';
+import { gradeTotals } from '../../reports/gradeTotals';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
+import type { DateRange } from '@/types/common';
+import { useMemo, useState } from 'react';
 import {
   Stack, Group, Text, SimpleGrid, Paper, ThemeIcon, Table,
   Badge, ScrollArea, Progress, Box, Divider,
@@ -12,10 +16,17 @@ import { AccountsStore, TransactionsStore, InvoicesStore, fmtZMW } from '../stor
 
 export function FuelPosReportsScreen() {
   const accounts = AccountsStore.list();
-  const transactions = TransactionsStore.list();
+  const [period,setPeriod]=useState<DateRange>({start:null,end:null});
+  const transactions = TransactionsStore.list().filter(t=>{
+    const time = Date.parse(t.date_time);
+    return (!period.start || time>=period.start.getTime()) && (!period.end || time<=period.end.getTime());
+  });
   const invoices = InvoicesStore.list();
 
   // ── By Account ────────────────────────────────────────────────────────────
+  const gradeSummary=gradeTotals(transactions.filter(t=>t.type==='fuel').map(t=>({
+    fuel_grade:t.product,volume:t.litres,amount:t.total_amount
+  })));
   const byAccount = useMemo(() => {
     return accounts.map(a => {
       const txns = transactions.filter(t => t.account_id === a.id && t.type === 'fuel');
@@ -61,6 +72,7 @@ export function FuelPosReportsScreen() {
   return (
     <Screen title="Fuel POS - Reports">
       <Stack gap="lg">
+        <Group><DateRangePicker clearable label="Fuel sales" value={period} onChange={setPeriod}/><Text size="xs" c="dimmed">Balances and invoice aging remain current.</Text></Group>
         {/* Summary Stats */}
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
           <Paper withBorder p="md" radius="md"><Group><ThemeIcon size={44} radius="xl" color="orange" variant="light"><IconGasStation size={22} /></ThemeIcon><Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">Total Litres</Text><Text size="xl" fw={800}>{totalLitres.toLocaleString('en-ZM', { maximumFractionDigits: 0 })} L</Text></Box></Group></Paper>
@@ -68,6 +80,7 @@ export function FuelPosReportsScreen() {
           <Paper withBorder p="md" radius="md"><Group><ThemeIcon size={44} radius="xl" color="grape" variant="light"><IconUsers size={22} /></ThemeIcon><Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">Active Accounts</Text><Text size="xl" fw={800}>{accounts.filter(a => a.status === 'active').length}</Text></Box></Group></Paper>
           <Paper withBorder p="md" radius="md"><Group><ThemeIcon size={44} radius="xl" color={creditAlerts > 0 ? 'red' : 'blue'} variant="light">{creditAlerts > 0 ? <IconAlertTriangle size={22} /> : <IconTrendingUp size={22} />}</ThemeIcon><Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">Credit Alerts</Text><Text size="xl" fw={800} c={creditAlerts > 0 ? 'red' : undefined}>{creditAlerts}</Text></Box></Group></Paper>
         </SimpleGrid>
+        <GradeTotals summary={gradeSummary}/>
 
         {/* Fuel Consumption by Account */}
         <Paper withBorder p="md" radius="md">

@@ -20,13 +20,15 @@ export default function AppShellLayout() {
 
   const dashboard = !!useMatch(paths.dashboard);
   const tanks = !!useMatch(paths.monitoringTanks);
+  const shifts = !!useMatch(paths.stationShifts + "/*");
+  const questions = !!useMatch(paths.smartQuestions);
   const reports = !!useMatch(paths.reports + "/*");
   const overlay = isMobile;
   const sidebarVisible = isMobile ? mobileOpen : !collapsed;
   // Same sidebar width, position and style on every page so it doesn't jump.
   const width = SIDEBAR_WIDTH;
   const margin = 0;
-  const shellClass = ["fc-shell", dashboard && "pos-shell", reports && "reports-shell", tanks && "tank-shell"].filter(Boolean).join(" ");
+  const shellClass = ["fc-shell", questions && "questions-shell", shifts && "shift-shell", dashboard && "pos-shell", reports && "reports-shell", tanks && "tank-shell"].filter(Boolean).join(" ");
 
   const handleToggle = () => {
     if (isMobile) {
@@ -70,7 +72,7 @@ export default function AppShellLayout() {
 
       {/* Main content area */}
       <Box
-        className="main-content"
+        className="main-content maestro-workspace"
         style={{
           marginLeft: !overlay && sidebarVisible ? width + margin * 2 : 0,
           minHeight: "100vh",

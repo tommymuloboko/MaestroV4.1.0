@@ -1,0 +1,10 @@
+.recon-summary small,.recon-table small{display:block;font-size:12px;opacity:.78}
+.recon-summary strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.recon-summary article{border-radius:12px;padding:12px 16px;background:#fff0f5;color:#aa0044}
+.recon-summary article:nth-child(2){background:#e9f8f0;color:#096547}
+.recon-summary article:nth-child(3){background:#edf4ff;color:#1852a4}
+.recon-summary article:nth-child(4){background:#f3efff;color:#6036ab}
+.recon-summary article strong{font-size:clamp(18px,1.6vw,26px);font-variant-numeric:tabular-nums}
+.recon-table{overflow-x:auto;font-variant-numeric:tabular-nums}
+.recon-table :is(td,th):nth-child(n+5){text-align:right}
+.recon-table tfoot{font-weight:700;background:var(--mantine-color-default-hover)}

@@ -1,12 +1,12 @@
 ﻿import type { Sheet, Cell } from './fuelData';
 import type { ShiftReport } from './shiftLibrary';
-import type { StationShiftDto, PumpTotalDto, ShiftSummaryDto } from '@/features/shifts/api/stationShifts.api';
+import type { StationShiftDto, ShiftPtsSaleDto, PumpTotalDto, ShiftSummaryDto } from '@/features/shifts/api/stationShifts.api';
 import type { XReadReport } from '@/features/shifts/screens/ShiftCashupScreen';
 import { DENOMINATIONS } from '@/features/banking/denominations';
 
 export type Movement = {kind:'Safe drop'|'Received'|'Withdrawn'|'Transfer'; amount:number; cashier:string; reference:string; time:string};
 export type CashBook = {counts?:Record<string,number>; movements:Movement[]};
-export type ShiftData = {shift:StationShiftDto; livePumps?:PumpTotalDto[]; summary?:ShiftSummaryDto; closing?:XReadReport; book:CashBook};
+export type ShiftData = {shift:StationShiftDto; sales?:ShiftPtsSaleDto[]; livePumps?:PumpTotalDto[]; summary?:ShiftSummaryDto; closing?:XReadReport; book:CashBook};
 
 export const roundCash = (value:number)=>Math.round(value*100)/100;
 export const stamp = (iso:string)=>new Date(iso).toLocaleString('en-GB',{hour12:false});

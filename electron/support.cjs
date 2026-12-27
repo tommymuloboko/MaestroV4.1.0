@@ -1,4 +1,5 @@
-﻿const fs = require('node:fs');
+﻿const {verifyAdmin}=require('./admin-recovery.cjs');
+const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
 const derive = require('node:util').promisify(scrypt);
@@ -71,6 +72,36 @@ function supportStore(folder, now = Date.now) {
       return {key:ticket.key};
     } finally {busy=false;}
   }
+  async function recover(session,username,password,next,stillOpen){
+    if(busy)return {error:'Please wait for verification.'};
+    if(typeof next!=='string'||next.trim().length<12||next.length>256)
+      return {error:'Choose a password of 12 to 256 characters.'};
+    if(typeof username!=='string'||typeof password!=='string'||!password||password.length>1024||!username.trim()||username.length>256)
+      return {error:'Enter your administrator username and password.'};
+    if(password===next)return {error:'Choose a support password different from your sign-in password.'};
+    busy=true;
+    ticket=undefined;
+    try{
+      const state=read();
+      if(!state?.hash||!state.address)return {error:'No configured station or support password found.'};
+      if(state.recoveryRetryAt>now())return {error:'Too many attempts. Try again in a minute.'};
+      const admin=await verifyAdmin(state.address,session,username.trim(),password);
+      if(!admin){
+        state.recoveryFailures=(state.recoveryFailures||0)+1;
+        if(state.recoveryFailures>=5){state.recoveryRetryAt=now()+60000;state.recoveryFailures=0;}
+        write(state);
+        return {error:'Verification failed. Use the signed-in administrator username and login password.'};
+      }
+      const salt=randomBytes(32).toString('hex');
+      const hash=(await digest(next,salt)).toString('hex');
+      if(!stillOpen())return {error:'Reopen Admin Functions and try again.'};
+      const entry={...admin,time:new Date(now()).toISOString(),action:'Reset',target:'Server support password',result:'completed'};
+      write({...state,salt,hash,failures:0,retryAt:0,recoveryFailures:0,recoveryRetryAt:0,
+        resets:[entry,...(state.resets||[]).slice(0,99)]});
+      return {saved:true};
+    }catch{return {error:'Could not verify the station or save the reset. Check the station connection and retry.'};}
+    finally{busy=false;}
+  }
   function save(value,key) {
     if (!ticket || ticket.key !== key || now()>=ticket.expires) return false;
     ticket=undefined;
@@ -79,7 +110,7 @@ function supportStore(folder, now = Date.now) {
     write({...state,address:value.trim()});
     return true;
   }
-  return {address, configured:()=>!!read()?.hash, unlock:password=>authenticate(password),
+  return {address, recover, configured:()=>!!read()?.hash, unlock:password=>authenticate(password),
     setup:(old,next)=>authenticate(old,next??''), save, lock:()=>{ticket=undefined;}};
 }
 module.exports={supportStore};

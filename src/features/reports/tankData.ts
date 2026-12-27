@@ -63,7 +63,17 @@ function windowTotals(tank:Tank,shared:boolean,first:Reading,last:Reading,sales:
     const sold=shared || !product || product==='unknown' || span<=0 || (!matched.length && sales.length>0)?null:round(matched.reduce((sum,t)=>sum+Number(t.volume),0));
     const closing=Number(last.ProductVolume);
 
-    return {from,to,span,sold,closing};
+    return {from,to,span,sold,closing,matched};
+}
+
+export function tankSales(histories:TankHistory[],sales:PtsLiveTransaction[]) {
+  return histories.flatMap(({tank,shared,readings})=>{
+    const samples=usable(readings);
+    const first=samples[0],last=samples.at(-1);
+    if(!first||!last)return [];
+    const {matched,sold}=windowTotals(tank,shared,first,last,sales);
+    return sold===null?[]:matched;
+  });
 }
 
 export function forecast(history:TankHistory,sales:PtsLiveTransaction[]){

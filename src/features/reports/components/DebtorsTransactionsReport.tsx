@@ -7,7 +7,7 @@ import {
   IconReceipt, IconCurrencyDollar, IconUsers, IconChartBar, IconDownload,
 } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import { ReportKpiCard } from './shared/ReportKpiCard';
 import { ReportSectionTitle } from './shared/ReportSectionTitle';
@@ -128,7 +128,7 @@ export function DebtorsTransactionsReport() {
       {/* SCREEN UI */}
       <div className="no-print">
         <Group align="flex-end" gap="md" wrap="wrap">
-          <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
+          <DateRangePicker clearable value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           <Select
             label={t('reports.debtorsTransactions.allDebtors')}
             placeholder="All debtors"

@@ -1,9 +1,12 @@
+import {GridActions} from '@/components/common/GridActions';
+import {readGrid} from '@/components/common/gridFiles';
+import type {ReportSection} from '@/components/common/reportFiles';
+import {Ledger} from '@/features/shifts/components/Handover';
 import { useAccess } from '@/features/access/useAccess';
 
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Paper, Group, Button } from '@mantine/core';
-import { IconPrinter } from '@tabler/icons-react';
+import { Paper } from '@mantine/core';
 import { Screen } from '@/layouts/Screen';
 import { usePrint } from '@/hooks/usePrint';
 import { ReportPicker } from '../components/ReportPicker';
@@ -61,7 +64,7 @@ export function ReportsScreen() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { isPrinting, printById } = usePrint();
+  const { printById } = usePrint();
   const selectedReport = pathToReport[pathname] ?? 'pump-totals';
   const handleReportChange = (report: ReportType) => {
 
@@ -71,6 +74,7 @@ export function ReportsScreen() {
     }
   };
 
+  if (selectedReport === "attendant-performance") return <AttendantPerformanceReport />;
   if (selectedReport === "daily-sales-summary") return <DailySalesSummary onChange={handleReportChange} />;
 
   const renderReport = () => {
@@ -80,8 +84,6 @@ export function ReportsScreen() {
 
       case 'daily-sales-by-payment':
         return <DailySalesByPaymentReport />;
-      case 'attendant-performance':
-        return <AttendantPerformanceReport />;
       case 'pump-totals':
         return <PumpTotalsReport />;
       case 'tank-inventory':
@@ -110,21 +112,14 @@ export function ReportsScreen() {
   return (
     <Screen
       title={t('nav.reports')}
-      actions={
-        <Group gap="sm">
-          <Button
-            variant="light"
-            leftSection={<IconPrinter size={16} />}
-            onClick={() => printById('report-content')}
-            hidden={!can('reports.print')} loading={isPrinting}
-          >
-            {t('common.print')}
-          </Button>
-        </Group>
-      }
+      actions={<GridActions title={selectedReport.replaceAll('-',' ')} file={selectedReport}
+        resolve={()=>collectReport(selectedReport)} scope="Current report"
+        print={['shift-summary','daily-sales-by-payment','debtors-transactions','variance-report'].includes(selectedReport)
+          ?undefined:()=>printById('report-content')}/>}
     >
       <div className="no-print">
         {can('reports.view')&&<ReportPicker value={selectedReport} onChange={handleReportChange} />}
+        {selectedReport==='shift-summary'&&can('shifts.reconcile')&&<Ledger/>}
       </div>
 
       <Paper p="md" radius="md" withBorder mt="md" id="report-content">
@@ -132,4 +127,35 @@ export function ReportsScreen() {
       </Paper>
     </Screen>
   );
+}
+
+// Reports with a print layout include all rows, even when the on-screen list is paged.
+function collectReport(slug:string){
+  const root=document.getElementById('report-content');
+  if(!root)return;
+  const layout=root.querySelector('.report-print-header')?.parentElement;
+  const title=layout?.querySelector('h1')?.textContent||slug.replaceAll('-',' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const scope=layout?.querySelector('.report-print-header-right div')?.textContent||'Current report';
+  const sections:ReportSection[]=[];
+  const metrics=Array.from(layout?.querySelectorAll('.report-print-kpi')??[]);
+  if(metrics.length)sections.push({name:'Summary',headers:['Metric','Value'],
+    rows:metrics.map(m=>[m.firstElementChild?.textContent??'',m.lastElementChild?.textContent??''])});
+  const tables=(layout??root).querySelectorAll('table');
+  for(const table of tables){
+    const grade=table.closest('.grade-content');
+    if(!layout&&!grade&&!table.getClientRects().length)continue;
+    const name=table.getAttribute('aria-label')||table.caption?.textContent||
+      (table.previousElementSibling?.matches('.report-print-section')&&table.previousElementSibling.textContent)||'Report details';
+    const data=layout||grade?readPrintTable(table):readGrid(table);
+    if(data.headers.length&&data.rows.length)sections.push({name,...data});
+  }
+  const last=sections.pop();
+  if(last)return {title,scope,grid:{...last,sections}};
+}
+
+function readPrintTable(table:HTMLTableElement){
+  const cells=(row:HTMLTableRowElement)=>Array.from(row.cells).flatMap(c=>[c.textContent?.trim()??'',...Array<string>(c.colSpan-1).fill('')]);
+  const rows=Array.from(table.rows);
+  const header=table.tHead?.rows[table.tHead.rows.length-1];
+  return {headers:header?cells(header):[],rows:rows.filter(r=>r.parentElement!==table.tHead).map(cells)};
 }

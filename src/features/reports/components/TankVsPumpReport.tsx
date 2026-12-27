@@ -1,3 +1,5 @@
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals,appendTotals } from '../gradeTotals';
 import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,7 +9,7 @@ import {
   IconDroplet, IconGasStation, IconMath, IconRefresh, IconDownload, IconTruck,
 } from '@tabler/icons-react';
 import type { EChartsOption } from 'echarts';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import { EChart } from '@/components/charts/EChart';
 import { ReportKpiCard } from './shared/ReportKpiCard';
 import { ReportSectionTitle } from './shared/ReportSectionTitle';
@@ -40,7 +42,7 @@ interface TankReconciliation {
 const pad = (n: number) => String(n).padStart(2, '0');
 function fmtDate(d: Date, endOfDay = false) {
   const y = d.getFullYear(), m = pad(d.getMonth() + 1), day = pad(d.getDate());
-  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+  return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
 function fuelBadgeColor(name: string): string {
@@ -129,9 +131,9 @@ export function TankVsPumpReport() {
     ],
   }), [data]);
 
+  const gradeSummary=gradeTotals(data.map(r=>({fuel_grade:r.fuelGradeName,volume:r.totalPumpSales})),'Pump sales by grade');
   const handleExportCsv = () => {
-    downloadCsv(
-      generateCsv(data, [
+    downloadCsv(appendTotals(generateCsv(data, [
         { header: 'Tank', accessor: (r) => r.tank },
         { header: 'Fuel Grade', accessor: (r) => r.fuelGradeName },
         { header: 'Opening Volume (L)', accessor: (r) => r.openingVolume },
@@ -141,7 +143,7 @@ export function TankVsPumpReport() {
         { header: 'Actual Closing (L)', accessor: (r) => r.actualClosingVolume },
         { header: 'Variance (L)', accessor: (r) => r.variance },
         { header: 'Transactions', accessor: (r) => r.pumpTransactionCount },
-      ]),
+      ]),gradeSummary),
       `tank_vs_pump_${new Date().toISOString().slice(0, 10)}.csv`,
     );
   };
@@ -197,6 +199,7 @@ export function TankVsPumpReport() {
             />
           </SimpleGrid>
 
+          <GradeTotals summary={gradeSummary}/>
           <Paper withBorder p="md" radius="md" mb="md">
             <ReportSectionTitle>{t('reports.tankVsPump.expectedVsActual')}</ReportSectionTitle>
             <EChart option={barOption} height={280} />

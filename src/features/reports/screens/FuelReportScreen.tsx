@@ -1,3 +1,7 @@
+import {reportStart} from '../smartReportSearch';
+import { GradeTotals } from '../components/GradeTotals';
+import { gradeTotals,rowTotals } from '../gradeTotals';
+import { ReportPeriod } from '../components/ReportPeriod';
 ﻿import { useState, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -7,20 +11,9 @@ import { getLocalDayKey } from '@/features/dashboard/api/dashboard.hooks';
 import { useStationConfig } from '@/hooks/useStationConfig';
 import { usePtsLiveTransactions } from '../api/ptsLiveReports.hooks';
 import { ReportActions, ReportTable, SalesPlot } from '../components/FuelReportParts';
-import { bounds, compareSales, priceSheet, salesSheet, shiftDay, valid, type Interval, type Range } from '../fuelData';
+import { periodLabel, bounds, compareSales, priceSheet, salesSheet, shiftDay, valid, type Interval, type Range } from '../fuelData';
 import type { FuelReport } from '../fuelLibrary';
 import './fuelReports.css';
-
-function Period({label,value,change}:{label:string;value:Range;change:(v:Range)=>void}) {
-  const today=getLocalDayKey(new Date());
-  return <div className="fr-period"><b>{label}</b>
-    <input type="date" aria-label={label+' start'} max={today} value={value.from}
-      onChange={e=>change({...value,from:e.target.value})}/>
-    to
-    <input type="date" aria-label={label+' end'} max={today} value={value.to}
-      onChange={e=>change({...value,to:e.target.value})}/>
-  </div>;
-}
 
 export function FuelReportScreen({report}:{report:FuelReport}) {
   const [params]=useSearchParams();
@@ -32,8 +25,8 @@ export function FuelReportScreen({report}:{report:FuelReport}) {
   const pricing=slug==='fuel-price-changes';
   const compare=slug==='fuel-sales-comparison';
   const trend=slug==='fuel-sales-trend';
-  const [range,setRange]=useState({from:shiftDay(day,pricing?-29:trend?-6:0),to:day});
-  const [other,setOther]=useState({from:shiftDay(day,-1),to:shiftDay(day,-1)});
+  const [range,setRange]=useState<Range>({from:reportStart(params,day,shiftDay(day,pricing?-29:trend?-6:0)),to:day});
+  const [other,setOther]=useState<Range>({from:shiftDay(day,-1),to:shiftDay(day,-1)});
   const [interval,setInterval]=useState<Interval>('Daily');
   const [costs,setCosts]=useState<Record<string,string>>({});
   const [printing,setPrinting]=useState(false);
@@ -62,20 +55,23 @@ export function FuelReportScreen({report}:{report:FuelReport}) {
     salesSheet(slug,rows,validDates?range:{from:today,to:today},interval,costs);
   const filtered=search ? sheet.rows.filter(row=>row.join(' ').toLowerCase().includes(search.toLowerCase())) : sheet.rows;
   const size=20;
+  const gradeSummary=pricing?undefined:slug==='fuel-transactions'
+    ?rowTotals(filtered,4,6,8):gradeTotals(rows,compare?'Selected period by grade':'Totals per grade');
+  const comparison=compare?gradeTotals(second.data?.transactions??[],'Comparison period by grade'):undefined;
   const last=Math.max(0,Math.ceil(filtered.length/size)-1);
   const index=Math.min(last,page);
   const ready=validDates && !loading && !failed;
-  const period=range.from+' to '+range.to;
+  const period=periodLabel(range);
   return <div className="fuel-reports" id="report-content">
     <div className="fr-head">
       <div><Link className="no-print" to={'/reports?day='+day}>← Reports Overview</Link>
         <h1>{title}</h1><span>{description}</span></div>
-      <div className="fr-tools no-print"><ReportActions disabled={!ready} file={slug+'_'+range.from+'_'+range.to}
-        sheet={{headers:['From','To',...sheet.headers],rows:filtered.map(row=>[range.from,range.to,...row])}}/></div>
+      <div className="fr-tools no-print"><ReportActions title={title} totals={[gradeSummary,comparison]} disabled={!ready} file={slug+'_'+range.from+'_'+range.to}
+        sheet={{headers:['From','To',...sheet.headers],rows:filtered.map(row=>[bounds(range).from,bounds(range).to,...row])}}/></div>
     </div>
     <div className="fr-tools fr-box no-print">
-      <Period label="Period" value={range} change={v=>{setRange(v);setCosts({});setPage(0);}}/>
-      {compare && <Period label="Compare with" value={other} change={setOther}/>}
+      <ReportPeriod label="Custom Range" value={range} change={v=>{setRange(v);setCosts({});setPage(0);}}/>
+      {compare && <ReportPeriod label="Compare with" value={other} change={setOther}/>}
       {trend && <select aria-label="Group sales by" value={interval} onChange={e=>{setInterval(e.target.value as Interval);setPage(0);}}>
         {['Daily','Weekly','Monthly','Annual'].map(v=><option key={v}>{v}</option>)}
       </select>}
@@ -99,7 +95,8 @@ export function FuelReportScreen({report}:{report:FuelReport}) {
           <h2>{stationName} · {period}</h2>
           {sheet.note && <p>{sheet.note}</p>}
           {pricing && <p>Showing matches from the latest {prices.data?.log.length} log entries, up to 500.</p>}
-          {!filtered.length?<p>No matching records.</p>:<>
+          <GradeTotals summary={gradeSummary}/><GradeTotals summary={comparison}/>
+        {!filtered.length?<p>No matching records.</p>:<>
             <div className="no-print"><ReportTable sheet={{...sheet,rows:filtered.slice(index*size,index*size+size)}}/></div>
             {printing && <div className="print-only"><ReportTable sheet={{...sheet,rows:filtered}}/></div>}
             {last>0 && <div className="fr-tools no-print">

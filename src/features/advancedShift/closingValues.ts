@@ -1,4 +1,5 @@
 ﻿import type { Tank } from '@/types/tanks';
+import type { Pump } from '@/types/pumps';
 
 export const paymentLabels = {
   moneySold: 'Money Sold', cashSales: 'Cash', cardSales: 'Card',
@@ -7,6 +8,25 @@ export const paymentLabels = {
 export type Payments = Record<keyof typeof paymentLabels, number>;
 export const paymentKeys = Object.keys(paymentLabels) as (keyof Payments)[];
 export type Dips = Record<string, { height?: number; litres?: number }>;
+export interface AtgReading {
+  tank_id: string;
+  name: string;
+  fuel_type: string;
+  product_height_mm: number;
+  volume_litres: number;
+  temperature_c: number;
+  status: Tank['status'];
+  source: string;
+  measured: boolean;
+}
+export interface PumpElectronicReading {
+  pump_id: string;
+  pump_number: number;
+  nozzle_id: string;
+  nozzle_number: number;
+  fuel_type: string;
+  totalizer: number;
+}
 
 function valid(value: number | undefined): value is number {
   return value !== undefined && value >= 0 && Number.isSafeInteger(Math.round(value * 100));
@@ -42,4 +62,30 @@ export function closingEntries(tanks: Tank[], dips: Dips) {
       manual_volume_litres: dip.litres!, variance_litres: tank.currentVolume - dip.litres!,
     };
   });
+}
+
+export function captureAtgReadings(tanks: Tank[]): AtgReading[] {
+  return tanks.map(tank => ({
+    tank_id: tank.id,
+    name: tank.name,
+    fuel_type: tank.fuelType,
+    product_height_mm: tank.productHeight,
+    volume_litres: tank.currentVolume,
+    temperature_c: tank.temperature,
+    status: tank.status,
+    source: tank.atgSource,
+    measured: tank.atgSource !== 'SIMULATOR' && !['offline', 'sensor_fault'].includes(tank.status)
+      && Number.isFinite(tank.productHeight) && Number.isFinite(tank.currentVolume),
+  }));
+}
+
+export function capturePumpReadings(pumps: Pump[]): PumpElectronicReading[] {
+  return pumps.flatMap(pump => pump.nozzles.map(nozzle => ({
+    pump_id: pump.id,
+    pump_number: pump.number,
+    nozzle_id: nozzle.id,
+    nozzle_number: nozzle.number,
+    fuel_type: nozzle.fuelType,
+    totalizer: nozzle.totalizer,
+  })));
 }

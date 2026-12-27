@@ -1,3 +1,4 @@
+import { ShiftViews } from '@/features/shifts/components/ShiftViews';
 import { useAccess } from '@/features/access/useAccess';
 /**
  * AdvancedShiftDetailsScreen - view live transactions grouped by attendant, cash-up per attendant.
@@ -110,8 +111,11 @@ export function AdvancedShiftDetailsScreen() {
   const untaggedCount = allTx.length - taggedCount;
 
   return (
+    <section className="rfid-workspace">
+      <ShiftViews/>
+      <div className="rfid-body">
     <Screen
-      title={t('manageShifts.title')}
+      title="RFID shift details"
       actions={
         shift.status === 'open' && can('shifts.close') ? (
           <Button color="orange" variant="light" onClick={()=>setEnding(true)}>
@@ -127,6 +131,14 @@ export function AdvancedShiftDetailsScreen() {
           <Text key={key}>{paymentLabels[key]} {formatMoney(closing.payments[key])}</Text>)}</Group>
         {closing.tanks.map((tank,index)=><Text key={index}>
           {tank.name} - {tank.manual_height_mm} mm / {formatVolume(tank.manual_volume_litres)}
+        </Text>)}
+        {closing.atgReadings?.map(reading=><Text key={reading.tank_id}>
+          ATG · {reading.name}: {reading.product_height_mm} mm / {formatVolume(reading.volume_litres)}
+          · {reading.temperature_c}°C · {reading.source}
+          {reading.measured ? '' : ` · ${reading.status}`}
+        </Text>)}
+        {closing.pumpReadings?.map(reading=><Text key={reading.nozzle_id}>
+          Pump {reading.pump_number} · Nozzle {reading.nozzle_number} · {reading.fuel_type}: {formatVolume(reading.totalizer)}
         </Text>)}
       </Paper>}
       {/* Shift info bar */}
@@ -347,5 +359,7 @@ export function AdvancedShiftDetailsScreen() {
         />
       )}
     </Screen>
+      </div>
+    </section>
   );
 }

@@ -1,3 +1,5 @@
+import { GradeTotals } from '../../reports/components/GradeTotals';
+import { gradeTotals,appendTotals } from '../../reports/gradeTotals';
 import { useAccess } from '@/features/access/useAccess';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
@@ -8,7 +10,7 @@ import { IconSearch, IconDatabase, IconTruck, IconDownload, IconPrinter, IconFil
 import { DeliveryInsights } from './DeliveryInsights';
 import { productColor } from '../productColor';
 import { printHtml } from '@/lib/utils/print';
-import { DateRangePicker } from '@/components/common/DateRangePicker';
+import { DateRangePicker } from '@/features/reports/components/ReportPeriod';
 import type { Tank } from '@/types/tanks';
 import type { DateRange } from '@/types/common';
 import { getApiService } from '@/lib/api/apiAdapter';
@@ -23,11 +25,15 @@ export type { DetectedDelivery } from '../deliveryData';
 const pad = (n: number) => String(n).padStart(2, '0');
 function fmtDate(d: Date, endOfDay = false) {
   const y = d.getFullYear(), m = pad(d.getMonth() + 1), day = pad(d.getDate());
-  return `${y}-${m}-${day}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+  return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
 function fmtDuration(minutes: number) {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+function deliveryTotals(deliveries:DetectedDelivery[]) {
+  return gradeTotals(deliveries.map(d=>({fuel_grade:d.fuelGrade,volume:d.volumeDelivered})),'Delivered litres by grade');
 }
 
 function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, tankLabel: string, simulated: boolean) {
@@ -47,7 +53,7 @@ function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, t
     </tr>
   `).join('');
 
-  const period = `${dateRange.start ? new Date(dateRange.start).toLocaleDateString() : ''} - ${dateRange.end ? new Date(dateRange.end).toLocaleDateString() : ''}`;
+  const period = `${dateRange.start ? new Date(dateRange.start).toLocaleString() : ''} - ${dateRange.end ? new Date(dateRange.end).toLocaleString() : ''}`;
 
   return `
     <div class="report-print-header">
@@ -84,6 +90,9 @@ function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, t
         <td></td>
       </tr></tfoot>
     </table>
+    <table><thead><tr><th>Fuel grade</th><th>Total litres (L)</th></tr></thead><tbody>
+      ${deliveryTotals(deliveries)?.grades.map(g=>'<tr><td>'+g.grade.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</td><td>'+g.litres?.toFixed(3)+'</td></tr>').join('')??''}
+    </tbody></table>
     <div class="report-print-footer">
       <span>Maestro-Lite - Confidential</span>
       <span>Auto-detected from PTS tank measurements</span>
@@ -106,7 +115,7 @@ function exportCsv(deliveries: DetectedDelivery[], simulated: boolean) {
       simulated ? 'Simulator' : d.source === 'pts-delivery' ? 'PTS-2 Report' : 'Measurement Scan',
     ].join(',')
   );
-  const blob = new Blob([header + rows.join('\n')], { type: 'text/csv' });
+  const blob = new Blob([appendTotals(header + rows.join('\n'),deliveryTotals(deliveries))], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -240,7 +249,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
   function handleEmail() {
     const subject = encodeURIComponent('Fuel Delivery Report');
     const body = encodeURIComponent(
-      `Fuel Delivery Report\nPeriod: ${applied.dateRange.start?.toLocaleDateString()} - ${applied.dateRange.end?.toLocaleDateString()}\nTank: ${tankLabel}\nDeliveries: ${deliveries.length}\nTotal Received: ${totalDelivered.toLocaleString()} L\n\nPlease see attached CSV for full details.`
+      `Fuel Delivery Report\nPeriod: ${applied.dateRange.start?.toLocaleString()} - ${applied.dateRange.end?.toLocaleString()}\nTank: ${tankLabel}\nDeliveries: ${deliveries.length}\nTotal Received: ${totalDelivered.toLocaleString()} L\n\nPlease see attached CSV for full details.`
     );
     window.open(`mailto:?subject=${subject}&body=${body}`);
   }
@@ -349,6 +358,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
               <Text fw={700} size="lg" c="green">{totalDelivered.toLocaleString()} L</Text>
             </Box>
           </Group>}
+          <GradeTotals summary={deliveryTotals(deliveries)}/>
           <div className={dashboard ? "delivery-rows" : undefined}>
           <Table striped={!dashboard} highlightOnHover fz="xs" withTableBorder>
             <Table.Thead>

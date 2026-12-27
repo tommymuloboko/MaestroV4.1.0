@@ -18,8 +18,8 @@ function display(value:string,short=false){
   const hour=Number(time.slice(0,2));
   return date+(short?' ':', ')+String(hour%12||12).padStart(2,'0')+time.slice(2,5)+(hour>=12?' PM':' AM');
 }
-export function TransactionRange({initial,today,label,shift,loading,onClose,onApply}:{
-  initial:Period;today:string;label:string;shift:string;loading:boolean;
+export function TransactionRange({initial,today,label,datesOnly=false,shift,loading,onClose,onApply}:{
+  datesOnly?:boolean;initial:Period;today:string;label:string;shift:string;loading:boolean;
   onClose:()=>void;onApply:(period:Period,label:string)=>void;
 }){
   const [name,setName]=useState(label);
@@ -28,7 +28,7 @@ export function TransactionRange({initial,today,label,shift,loading,onClose,onAp
   const [all,setAll]=useState(times.from==='00:00'&&times.to==='23:59'&&label!=='This Shift');
   const [revision,setRevision]=useState(0);
   const period={from:dates.from+'T'+(all?'00:00':times.from),to:dates.to+'T'+(all?'23:59':times.to)};
-  const error=!all&&(!times.from||!times.to)?'Enter both times.':period.from>period.to?'The end must be on or after the start.':'';
+  const error=!all&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(times.from)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(times.to))?'Enter both times.':period.from>period.to?'The end must be on or after the start.':'';
   function choose(next:string){
     setName(next);
     if(next==='Custom Range')return;
@@ -41,7 +41,7 @@ export function TransactionRange({initial,today,label,shift,loading,onClose,onAp
   return <Modal opened centered onClose={onClose} size={890} radius="lg" classNames={{content:'tr-dialog',header:'tr-heading',body:'tr-body'}}
     title={<span className="tr-title"><IconCalendar/>Select Date &amp; Time Range</span>}>
     <div className="tr-grid">
-      <nav aria-label="Range presets">{presets.map(([text,Icon])=>
+      <nav aria-label="Range presets">{presets.filter(([name])=>name!=='This Shift'||shift||loading).map(([text,Icon])=>
         <button key={text} type="button" aria-pressed={name===text} disabled={text==='This Shift'&&!shift}
           title={text==='This Shift'&&!shift?loading?'Loading shift':'No open shift available':undefined}
           onClick={()=>choose(text)}><Icon/>{text}</button>)}</nav>
@@ -57,7 +57,7 @@ export function TransactionRange({initial,today,label,shift,loading,onClose,onAp
             onChange={value=>{if(value){setDates({...dates,[key]:value});setName('Custom Range');}}}/>
         </div>
       </section>)}
-      <aside><h3><IconClock/>Time Range</h3>
+      {datesOnly?<aside>These records store dates only. The range includes both full days.</aside>:<aside><h3><IconClock/>Time Range</h3>
         <Radio.Group value={all?'all':'time'} onChange={value=>{setAll(value==='all');setName('Custom Range');}}>
           <Radio color="pink" value="all" label="All Day (12:00 AM - 11:59 PM)" size="xs"/>
           <Radio color="pink" value="time" label="Custom Time" size="xs"/>
@@ -68,7 +68,7 @@ export function TransactionRange({initial,today,label,shift,loading,onClose,onAp
           value={all?(key==='from'?'00:00':'23:59'):times[key]} disabled={all}
           onChange={time=>{setTimes({...times,[key]:time.slice(0,5)});setName('Custom Range');}}/>)}
         <small><IconWorld/>Timezone CAT (UTC+02:00)</small>
-      </aside>
+      </aside>}
     </div>
     <footer><IconCalendar/><div aria-live="polite">{error?<strong role="alert">{error}</strong>:<>
       <b>Selected Range</b> {display(period.from)} - {display(period.to)} <strong>({name})</strong></>}</div>

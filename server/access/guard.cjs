@@ -1,5 +1,13 @@
 'use strict';
 const operations=[
+  ['GET',/^\/handover\/history$/,'shifts.reconcile'],
+  ['GET',/^\/handover\/charts$/,'settings.stations|pumps.configure'],
+  ['POST',/^\/handover\/chart-test$/,'settings.stations|pumps.configure'],
+  ['GET',/^\/handover$/,'shifts.close'],
+  ['POST',/^\/handover\/chart$/,'settings.stations|pumps.configure'],
+  ['POST',/^\/handover\/opening$/,'shifts.open'],
+  ['POST',/^\/handover\/close$/,'shifts.close'],
+  ['POST',/^\/handover\/reconcile$/,'shifts.reconcile'],
   ['POST',/^\/(?:rfid-)?shifts\/?$/,'shifts.open'],
   ['POST',/^\/(?:rfid-)?shifts\/[^/]+\/close\/?$/,'shifts.close'],
   ['POST',/^\/shifts\/[^/]+\/attendants\/?$/,'attendants.assign'],
@@ -50,6 +58,8 @@ module.exports=function createGuard({db,identity,verify,error,bcrypt,audit}){
       const adminOnly=/^\/auth\/register\/?$/.test(path)||/^\/roles(\/|$)/.test(path);
       const action=operations.find(([methods,re])=>methods.split('|').includes(req.method)&&re.test(path))?.[2];
       const token=req.headers.authorization?.split(' ')[1];
+      const handover=path==='/handover'||path.startsWith('/handover/');
+      if(handover&&(!action||!token||token===process.env.SERVICE_TOKEN))return deny(res);
       if(process.env.SERVICE_TOKEN&&token===process.env.SERVICE_TOKEN&&!adminOnly)return next();
       if(!token&&!adminOnly&&!action)return next();
       const actor=await identity(db,verify(req));
@@ -77,9 +87,13 @@ module.exports=function createGuard({db,identity,verify,error,bcrypt,audit}){
         if(!action.split('|').some(id=>actor.role.grants.includes(id))){
           await audit(db,actor,action,path,'denied');return deny(res);
         }
-        if(!await supervisor(req,res,actor,action))return;
+        if(path!=='/handover'&&!await supervisor(req,res,actor,action))return;
         if(req.method!=='GET')res.once('finish',()=>audit(db,actor,action,path,res.statusCode<400?'completed':'failed')
           .catch(()=>console.error('Could not record station action')));
+      }
+      if(handover){
+        res.set('Cache-Control','no-store');
+        return res.json(await require('./handover.cjs').handle(db,actor,path,req.body??{}));
       }
       next();
     }catch(e){error(res,e);}
