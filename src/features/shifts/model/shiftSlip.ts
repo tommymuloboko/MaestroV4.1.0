@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {receipt} from './thermal';
 import type {ShiftPtsSaleDto} from '../api/stationShifts.api';
 import type {Section} from './reconciliationExport';
@@ -24,7 +25,7 @@ export function shiftSlip(d:Input){
   for(const t of d.tx??[]){
     const product=t.FuelGradeName||t.fuel_grade||'Other fuel';
     const rate=t.Price??t.price;
-    const key=product+(rate==null?'':' @ K'+fmt(rate));
+    const key=product+(rate==null?'':` @ ${stationCurrency.symbol}`+fmt(rate));
     const row=groups.get(key)??{product,litres:0,amount:0};
     row.litres+=Number(t.Volume??t.volume);row.amount+=Number(t.Amount??t.amount);
     groups.set(key,row);
@@ -33,12 +34,12 @@ export function shiftSlip(d:Input){
   }
   for(const [key,g] of groups){pair(key,fmt(g.litres)+' L');pair(g.product+' amount',fmt(g.amount))}
   pair('Total litres',d.metered!=null?fmt(d.metered):d.tx?fmt(sum([...groups.values()].map(g=>g.litres))):'-');
-  pair('Transactions',d.transactions);pair('TOTAL SALES ZMW',fmt(d.total));
-  section('Payments (ZMW)');
+  pair('Transactions',d.transactions);pair(`TOTAL SALES ${stationCurrency.code}`,fmt(d.total));
+  section(`Payments (${stationCurrency.code})`);
   for(const [m,n] of methods)pair(m,fmt(n));
   if(!methods.size)line('No payment breakdown available');
   if(d.payments){
-    section('Confirmed collections (ZMW)');
+    section(`Confirmed collections (${stationCurrency.code})`);
     d.payments.forEach((v,i)=>pair(['Cash','Card','Mobile money','Account'][i],fmt(v)));
     pair('TOTAL COUNTED',fmt(sum(d.payments)));pair('Variance',fmt(sum(d.payments)-d.total));
   }
@@ -58,7 +59,7 @@ export function shiftSlip(d:Input){
     ops.head.forEach((label,i)=>pair(label,ops.rows[0][i]));
   }
   if(ranks){
-    section('Sales excl. tests and voids (K)');
+    section(`Sales excl. tests and voids (${stationCurrency.symbol})`);
     for(const row of ranks.rows)pair(row[0]+' '+row[1],row[5]);
   }
   if(d.notes){section('Remarks');line(d.notes)}

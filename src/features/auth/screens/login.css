@@ -1,7 +1,7 @@
 .station-login{
   --pink:#ee0065;--ink:#0a0b25;
   position:relative;isolation:isolate;min-height:100dvh;display:flex;align-items:center;
-  color:var(--ink);font-size:clamp(14px,min(1.20vw,2.13vh),24px);
+  color:var(--ink);font-size:clamp(14px,min(1.20vw,2.04vh),24px);
   letter-spacing:-.025em;line-height:1.25;
   background:#fce9f4 url('../../../assets/login-station.png') center/cover no-repeat;
   padding:4.7vh 5vw 3.2vh;
@@ -41,13 +41,20 @@
 .login-card .login-submit{color:white;background:linear-gradient(165deg,#ae0049 0%,#ed0068 38%,#8a003e 100%);font-size:1.22em;height:2.69em;font-weight:720;box-shadow:0 5px 13px #c8005838;border-radius:.65em;gap:.65em}
 .login-submit:hover{filter:brightness(1.1)}
 .login-submit svg{width:1.23em;height:1.23em}
+.login-card .login-demo{
+  min-height:2.92em;border:1.5px solid #df005c;border-radius:.78em;gap:.6em;
+  color:#b6004a;background:#fff7fb;font-weight:750;font-size:1.08em;
+}
+.login-demo svg{width:1.26em;height:1.26em;stroke-width:2.25}
+.login-demo span{font-size:.76em;font-weight:650;color:#8c1646;background:#ffe3f0;border-radius:1em;padding:.28em .72em}
+.login-card .login-demo:enabled:hover{background:#ffeaf4;box-shadow:0 2px 7px #bc005422}
 .login-divider{gap:1em;font-size:.94em;font-weight:500}
 .login-divider:before,.login-divider:after{content:"";height:1px;flex:1;background:#c6c9da}
 .login-alternatives{gap:1.28em}
 .login-alternatives button{flex:1;min-height:3.94em;border:1px solid #d6d9e6;background:#ffffff5e;border-radius:.96em;box-shadow:0 3px 7px #30134412;font-weight:700;font-size:.8em;white-space:nowrap}
 .login-alternatives button:hover{background:white;border-color:#ec87b0}
 .login-alternatives svg{width:2em;height:2em}
-.login-card .login-station{margin:.8em auto 0;gap:.7em;font-size:.98em;font-weight:740;max-width:100%}
+.login-card .login-station{margin:.2em auto 0;gap:.7em;font-size:.98em;font-weight:740;max-width:100%}
 .login-station span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .login-station svg:first-child{width:1.9em;height:1.9em}
 .login-station svg:last-child{margin-left:.45em;stroke-width:2.6}
@@ -56,6 +63,10 @@
 .login-features svg{width:2.65em;height:2.65em;color:#48007b}
 .login-features li:first-child svg{color:#c20058}
 @media(max-width:1180px){.login-features{gap:1vw;right:2.7vw}.login-features li{font-size:.77em;min-width:8em;padding:.6em 1em}}
-@media(max-width:970px){.login-features{display:grid;grid-template-columns:1fr 1fr;gap:12px}.login-features li{font-size:.86em}.station-login{font-size:clamp(14px,1.78vw,16px)}}
+@media(max-width:970px){.login-features{display:grid;grid-template-columns:1fr 1fr;gap:12px}.login-features li{font-size:.86em}.station-login{font-size:clamp(14px,min(1.78vw,2.04vh),16px)}}
 @media(max-width:800px){.login-features{display:none}.station-login{justify-content:center;font-size:clamp(14px,3.6vw,18px);padding:24px 4vw;background-position:76% center}.login-card{min-height:0;gap:1.15em;padding:1.8em 1.5em}.login-brand,.login-welcome{margin-bottom:.4em}}
 @media(max-width:410px){.login-card{padding:1.6em 1.2em}.login-brand strong{font-size:1.62em}.login-alternatives{gap:.6em}.login-alternatives button{gap:.45em}.login-welcome p{font-size:1em}.login-brand img{width:3.7em}}
+@media(min-width:801px) and (max-height:760px){
+  .station-login{padding-block:2vh;font-size:clamp(13px,min(1.25vw,2.15vh),16px)}
+  .login-card{gap:.64em}
+}

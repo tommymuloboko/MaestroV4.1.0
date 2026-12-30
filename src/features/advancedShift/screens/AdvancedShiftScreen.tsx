@@ -1,3 +1,4 @@
+import { uiText } from '@/lib/i18n';
 import { useAccess } from '@/features/access/useAccess';
 /**
  * AdvancedShiftScreen - RFID-driven shift management.
@@ -64,7 +65,7 @@ export function AdvancedShiftScreen() {
     if (!openShift) {
       openMut.mutateAsync({ company_id: companyId, station_id: stationId })
         .then(() => notifications.show({ color: 'green', title: t('manageShifts.shiftStarted'), message: t('manageShifts.newShiftStarted') }))
-        .catch(e => notifications.show({ color: 'red', title: t('manageShifts.failed'), message: e instanceof Error ? e.message : 'Unknown error' }));
+        .catch(e => notifications.show({ color: 'red', title: t('manageShifts.failed'), message: e instanceof Error ? e.message : uiText('common.unknownError') }));
       return;
     }
     setTarget(openShift);
@@ -97,7 +98,7 @@ export function AdvancedShiftScreen() {
               variant="subtle"
               onClick={(e) => { e.stopPropagation(); navigate(paths.advancedShiftDetails(s.id)); }}
             >
-              {s.status==='closed' && can('shifts.reconcile') ? 'Review cash-up' : t('manageShifts.details')}
+              {s.status==='closed' && can('shifts.reconcile') ? uiText('ui.Review_cash_up') : t('manageShifts.details')}
             </Button>
             {s.status === 'open' && can('shifts.close') && (
               <Button
@@ -131,29 +132,29 @@ export function AdvancedShiftScreen() {
       <ShiftViews/>
       <div className="rfid-body">
         <Group justify="space-between">
-          <h1>Manage Shifts</h1>
+          <h1>{uiText('nav.manageShifts')}</h1>
           <DataSourceToggle/>
         </Group>
         <div className="rfid-current no-print">
           <div>
-            <strong>RFID &middot; {current ? 'Shift open' : 'Station shifts'}</strong>
-            <h2>{isError ? 'Unable to load shifts' : isLoading ? 'Loading shifts...' : current ? 'Started '+formatDateTime(current.start_datetime) : 'No open RFID shift'}</h2>
-            <span>{current ? 'Review attendant sales, then capture closing stock and payments.' : 'Start a shift to track RFID transactions by attendant.'}</span>
+            <strong>RFID &middot; {current ? uiText('ui.Shift_open') : uiText('ui.Station_shifts')}</strong>
+            <h2>{isError ? uiText('dashboard.unableToLoadShifts') : isLoading ? uiText('dashboard.loadingShifts') : current ? 'Started '+formatDateTime(current.start_datetime) : uiText('ui.No_open_RFID_shift')}</h2>
+            <span>{current ? uiText('ui.Review_attendant_sales_then_capture_closing_stock_and_payments') : uiText('ui.Start_a_shift_to_track_RFID_transactions_by_attendant')}</span>
           </div>
           <Group gap="sm">
-            {isError ? <Button onClick={()=>refetch()}>Retry</Button> : <>
-              {current && <Button variant="white" color="dark" onClick={()=>navigate(paths.advancedShiftDetails(current.id))}>View transactions</Button>}
+            {isError ? <Button onClick={()=>refetch()}>{uiText('common.retry')}</Button> : <>
+              {current && <Button variant="white" color="dark" onClick={()=>navigate(paths.advancedShiftDetails(current.id))}>{uiText('ui.View_transactions')}</Button>}
               {can(current?'shifts.close':'shifts.open') && <Button color="#ce0050" leftSection={current?<IconFlag size={17}/>:<IconPlus size={17}/>} onClick={handleEndAndReopen} disabled={!shifts} loading={openMut.isPending}>
-                {current ? t('manageShifts.endShift') : 'Start Shift'}
+                {current ? t('manageShifts.endShift') : uiText('shifts.startShift')}
               </Button>}
             </>}
           </Group>
         </div>
         <Group justify="space-between" className="no-print">
-          <h2>Shift history</h2>
+          <h2>{uiText('ui.Shift_history')}</h2>
           <Group gap="xs">
-            <Button variant={!review?'filled':'default'} onClick={()=>setReview(false)} aria-pressed={!review}>All shifts ({shifts?.length??0})</Button>
-            <Button variant={review?'filled':'default'} onClick={()=>setReview(true)} aria-pressed={review} rightSection={<IconArrowRight size={16}/>}>Awaiting reconciliation ({pending.length})</Button>
+            <Button variant={!review?'filled':'default'} onClick={()=>setReview(false)} aria-pressed={!review}>{uiText('ui.All_shifts')}{shifts?.length??0})</Button>
+            <Button variant={review?'filled':'default'} onClick={()=>setReview(true)} aria-pressed={review} rightSection={<IconArrowRight size={16}/>}>{uiText('ui.Awaiting_reconciliation')}{pending.length})</Button>
           </Group>
         </Group>
       <DataTable
@@ -162,7 +163,7 @@ export function AdvancedShiftScreen() {
         isLoading={isLoading}
         getRowKey={(s) => s.id}
         onRowClick={(s) => navigate(paths.advancedShiftDetails(s.id))}
-        emptyMessage={isError?'Shift history unavailable':review?'No shifts awaiting reconciliation':t('manageShifts.noShifts')}
+        emptyMessage={isError?uiText('ui.Shift_history_unavailable'):review?uiText('ui.No_shifts_awaiting_reconciliation'):t('manageShifts.noShifts')}
         csvColumns={csvColumns}
         exportFilename="advanced-shifts"
         printTitle={t('manageShifts.title')}

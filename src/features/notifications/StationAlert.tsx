@@ -1,10 +1,13 @@
-﻿import { useState } from 'react';
+﻿import { noticeText } from './noticeText'
+import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
+import { useState } from 'react';
 import { IconAlertTriangle, IconBell, IconClock, IconDatabase, IconInfoCircle, IconTool, IconX } from '@tabler/icons-react';
 import type { Notice } from './alerts';
 import { paths } from '@/routes/paths';
 import './pumpOfflineAlert.css';
 
 const actions:Record<string,[string,string]>={
+  [paths.nozzleMonitoring]:['View nozzles','Check the pump and review the incident with the station manager.'],
   [paths.monitoringTanks]:['View Tanks','Review the current gauge status, water reading and recent tank activity.'],
   [paths.monitoringPumps]:['View Pumps','Check the controller connection and compare other pumps on the same network.'],
   [paths.stationShifts]:['View Shifts','Confirm the shift and cashier details. Review cash-up records before closing the shift.'],
@@ -18,6 +21,7 @@ const actions:Record<string,[string,string]>={
 };
 
 export function StationAlert({notices,view,dismiss}:{notices:Notice[];view:()=>void;dismiss:()=>void}){
+  useUiLanguage();
   const [help,setHelp]=useState(false);
   const first=notices[0];
   const path=first.to.split('?')[0];
@@ -28,24 +32,24 @@ export function StationAlert({notices,view,dismiss}:{notices:Notice[];view:()=>v
   return <div className="pump-outage station-alert">
     <div className="po-heading">
       <span><Icon/></span>
-      <div><strong>{first.title}{multiple?' ('+notices.length+')':''}</strong>{first.message}</div>
-      <button aria-label="Close notification" onClick={dismiss}><IconX size={18}/></button>
+      <div><strong>{uiLabel(first.title)}{multiple?' ('+notices.length+')':''}</strong>{noticeText(first)}</div>
+      <button aria-label={uiText('ui.Close_notification')} onClick={dismiss}><IconX size={18}/></button>
     </div>
-    <div className="po-counts">{facts.map(([key,value])=><div key={key}><div>{key}<b>{value}</b></div></div>)}</div>
+    <div className="po-counts">{facts.map(([key,value])=><div key={key}><div>{uiLabel(key)}<b>{key==='Status'?uiLabel(value):value}</b></div></div>)}</div>
     <div className="po-info"><IconInfoCircle size={20}/>
-      <div>{first.guidance??steps}
+      <div>{uiLabel(first.guidance??steps)}
         {help && <ol>
-          {first.guidance && <li>{steps}</li>}
-          {notices.slice(1).map(n=><li key={n.id}>{n.message} {n.guidance}</li>)}
-          <li>Open the linked screen to review the latest records.</li>
-          <li>Use the notification bell to revisit active alerts.</li>
+          {first.guidance && <li>{uiLabel(steps)}</li>}
+          {notices.slice(1).map(n=><li key={n.id}>{noticeText(n)} {n.guidance}</li>)}
+          <li>{uiText('ui.Open_the_linked_screen_to_review_the_latest_records')}</li>
+          <li>{uiText('ui.Use_the_notification_bell_to_revisit_active_alerts')}</li>
         </ol>}
       </div>
     </div>
     <div className="po-actions">
-      <button onClick={view}><IconBell/>{label}</button>
-      <button aria-expanded={help} onClick={()=>setHelp(!help)}><IconTool/>{help?'Hide steps':first.reminder?'Checklist':'Troubleshoot'}</button>
-      <button onClick={dismiss}>Dismiss</button>
+      <button onClick={view}><IconBell/>{uiLabel(label)}</button>
+      <button aria-expanded={help} onClick={()=>setHelp(!help)}><IconTool/>{help?uiText('ui.Hide_steps'):first.reminder?uiText('ui.Checklist'):uiText('ui.Troubleshoot')}</button>
+      <button onClick={dismiss}>{uiText('enrollment.dismiss')}</button>
     </div>
   </div>;
 }

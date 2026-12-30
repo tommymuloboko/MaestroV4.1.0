@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {shiftSlip} from './shiftSlip';
 import {closingData} from './useOperations';
 import type {Tank} from './shiftOperations';
@@ -37,7 +38,7 @@ export function paper(title:string,station:string,status:string,sections:Section
     }
     root.append(table);
   }
-  line('footer','Printed '+stamp(new Date().toISOString())+'  •  ZMW');
+  line('footer','Printed '+stamp(new Date().toISOString())+`  •  ${stationCurrency.code}`);
   return `<meta charset="utf-8"><style>
     @page{size:A4;margin:14mm}body{padding:0;font:10pt Arial;font-variant-numeric:tabular-nums}
     article,article *{background:#fff!important;color:#000!important}
@@ -60,17 +61,17 @@ export function zRead(station:string,item:Closing,operations:Section[]=[]){
   const {snapshot:s,reconciliation:r}=item;
   const meters=reconcilePumps(s.pumps,undefined,[]);
   const sections:Section[]=[
-    {name:'Shift '+item.id,head:['Cashier','Opened','Closed','Transactions','Sales (K)'],rows:[
+    {name:'Shift '+item.id,head:['Cashier','Opened','Closed','Transactions',`Sales (${stationCurrency.symbol})`],rows:[
       [s.shift.cashier,stamp(s.shift.start_datetime),stamp(item.end_datetime),String(s.transactions),amount(s.total)]]},
     {name:'Pump totalizers • litres',head:['Pump','Opening','Closing','Sold'],rows:[
       ...meters.rows.map(p=>[String(p.id),amount(p.opening),amount(p.closing),amount(p.sold)]),
       ['Total','','',amount(meters.metered)]]},
-    {name:'Tank readings',head:['Tank','Product','Opening L','Source','Closing mm','Water mm'],
-      rows:s.tanks.map(t=>[String(t.number),t.grade,amount(t.stock),t.source,amount(t.dip),amount(t.water)])}
+    {name:'Tank readings',head:['Tank','Product','Opening L','Source','Closing mm','Closing L','Water mm'],
+      rows:s.tanks.map(t=>[String(t.number),t.grade,amount(t.stock),t.manualDip!=null?'Manual':t.source,amount(t.manualDip??t.dip),amount(t.litres),amount(t.water)])}
   ];
   if(r){
     const total=sum([r.cash,r.card,r.mobile,r.account]);
-    sections.push({name:'Confirmed collections • ZMW',head:['Cash','Card','Mobile','Account','Total','Variance'],
+    sections.push({name:`Confirmed collections • ${stationCurrency.code}`,head:['Cash','Card','Mobile','Account','Total','Variance'],
       rows:[[r.cash,r.card,r.mobile,r.account,total,cents(total-s.total)].map(amount)]},
       {name:'Cash review',head:['Reconciled by','Expected','Counted','Variance','Explanation'],
       rows:[[r.by,amount(r.expected),amount(r.cash),amount(r.variance),r.notes||'—']]});
@@ -85,7 +86,7 @@ export async function closingSlip(station:string,item:Closing,recon=false){
     title:recon?'SHIFT RECONCILIATION':r?'RECONCILED Z-READ':'Z-READ',
     status:r?'Reconciled':'Reconciliation pending',sample:false,transactions:s.transactions,total:s.total,
     tx:sales,operations,cashier:s.shift.cashier,notes:r?.notes,
-    stock:s.tanks.map(t=>['T'+t.number+' '+t.grade,t.source==='ATG'?t.litres:undefined]),
+    stock:s.tanks.map(t=>['T'+t.number+' '+t.grade,t.source==='ATG'?t.atgLitres??t.litres:undefined]),
     metered:reconcilePumps(s.pumps,undefined,[]).metered,payments:r?[r.cash,r.card,r.mobile,r.account]:undefined});
 }
 

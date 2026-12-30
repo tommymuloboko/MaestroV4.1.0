@@ -1,249 +1,189 @@
-import { useState, useMemo } from 'react';
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import { useState } from 'react'
+import { Alert, Button, Group, Menu, Modal, Text } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
+import { useMediaQuery } from '@mantine/hooks'
 import {
-  Stack, Group, Button, Badge, Text, Modal, TextInput, Select,
-  NumberInput, Grid, Paper, ThemeIcon, SimpleGrid, Divider,
-  ActionIcon, Tooltip, Box,
-} from '@mantine/core';
-import {
-  IconPlus, IconEdit, IconTrash, IconUsers, IconCreditCard,
-  IconCash, IconAlertTriangle, IconCheck, IconSearch,
-} from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
-import { Screen } from '@/layouts/Screen';
-import { DataTable } from '@/components/common/DataTable';
-import { AccountsStore, fmtZMW, generateId } from '../storage';
-import type { FuelAccount, AccountType, AccountStatus, BillingCycle } from '../types';
+  IconAlertTriangle, IconCheck, IconChevronLeft, IconChevronRight, IconCoins, IconCreditCard,
+  IconFilter, IconPencil, IconPlus, IconSearch, IconTrash, IconUser, IconUsers, IconWallet,
+} from '@tabler/icons-react'
+import { GridActions } from '@/components/common/GridActions'
+import { downloadGridCsv } from '@/components/common/gridFiles'
+import { useAccess } from '@/features/access/useAccess'
+import { useStationConfig } from '@/hooks/useStationConfig'
+import { accountTotals, creditWarning, filterAccounts, nextAccountNumber } from '../accountHolders'
+import { AccountsStore } from '../storage'
+import type { AccountStatus, AccountType, FuelAccount } from '../types'
+import { AccountForm } from './AccountForm'
+import './accountHolders.css'
 
-// ─── Stat card ────────────────────────────────────────────────────────────────
-
-function Stat({ label, value, color, icon }: { label: string; value: string; color: string; icon: React.ReactNode }) {
-  return (
-    <Paper withBorder p="md" radius="md">
-      <Group>
-        <ThemeIcon size={44} radius="xl" color={color} variant="light">{icon}</ThemeIcon>
-        <Box>
-          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{label}</Text>
-          <Text size="xl" fw={800}>{value}</Text>
-        </Box>
-      </Group>
-    </Paper>
-  );
-}
-
-// ─── Empty form ───────────────────────────────────────────────────────────────
-
-const empty = (): Omit<FuelAccount, 'id' | 'created_at' | 'updated_at'> => ({
-  account_number: '', account_name: '', account_type: 'prepaid', status: 'active',
-  contact_person: '', phone: '', email: '', tpin: '', billing_address: '',
-  credit_limit: 0, current_balance: 0, payment_terms_days: 30, billing_cycle: 'monthly',
-});
-
-// ─── Main screen ─────────────────────────────────────────────────────────────
+const typeNames = { '': 'All Accounts', prepaid: 'Prepaid', postpaid: 'Postpaid' }
+const statuses = { '': 'All statuses', active: 'Active', suspended: 'Suspended', closed: 'Closed' }
+const types = ['', 'prepaid', 'postpaid'] as const
+const filters = ['', 'active', 'suspended', 'closed'] as const
+const decimals = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export function FuelPosAccountsScreen() {
-  const [accounts, setAccounts] = useState<FuelAccount[]>(() => AccountsStore.list());
-  const [search, setSearch] = useState('');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<FuelAccount | null>(null);
-  const [form, setForm] = useState(empty());
+  useUiLanguage();
+  const { can } = useAccess()
+  const post = can('accounts.post')
+  const compact = useMediaQuery('(max-width: 1249px)')
+  const { regional: { region: { currency } } } = useStationConfig()
+  const money = (amount: number) => currency.symbol + decimals.format(amount)
+  const [accounts, setAccounts] = useState(() => {
+    try { return AccountsStore.list() } catch { return null }
+  })
+  const [editor, setEditor] = useState<'new' | FuelAccount | null>(() => window.innerWidth >= 1280 ? 'new' : null)
+  const [removing, setRemoving] = useState<FuelAccount | null>(null)
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<AccountStatus | ''>('')
+  const [type, setType] = useState<AccountType | ''>('')
+  const [page, setPage] = useState(1)
+  const [size, setSize] = useState(10)
 
-  const filtered = useMemo(() =>
-    accounts.filter(a =>
-      a.account_name.toLowerCase().includes(search.toLowerCase()) ||
-      a.account_number.toLowerCase().includes(search.toLowerCase()) ||
-      a.contact_person.toLowerCase().includes(search.toLowerCase()),
-    ), [accounts, search]);
+  if (!accounts) return <Alert color="red" title={uiText('ui.Fuel_POS_accounts_unavailable')}>{uiText('ui.Unable_to_read_saved_account_holders_Check_device_storage_before')}</Alert>
 
-  // Stats
-  const totalAccounts = accounts.length;
-  const prepaidCount = accounts.filter(a => a.account_type === 'prepaid').length;
-  const postpaidCount = accounts.filter(a => a.account_type === 'postpaid').length;
-  const totalOutstanding = accounts.filter(a => a.account_type === 'postpaid').reduce((s, a) => s + a.current_balance, 0);
-  const creditWarnings = accounts.filter(a => a.account_type === 'postpaid' && a.credit_limit > 0 && (a.current_balance / a.credit_limit) >= 0.8).length;
+  const totals = accountTotals(accounts)
+  const cards = [
+    { label: 'Total Accounts', value: totals.total, icon: IconUsers, tone: 'blue' },
+    { label: 'Prepaid', value: totals.prepaid, icon: IconWallet, tone: 'prepaid' },
+    { label: 'Postpaid', value: totals.postpaid, icon: IconCreditCard, tone: 'postpaid' },
+    { label: 'Total Outstanding', value: money(totals.outstanding), icon: IconCoins, tone: 'orange' },
+  ]
+  const filtered = filterAccounts(accounts, type, status, search)
+  const pages = Math.max(1, Math.ceil(filtered.length / size))
+  const current = Math.min(page, pages)
+  const start = (current - 1) * size
+  const rows = filtered.slice(start, start + size)
+  const data = {
+    headers: ['Account #', 'Account Name', 'Type', 'Status', 'Balance / Outstanding (' + currency.code + ')',
+      'Credit Limit (' + currency.code + ')', 'Contact'],
+    rows: filtered.map(a => [a.account_number, a.account_name, typeNames[a.account_type], statuses[a.status],
+      a.current_balance, a.account_type === 'postpaid' ? a.credit_limit : null, a.contact_person]),
+  }
+  const reset = () => { setType(''); setStatus(''); setSearch(''); setPage(1) }
+  function saved(record: FuelAccount) {
+    setAccounts(AccountsStore.list())
+    if (editor === 'new') reset()
+    setEditor(null)
+    notifications.show({ color: 'green', message: record.account_name + (editor === 'new' ? ' created.' : ' updated.') })
+  }
 
-  const openCreate = () => { setEditing(null); setForm(empty()); setModalOpen(true); };
-  const openEdit = (a: FuelAccount) => { setEditing(a); setForm({ ...a }); setModalOpen(true); };
-
-  const handleSave = () => {
-    if (!form.account_name.trim() || !form.account_number.trim()) {
-      notifications.show({ color: 'orange', title: 'Required', message: 'Account name and number are required.' });
-      return;
-    }
-    if (editing) {
-      const updated = { ...editing, ...form, updated_at: new Date().toISOString() };
-      AccountsStore.update(updated);
-      setAccounts(AccountsStore.list());
-      notifications.show({ color: 'green', title: 'Updated', message: `${form.account_name} updated.` });
-    } else {
-      const newAcc: FuelAccount = {
-        ...form,
-        id: generateId('acc'),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      AccountsStore.add(newAcc);
-      setAccounts(AccountsStore.list());
-      notifications.show({ color: 'green', title: 'Created', message: `${form.account_name} added.` });
-    }
-    setModalOpen(false);
-  };
-
-  const handleDelete = (a: FuelAccount) => {
-    if (!confirm(`Delete account "${a.account_name}"?`)) return;
-    AccountsStore.delete(a.id);
-    setAccounts(AccountsStore.list());
-    notifications.show({ color: 'red', title: 'Deleted', message: `${a.account_name} removed.` });
-  };
-
-  const columns = useMemo(() => [
-    {
-      key: 'account_number', header: 'Account #',
-      render: (a: FuelAccount) => <Text size="sm" fw={600} c="blue">{a.account_number}</Text>,
-    },
-    { key: 'account_name', header: 'Account Name', render: (a: FuelAccount) => <Text size="sm" fw={500}>{a.account_name}</Text> },
-    {
-      key: 'type', header: 'Type',
-      render: (a: FuelAccount) => (
-        <Badge color={a.account_type === 'prepaid' ? 'teal' : 'grape'} variant="light" size="sm">
-          {a.account_type.toUpperCase()}
-        </Badge>
-      ),
-    },
-    {
-      key: 'status', header: 'Status',
-      render: (a: FuelAccount) => (
-        <Badge color={a.status === 'active' ? 'green' : a.status === 'suspended' ? 'orange' : 'gray'} variant="dot" size="sm">
-          {a.status.toUpperCase()}
-        </Badge>
-      ),
-    },
-    {
-      key: 'balance', header: 'Balance / Outstanding',
-      render: (a: FuelAccount) => {
-        const pct = a.account_type === 'postpaid' && a.credit_limit > 0 ? (a.current_balance / a.credit_limit) * 100 : null;
-        return (
-          <Group gap={6}>
-            <Text size="sm" fw={600} c={a.account_type === 'postpaid' ? (pct && pct >= 80 ? 'red' : 'orange') : 'teal'}>
-              {fmtZMW(a.current_balance)}
-            </Text>
-            {pct !== null && pct >= 80 && <IconAlertTriangle size={14} color="red" />}
-          </Group>
-        );
-      },
-    },
-    {
-      key: 'credit', header: 'Credit Limit',
-      render: (a: FuelAccount) => a.account_type === 'postpaid' ? <Text size="sm">{fmtZMW(a.credit_limit)}</Text> : <Text size="sm" c="dimmed">-</Text>,
-    },
-    { key: 'contact', header: 'Contact', render: (a: FuelAccount) => <Text size="sm">{a.contact_person}</Text> },
-    {
-      key: 'actions', header: '',
-      render: (a: FuelAccount) => (
-        <Group gap={6} justify="flex-end">
-          <Tooltip label="Edit"><ActionIcon variant="subtle" color="blue" onClick={e => { e.stopPropagation(); openEdit(a); }}><IconEdit size={15} /></ActionIcon></Tooltip>
-          <Tooltip label="Delete"><ActionIcon variant="subtle" color="red" onClick={e => { e.stopPropagation(); handleDelete(a); }}><IconTrash size={15} /></ActionIcon></Tooltip>
-        </Group>
-      ),
-    },
-  ], [accounts]);
-
-  return (
-    <Screen
-      title="Fuel POS - Accounts"
-      actions={
-        <Group gap="sm">
-          <TextInput placeholder="Search accounts…" leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={240} />
-          <Button leftSection={<IconPlus size={16} />} onClick={openCreate} style={{ backgroundColor: '#FB7E14', border: 'none' }}>
-            New Account
-          </Button>
-        </Group>
+  function remove() {
+    if (!post || !removing) return
+    try {
+      const latest = AccountsStore.list().find(a => a.id === removing.id)
+      if (!latest || latest.updated_at !== removing.updated_at) {
+        notifications.show({ color: 'orange', message: uiText('ui.The_account_has_changed_Check_the_current_record_before_deleting') })
+      } else if (latest.current_balance !== 0 || AccountsStore.hasLinks(latest.id)) {
+        notifications.show({ color: 'orange', message: uiText('ui.This_account_has_a_balance_or_linked_records_Change_its_status_t') })
+      } else {
+        AccountsStore.delete(latest.id)
+        notifications.show({ color: 'green', message: latest.account_name + ' deleted.' })
       }
-    >
-      <Stack gap="md">
-        {/* Stats */}
-        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
-          <Stat label="Total Accounts" value={String(totalAccounts)} color="blue" icon={<IconUsers size={22} />} />
-          <Stat label="Prepaid" value={String(prepaidCount)} color="teal" icon={<IconCash size={22} />} />
-          <Stat label="Postpaid" value={String(postpaidCount)} color="grape" icon={<IconCreditCard size={22} />} />
-          <Stat label="Total Outstanding" value={fmtZMW(totalOutstanding)} color={creditWarnings > 0 ? 'red' : 'orange'} icon={creditWarnings > 0 ? <IconAlertTriangle size={22} /> : <IconCheck size={22} />} />
-        </SimpleGrid>
+      if (editor && editor !== 'new' && editor.id === removing.id) setEditor(null)
+      setAccounts(AccountsStore.list())
+    } catch {
+      notifications.show({ color: 'red', message: uiText('ui.Unable_to_verify_and_remove_this_account_Check_device_storage') })
+    }
+    setRemoving(null)
+  }
 
-        <DataTable
-          data={filtered}
-          columns={columns}
-          isLoading={false}
-          getRowKey={a => a.id}
-          emptyMessage="No accounts found."
-          printTitle="Fuel POS Accounts"
-          exportFilename="fuel-pos-accounts"
-        />
-      </Stack>
-
-      {/* Create / Edit Modal */}
-      <Modal
-        opened={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={<Text fw={700}>{editing ? 'Edit Account' : 'New Account'}</Text>}
-        size="lg"
-        centered
-      >
-        <Stack gap="sm">
-          <Grid>
-            <Grid.Col span={6}>
-              <TextInput label="Account Number" placeholder="FP-005" required value={form.account_number} onChange={e => setForm(f => ({ ...f, account_number: e.target.value }))} />
-            </Grid.Col>
-            <Grid.Col span={6}>
-              <Select label="Account Type" data={[{ value: 'prepaid', label: 'Prepaid' }, { value: 'postpaid', label: 'Postpaid' }]} value={form.account_type} onChange={v => setForm(f => ({ ...f, account_type: (v ?? 'prepaid') as AccountType }))} />
-            </Grid.Col>
-            <Grid.Col span={12}>
-              <TextInput label="Account / Company Name" placeholder="Zambia Breweries PLC" required value={form.account_name} onChange={e => setForm(f => ({ ...f, account_name: e.target.value }))} />
-            </Grid.Col>
-            <Grid.Col span={6}>
-              <TextInput label="Contact Person" value={form.contact_person} onChange={e => setForm(f => ({ ...f, contact_person: e.target.value }))} />
-            </Grid.Col>
-            <Grid.Col span={6}>
-              <TextInput label="Phone" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} />
-            </Grid.Col>
-            <Grid.Col span={6}>
-              <TextInput label="Email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
-            </Grid.Col>
-            <Grid.Col span={6}>
-              <TextInput label="TPIN" value={form.tpin} onChange={e => setForm(f => ({ ...f, tpin: e.target.value }))} />
-            </Grid.Col>
-            <Grid.Col span={12}>
-              <TextInput label="Billing Address" value={form.billing_address} onChange={e => setForm(f => ({ ...f, billing_address: e.target.value }))} />
-            </Grid.Col>
-            {form.account_type === 'postpaid' && (
-              <>
-                <Grid.Col span={6}>
-                  <NumberInput label="Credit Limit (ZMW)" value={form.credit_limit} onChange={v => setForm(f => ({ ...f, credit_limit: Number(v) }))} min={0} thousandSeparator="," />
-                </Grid.Col>
-                <Grid.Col span={6}>
-                  <NumberInput label="Payment Terms (days)" value={form.payment_terms_days} onChange={v => setForm(f => ({ ...f, payment_terms_days: Number(v) }))} min={0} />
-                </Grid.Col>
-              </>
-            )}
-            {form.account_type === 'prepaid' && (
-              <Grid.Col span={6}>
-                <NumberInput label="Opening Balance (ZMW)" value={form.current_balance} onChange={v => setForm(f => ({ ...f, current_balance: Number(v) }))} min={0} thousandSeparator="," />
-              </Grid.Col>
-            )}
-            <Grid.Col span={6}>
-              <Select label="Billing Cycle" data={[{ value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }]} value={form.billing_cycle} onChange={v => setForm(f => ({ ...f, billing_cycle: (v ?? 'monthly') as BillingCycle }))} />
-            </Grid.Col>
-            <Grid.Col span={6}>
-              <Select label="Status" data={[{ value: 'active', label: 'Active' }, { value: 'suspended', label: 'Suspended' }, { value: 'closed', label: 'Closed' }]} value={form.status} onChange={v => setForm(f => ({ ...f, status: (v ?? 'active') as AccountStatus }))} />
-            </Grid.Col>
-          </Grid>
-          <Divider />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} style={{ backgroundColor: '#FB7E14', border: 'none' }}>
-              {editing ? 'Save Changes' : 'Create Account'}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
-    </Screen>
-  );
+  return <div className="fh-page">
+    <div className="fh-split" data-open={!!editor && post}>
+      {(!compact || !editor || !post) && <section className="fh-list" aria-labelledby="fh-title">
+        <header className="fh-heading">
+          <IconUsers aria-hidden="true"/>
+          <div><h1 id="fh-title">{uiText('ui.Fuel_POS_Accounts')}</h1>
+            <p>{uiText('ui.Manage_customer_accounts_prepaid_and_postpaid_balances_and_credi')}</p>
+          </div>
+          {post && !editor && <button className="fh-primary" onClick={() => setEditor('new')}><IconPlus/>{uiText('pos.accounts.newAccount')}</button>}
+        </header>
+        <div className="fh-metrics">
+          {cards.map(({ label, value, icon: Icon, tone }) =>
+            <div key={tone}><span data-tone={tone}><Icon/></span><div>{label}<strong>{value}</strong></div></div>)}
+        </div>
+        <div className="fh-tools">
+          <div className="fh-types" role="group" aria-label={uiText('ui.Account_types')}>
+            {types.map(key => <button key={key} aria-pressed={type === key}
+              onClick={() => { setType(key); setPage(1) }}>
+              {typeNames[key]} ({key ? totals[key] : totals.total})
+            </button>)}
+          </div>
+          <div className="fh-search">
+            <IconSearch/><input aria-label={uiText('ui.Search_accounts')} type="search" placeholder={uiText('ui.Search_accounts_2')} value={search}
+              onChange={e => { setSearch(e.target.value); setPage(1) }}/>
+          </div>
+          <Menu position="bottom-end" width={172}>
+            <Menu.Target>
+              <button className="fh-filter" aria-label={uiText('ui.Filter_by_status')} title={statuses[status]} data-filtered={!!status}>
+                <IconFilter/>{status && statuses[status]}
+              </button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Label>{uiText('ui.Account_status')}</Menu.Label>
+              {filters.map(key => <Menu.Item key={key} rightSection={status === key ? <IconCheck size={16}/> : undefined}
+                onClick={() => { setStatus(key); setPage(1) }}>{statuses[key]}</Menu.Item>)}
+            </Menu.Dropdown>
+          </Menu>
+          <GridActions title={uiText('ui.Fuel_POS_Accounts_2')} file="fuel-pos-accounts" data={data} disabled={!filtered.length}
+            scope={[typeNames[type], statuses[status], search].filter(Boolean).join(' · ')}
+            exportMenu printInMenu csv={() => downloadGridCsv('fuel-pos-accounts.csv', data)}/>
+        </div>
+        <div className="fh-scroll" key={[type, status, search, current, size].join(':')}>
+          <table className="plain-table" aria-label={uiText('ui.Account_holders')}>
+            <thead><tr><th>{uiText('pos.accounts.colAccountNo')}</th><th>{uiText('pos.accounts.colName')}</th><th>{uiText('common.type')}</th><th>{uiText('settings.attendantsPanel.colStatus')}</th>
+              <th>{uiText('ui.Balance')}<br/>{uiText('pos.posReports.colOutstanding')}</th><th>{uiText('debtors.settingsTab.creditLimit')}</th><th>{uiText('pos.accounts.colContact')}</th>{post && <th>{uiText('settings.attendantsPanel.colActions')}</th>}
+            </tr></thead>
+            <tbody>
+              {rows.map(a => {
+                const prepaid = a.account_type === 'prepaid'
+                const Icon = prepaid ? IconWallet : IconCreditCard
+                return <tr key={a.id} data-editing={editor !== 'new' && editor?.id === a.id}>
+                  <td>{a.account_number}</td><td>{a.account_name}</td>
+                  <td><span className="fh-pill" data-tone={a.account_type}><Icon/>{typeNames[a.account_type]}</span></td>
+                  <td><span className="fh-pill" data-tone={a.status}><i className="fh-dot"/>{statuses[a.status]}</span></td>
+                  <td className="fh-balance" data-credit={!prepaid}>
+                    {money(a.current_balance)}
+                    {creditWarning(a) && <span title={uiText('ui.At_least_80_of_the_credit_limit_used')}><IconAlertTriangle aria-label={uiText('ui.Near_credit_limit')}/></span>}
+                  </td>
+                  <td>{prepaid ? '—' : money(a.credit_limit)}</td>
+                  <td>{a.contact_person ? <span className="fh-contact"><IconUser/>{a.contact_person}</span> : '—'}</td>
+                  {post && <td><div className="fh-actions">
+                    <button aria-label={'Edit ' + a.account_number} title={uiText('ui.Edit_account')} onClick={() => setEditor(a)}><IconPencil/></button>
+                    <button aria-label={'Delete ' + a.account_number} title={uiText('ui.Delete_account')} onClick={() => setRemoving(a)}><IconTrash/></button>
+                  </div></td>}
+                </tr>
+              })}
+            </tbody>
+          </table>
+          {!rows.length && <div className="fh-empty">
+            <IconUsers/>
+            {accounts.length ? <>{uiText('ui.No_matching_accounts')}<button onClick={reset}>{uiText('ui.Clear_filters')}</button></>
+              : <>{post ? uiText('ui.Create_your_first_prepaid_or_postpaid_account') : uiText('ui.No_accounts_yet')}</>}
+          </div>}
+        </div>
+        <footer className="fh-paging">
+          <span>{uiText('ui.Showing') + ' '}{rows.length ? start + 1 : 0} – {start + rows.length}{' ' + uiText('shifts.attendantBalancing.of') + ' '}{filtered.length} {filtered.length === 1 ? uiText('ui.account') : uiText('ui.accounts')}</span>
+          <label>{uiText('ui.Rows_per_page')}<select value={size} onChange={e => { setSize(Number(e.target.value)); setPage(1) }}>
+              {[10, 25, 50, 100].map(n => <option key={n}>{n}</option>)}
+            </select>
+          </label>
+          <button disabled={current <= 1} aria-label={uiText('ui.Previous_page')} onClick={() => setPage(current - 1)}><IconChevronLeft/></button>
+          <span aria-current="page" className="fh-primary">{current}</span>
+          <button disabled={current >= pages} aria-label={uiText('ui.Next_page')} onClick={() => setPage(current + 1)}><IconChevronRight/></button>
+        </footer>
+      </section>}
+      {post && editor && <AccountForm key={editor === 'new' ? 'new' : editor.id}
+        account={editor === 'new' ? undefined : editor} number={nextAccountNumber(accounts)}
+        currency={currency.code} onClose={() => setEditor(null)} onSaved={saved}/>}
+    </div>
+    <Modal opened={!!removing} onClose={() => setRemoving(null)} title={uiText('ui.Delete_account_2')} centered>
+      <Text>{uiText('common.delete') + ' '}{removing?.account_number} · {removing?.account_name}{uiText('ui.This_cannot_be_undone')}</Text>
+      <Group justify="flex-end" mt="md">
+        <Button variant="default" onClick={() => setRemoving(null)}>{uiText('common.cancel')}</Button>
+        <Button color="red" onClick={remove}>{uiText('ui.Delete_account')}</Button>
+      </Group>
+    </Modal>
+  </div>
 }

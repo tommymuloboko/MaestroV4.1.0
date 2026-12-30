@@ -1,9 +1,13 @@
+import { reportNote } from '../reportLanguage';
+import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {reportStart} from '../smartReportSearch';
 import { GradeTotals } from '../components/GradeTotals';
 import { amountRows,gradeTotals } from '../gradeTotals';
 import { ReportPeriod } from '../components/ReportPeriod';
 import { type Range, inPeriod, periodLabel } from '../fuelData';
-﻿import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { BusinessPaper, printPaper, StatementBody } from '../../inventory/screens/BusinessPaper';
 import { Link,useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Alert,Loader } from '@mantine/core';
@@ -30,9 +34,11 @@ const forms:Partial<Record<FinanceReport['slug'],DocumentType>>={
 type Result={entries?:Entry[];sheet?:Sheet;income?:{fuel:PtsSummaryResponse;shop:Inventory}};
 
 export function FinanceReportScreen({report}:{report:FinanceReport}){
+  useUiLanguage();
   const {slug,title,description,icon:Icon}=report;
   const {user}=useAuth();
   const {stationName}=useStationConfig();
+  const paper=useRef<HTMLElement>(null);
   const station=user?.stationId||getStoredStationId()||'';
   const [params]=useSearchParams();
   const today=getLocalDayKey(new Date());
@@ -62,17 +68,17 @@ export function FinanceReportScreen({report}:{report:FinanceReport}){
         const accounts=(await getStationReceivables(station)).filter(a=>Number(a.currentBalance)>0);
         const rows:Sheet['rows']=accounts.map(a=>[a.accountNumber,a.companyName,Number(a.currentBalance)]);
         if(rows.length)rows.push(['Total',null,accounts.reduce((n,a)=>n+Math.round(Number(a.currentBalance)*100),0)/100]);
-        return {sheet:{headers:['Account','Customer','Outstanding (ZMW)'],rows}};
+        return {sheet:{headers:['Account','Customer',`Outstanding (${stationCurrency.code})`],rows}};
       }
       if(slug==='expenses'){
         const expenses=readExpenses(station).filter(e=>e.date>=from&&e.date<=to);
         const rows:Sheet['rows']=expenses.map(e=>[e.date,e.reference,e.category,e.description,e.amount]);
         if(rows.length)rows.push(['Total',null,null,null,expenses.reduce((n,e)=>n+Math.round(e.amount*100),0)/100]);
-        return {sheet:{headers:['Date','Reference','Category','Description','Amount (ZMW)'],rows}};
+        return {sheet:{headers:['Date','Reference','Category','Description',`Amount (${stationCurrency.code})`],rows}};
       }
       const fuel=await getPtsSummary(bounds(period));
       if(!fuel.success)throw new Error('Fuel summary unavailable');
-      if(slug==='discounts')return {sheet:{headers:['From','To','Fuel discounts (ZMW)'],rows:[[bounds(period).from,bounds(period).to,fuel.totals.total_discounts??null]],
+      if(slug==='discounts')return {sheet:{headers:['From','To',`Fuel discounts (${stationCurrency.code})`],rows:[[bounds(period).from,bounds(period).to,fuel.totals.total_discounts??null]],
         note:'Station totals only. A dash indicates no reported value. Approval details are available for manually registered discounts.'}};
       return {income:{fuel,shop:readInventory(inventoryKey(station))}};
     },
@@ -84,49 +90,54 @@ export function FinanceReportScreen({report}:{report:FinanceReport}){
   const sheet=reportSheet?{...reportSheet,rows:amountRows(reportSheet.headers,reportSheet.rows)}:undefined;
   const gradeSummary=gradeTotals(income?.fuel.by_fuel_grade??[],'Fuel sales by grade');
   const scopeLabel=source==='device'?sourceName:stationName+' · '+sourceName;
+  const statement=slug==='customer-statement' && !!selected;
   const form=forms[slug];
   const gradeNames=[...new Set(income?.fuel.by_fuel_grade.map(g=>g.fuel_grade))];
   return <div className="fuel-reports" id="report-content">
     <div className="fr-head">
-      <div><Link className="no-print" to={'/reports?library=finance&day='+day}>← Financial &amp; Tax Reports</Link>
-        <h1>{title}</h1><span>{description}</span></div>
+      <div><Link className="no-print" to={'/reports?library=finance&day='+day}>{uiText('ui.Financial_Tax_Reports_2')}</Link>
+        <h1>{uiLabel(title)}</h1><span>{uiLabel(description)}</span></div>
       <div className="fr-tools no-print">
         <ReportActions title={title} totals={[gradeSummary]} file={slug+'_'+source+'_'+(current?today:to)} disabled={!ready||result.isFetching||result.isError||!sheet?.rows.length}
+          print={statement?async()=>{if(paper.current)await printPaper(paper.current)}:undefined}
           sheet={{headers:['Source','Period','Customer filter',...(sheet?.headers??[])],
           rows:(sheet?.rows??[]).map(row=>[scopeLabel,scope,selected||'All',...row])}}/>
       </div>
     </div>
     <div className="fr-tools fr-box no-print">
-      {(ar||slug==='discounts'||slug==='invoice-report')&&<select aria-label="Data source" value={source} onChange={e=>{setSource(e.target.value);setCustomer('');}}>
-        <option value="register">Local finance register</option>
-        {slug==='invoice-report'?<option value="device">Fuel POS invoices</option>:<option value="station">Station records</option>}
+      {(ar||slug==='discounts'||slug==='invoice-report')&&<select aria-label={uiText('ui.Data_source')} value={source} onChange={e=>{setSource(e.target.value);setCustomer('');}}>
+        <option value="register">{uiText('ui.Local_finance_register')}</option>
+        {slug==='invoice-report'?<option value="device">{uiText('ui.Fuel_POS_invoices')}</option>:<option value="station">{uiText('ui.Station_records')}</option>}
       </select>}
       {!ar&&<ReportPeriod value={period} datesOnly={!timed} change={v=>{setPeriod(v);setCosts({});}}/>}
-      {ar&&!current&&<label>As of <input type="date" max={today} value={to} onChange={e=>setPeriod({from:e.target.value,to:e.target.value})}/></label>}
-      {entries&&<select aria-label="Customer" value={selected} onChange={e=>setCustomer(e.target.value)}>
-        <option value="">{slug==='customer-statement'?'Select customer':'All customers'}</option>
+      {ar&&!current&&<label>{uiText('ui.As_of') + ' '}<input type="date" max={today} value={to} onChange={e=>setPeriod({from:e.target.value,to:e.target.value})}/></label>}
+      {entries&&<select aria-label={uiText('ui.Customer')} value={selected} onChange={e=>setCustomer(e.target.value)}>
+        <option value="">{slug==='customer-statement'?uiText('ui.Select_customer'):uiText('ui.All_customers')}</option>
         {customers.map(c=><option key={c}>{c}</option>)}
       </select>}
-      <button onClick={()=>void result.refetch()} disabled={!ready||result.isFetching}>Refresh</button>
-      {slug==='expenses'&&<Link to={paths.accountExpenses}>Record expense</Link>}
-      {entries&&slug!=='invoice-report'&&<Link to={'/reports/invoice-report?day='+to}>Invoice register</Link>}
+      <button onClick={()=>void result.refetch()} disabled={!ready||result.isFetching}>{uiText('common.refresh')}</button>
+      {slug==='expenses'&&<Link to={paths.accountExpenses}>{uiText('ui.Record_expense')}</Link>}
+      {entries&&slug!=='invoice-report'&&<Link to={'/reports/invoice-report?day='+to}>{uiText('ui.Invoice_register')}</Link>}
     </div>
-    {!ready?<Alert>Choose a station and valid report dates.</Alert>:result.isLoading?<Loader color="pink"/>:
-      result.isError||!sheet?<Alert color="red">Unable to load the required financial records. Refresh to retry.</Alert>:<>
+    {!ready?<Alert>{uiText('ui.Choose_a_station_and_valid_report_dates')}</Alert>:result.isLoading?<Loader color="pink"/>:
+      result.isError||!sheet?<Alert color="red">{uiText('ui.Unable_to_load_the_required_financial_records_Refresh_to_retry')}</Alert>:<>
       {entries&&form&&<FinanceEntry key={[station,revision,selected,to].join('/')} type={form} entries={entries}
         station={station} day={to} customer={selected} operator={user?.name||user?.username||'Unknown'}
         refresh={()=>{setRevision(n=>n+1);setCustomer('');}}/>}
-      {profit&&!!gradeNames.length&&<div className="fr-tools fr-box no-print"><b>Fuel cost per litre (ZMW) · this report only</b>
-        {gradeNames.map(name=><label key={name}>{name} <input type="number" min="0" step=".001" placeholder="Unit cost"
+      {profit&&!!gradeNames.length&&<div className="fr-tools fr-box no-print"><b>{uiText('ui.Fuel_cost_per_litre')}{stationCurrency.code}{uiText('ui.this_report_only')}</b>
+        {gradeNames.map(name=><label key={name}>{name} <input type="number" min="0" step=".001" placeholder={uiText('ui.Unit_cost')}
           value={costs[name]??''} onChange={e=>setCosts({...costs,[name]:e.target.value})}/></label>)}
       </div>}
-      <section className="fr-box">
+      {statement?<BusinessPaper ref={paper} documentType="customerStatement" title={uiText('ui.Customer_Statement')}
+        station={stationName||'Maestro Station'} number={from+' – '+to} audit={sourceName+' · '+(user?.name||user?.username||'Operator')}>
+        <StatementBody party={selected} currency={stationCurrency.code} rows={sheet.rows} note={sheet.note && reportNote(sheet.note)}/>
+      </BusinessPaper>:<section className="fr-box">
         <h2><Icon/>{scopeLabel}</h2>
-        <p>{scope} · ZMW {selected&&' · '+selected}</p>
-        {sheet.note&&<p>{sheet.note}</p>}
+        <p>{scope} · {stationCurrency.code} {selected&&' · '+selected}</p>
+        {sheet.note&&<p>{reportNote(sheet.note??"")}</p>}
         <GradeTotals summary={gradeSummary}/>
-        {sheet.rows.length?<ReportTable sheet={sheet}/>:<p>No matching records for this selection.</p>}
-      </section>
+        {sheet.rows.length?<ReportTable sheet={sheet}/>:<p>{uiText('ui.No_matching_records_for_this_selection')}</p>}
+      </section>}
     </>}
   </div>;
 }

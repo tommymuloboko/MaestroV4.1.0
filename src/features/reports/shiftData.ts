@@ -1,8 +1,9 @@
-﻿import type { Sheet, Cell } from './fuelData';
+﻿import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
+import type { Sheet, Cell } from './fuelData';
 import type { ShiftReport } from './shiftLibrary';
 import type { StationShiftDto, ShiftPtsSaleDto, PumpTotalDto, ShiftSummaryDto } from '@/features/shifts/api/stationShifts.api';
 import type { XReadReport } from '@/features/shifts/screens/ShiftCashupScreen';
-import { DENOMINATIONS } from '@/features/banking/denominations';
+import { denominations as stationDenominations } from '@/features/banking/denominations';
 
 export type Movement = {kind:'Safe drop'|'Received'|'Withdrawn'|'Transfer'; amount:number; cashier:string; reference:string; time:string};
 export type CashBook = {counts?:Record<string,number>; movements:Movement[]};
@@ -17,20 +18,20 @@ function sum<T>(rows:readonly T[],value:(row:T)=>number) {
 }
 
 export function countCash(counts:Record<string,number>) {
-  return sum(DENOMINATIONS,d=>(counts[d.label]??0)*d.value);
+  return sum(stationDenominations(),d=>(counts[d.label]??0)*d.value);
 }
 
 function variance(n:number|null) {
   return n===null?'Not counted':n<0?'Shortage':n>0?'Overage':'Balanced';
 }
 
-export function shiftSheet(slug:ShiftReport['slug'],data:ShiftData[]):Sheet {
+export function shiftSheet(slug:ShiftReport['slug'],data:ShiftData[],label:(id:string)=>string=id=>id,openedBy=(s:ShiftData['shift'])=>s.cashier||'Not recorded'):Sheet {
   const details=data.map(({shift,summary,livePumps,closing,book})=>{
     const c=closing?.cashup;
     const pumps=livePumps ?? summary?.pts_totals_per_pump ?? [];
     const declarations=summary?.cashup_per_pump ?? [];
     const paid=summary?.grand_totals;
-    const id=shift.id;
+    const id=label(shift.id);
     const fuel=pumps.length?sum(pumps,p=>p.total_amount):paid?.total_pts??(livePumps?0:null);
     const sales=closing?.totalSales ?? null;
     const cash=c?.cashSales ?? (declarations.length?paid?.total_cash:null) ?? null;
@@ -47,7 +48,7 @@ export function shiftSheet(slug:ShiftReport['slug'],data:ShiftData[]):Sheet {
   switch(slug) {
     case 'unclosed-shifts':
       return {headers:['Shift','Opened','Opened by','Status','Issue'],rows:details.filter(d=>isUnclosed(d.shift)).map(({shift})=>
-        [shift.id,stamp(shift.start_datetime),shift.created_by,shift.status,shift.status==='open'?'Still open':'Missing closing time'])};
+        [label(shift.id),stamp(shift.start_datetime),openedBy(shift),shift.status,shift.status==='open'?'Still open':'Missing closing time'])};
     case 'x-read':
     case 'z-read': {
       const rows:Cell[][]=[];
@@ -60,7 +61,7 @@ export function shiftSheet(slug:ShiftReport['slug'],data:ShiftData[]):Sheet {
             rows.push([d.id,label,null,null,value??null]);
         }
       }
-      return {headers:['Shift','Item','Transactions','Litres','Amount (ZMW)'],rows,
+      return {headers:['Shift','Item','Transactions','Litres',`Amount (${stationCurrency.code})`],rows,
         note:slug==='x-read'?'Read-only snapshot of open shifts. Refreshes every 30 seconds.':partial};
     }
     case 'shift-balances':
@@ -85,13 +86,13 @@ export function shiftSheet(slug:ShiftReport['slug'],data:ShiftData[]):Sheet {
       const rows:Cell[][]=[];
       for(const {id,book} of details) {
         if(!book.counts) continue;
-        for(const d of DENOMINATIONS) {
+        for(const d of stationDenominations()) {
           const qty=book.counts[d.label]??0;
           rows.push([id,d.type,d.value,qty,roundCash(qty*d.value)]);
         }
         rows.push([id,'Total',null,null,countCash(book.counts)]);
       }
-      return {headers:['Shift','Type','Value (ZMW)','Quantity','Amount (ZMW)'],rows,note:'Physical count saved on this device for the selected shift.'};
+      return {headers:['Shift','Type',`Value (${stationCurrency.code})`,'Quantity',`Amount (${stationCurrency.code})`],rows,note:'Physical count saved on this device for the selected shift.'};
     }
     case 'safe-drops':
     case 'cash-movements': {
@@ -105,7 +106,7 @@ export function shiftSheet(slug:ShiftReport['slug'],data:ShiftData[]):Sheet {
           rows.push([id,stamp(m.time),m.kind,m.cashier,m.amount,m.reference]);
       }
       if(slug==='safe-drops' && rows.length) rows.push([null,null,'Total',null,sum(rows,r=>Number(r[4])),null]);
-      return {headers:['Shift','Recorded','Movement','Cashier','Amount (ZMW)','Reference'],rows,
+      return {headers:['Shift','Recorded','Movement','Cashier',`Amount (${stationCurrency.code})`,'Reference'],rows,
         note:'Manual transfers are local records only. Cash-up figures are shift totals and may include individual movements.'};
     }
     case 'day-end': {
@@ -117,4 +118,15 @@ export function shiftSheet(slug:ShiftReport['slug'],data:ShiftData[]):Sheet {
         note:partial+' Includes shifts starting on the selected day. Totals with missing entries are left blank. Open shifts are provisional.'};
     }
   }
+}
+
+export async function xReadData(shift:StationShiftDto,readSales:(id:string,opened:string)=>Promise<{
+  transactions:ShiftPtsSaleDto[];pump_totals:PumpTotalDto[];
+}>):Promise<ShiftData>{
+  if(shift.status!=='open'||shift.end_datetime||!Number.isFinite(Date.parse(shift.start_datetime)))
+    throw Error('An open shift with a valid start time is required');
+  const sales=await readSales(shift.id,shift.start_datetime);
+  if(!Array.isArray(sales.pump_totals)||sales.pump_totals.reduce((n,p)=>n+Number(p.txn_count),0)!==sales.transactions.length)
+    throw Error('Incomplete pump totals');
+  return {shift,book:{movements:[]},livePumps:sales.pump_totals,sales:sales.transactions};
 }

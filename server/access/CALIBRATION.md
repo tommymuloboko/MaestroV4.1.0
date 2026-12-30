@@ -1,0 +1,18 @@
+# Station tank calibration
+
+The desktop and the PostgreSQL station service share the conversion rules from `src/features/calibration/engine.ts`. Follow the [station integration steps](README.md) to stage the service, back up the database, apply the update and restart it. The station’s existing access migration creates `maestro_calibrations`, `maestro_manual_dips` and `shifts.opening_tanks`. Demo keeps its simulated charts in the isolated training store. Resetting Demo clears them.
+
+## Commissioning
+
+1. Check station, tank reference, product, capacity and configured dimensions. Existing station calibration curves appear as version 1 with their existing interpolation behaviour. Verify them before relying on them. A tank with no chart cannot calculate a dip.
+2. In Tank Monitoring → Tank Strapping Tables, select the registered tank and download its Excel template. Use the first worksheet and the two headings **Dip height (mm)** and **Fuel volume (L)**. The optional third column **Tank reference** holds the registered tank ID from the template. When supplied, it must match. Import numeric values only, without formulas. Files may contain up to 50,000 points and 5 MB. PDF certificates are limited to 2 MB.
+3. Enter the approved tank capacity in litres and the calibration points. Each volume must fit within the entered capacity. Drafts retain the proposed value. Activation updates the registered tank capacity and chart together and requires **Change registered tank capacity** when the value differs. Previous versions retain their original capacities. Confirm the effective date, interpolation permission, variance tolerance in litres and required settling time in minutes against the station’s approved procedure. Zero tolerance requires remarks for every nonzero difference. Zero settling time adds no delay before the next valid probe sample.
+4. Validate, save a draft, review the table and approve. Activate it on or after its effective date. Save & Activate combines these actions for authorized operators. Replacing an active chart requires archive access. Editing a draft preserves its prior version. No automatic activation is scheduled.
+5. Check an exact point, an intermediate point if permitted and a value outside the approved range. Record a test reading in Demo. Confirm the gauge timestamp, signed manual minus ATG variance, employee and version in Dip History.
+6. Open a shift with the initial manual dip and check that a handover carries its closing stock into the next opening. The station should confirm the opening readings before trading. Offloading uses the chart captured at the start of the delivery through its closing comparison.
+
+## Variances and reports
+
+Manual and closing dips require remarks for missing ATG or excessive variance. Supervisors with the variance permission can sign off flagged manual entries in Dip History. Fuel deliveries retain the existing sales lock and require a fresh settled ATG sample. Enter other movements as net additions to the tank in litres, with removals negative. The delivery calculation is closing minus opening plus sales minus other net additions. Confirm the same volume basis for all quantities. Unmapped sales are flagged for review. Stock expectations are left blank where attribution is ambiguous.
+
+The seven station reports are under Tank Reconciliation and Reports → Tank & Wet Stock Reports. The chart reports require chart export access in addition to the normal export permissions. Historical charts, dips and station shift and delivery snapshots survive chart updates. Legacy device-only cash-up and RFID shift records remain on their original device.

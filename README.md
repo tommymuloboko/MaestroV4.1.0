@@ -82,8 +82,12 @@ Other build targets:
 | `npm run build`               | Type-check + web bundle into `dist/` (no Electron) |
 | `npm run build:electron`      | Full NSIS installer in `release/`                  |
 | `npm run build:electron:dir`  | Unpacked app directory (no installer) for testing  |
+| `npm run build:installers`    | Both Windows x64 installers using one desktop build |
+| `npm run build:current-user`  | Current-user installer from an existing `release/win-unpacked` build |
 
-The installer is per-machine, lets the user choose the install directory, and ships the app icon from `build/icon.ico`.
+Choose one installer per PC. The standard setup installs for all users, requests administrator access and lets you choose the installation folder. `Maestro-Lite-Current-User-Setup-<version>.exe` installs in one click for the current Windows account. Both use the same app identity and include the offline training station under **Open Demo** at sign-in. Both packages contain the desktop client. Live operations require a configured station server.
+
+The packaging hook sets the Maestro icon and Windows version details. Code signing requires a separately configured certificate.
 
 ---
 

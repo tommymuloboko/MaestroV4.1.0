@@ -1,0 +1,72 @@
+.uf-modal{--gap:clamp(10px,2vh,20px);background:#fff;color:#141222;font:500 16px/1.25 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;border-radius:16px}
+.uf-modal .mantine-Modal-header{padding:var(--gap) 20px;background:white;border-bottom:1px solid #e4e4ed}
+.uf-modal .mantine-Modal-title{flex:1}
+.uf-modal .mantine-Modal-body{padding:var(--gap) 18px}
+.uf-modal button,.uf-tools :is(input,select){border:1px solid #c9cbda;border-radius:8px;background:#fff;color:inherit;font:inherit;min-height:42px;box-shadow:0 1px 2px #25113612}
+.uf-modal button,.uf-actions span,.uf-heading>span{display:flex;align-items:center;gap:9px}
+.uf-modal button{cursor:pointer;justify-content:center;font-size:14px;font-weight:650}
+.uf-modal button:hover{filter:brightness(.96)}
+.uf-modal button:disabled{opacity:.47;cursor:default}
+.uf-modal .mantine-Modal-close,.uf-tools button{width:42px}
+.uf-heading{display:grid;grid-template-columns:2fr 1fr 1.15fr;align-items:center;font-size:15px}
+.uf-heading>span{padding-left:20px;border-left:1px solid #cfd0dc;gap:15px}
+.uf-heading>span:first-child{padding:0;border:0;font-size:17px}
+.uf-heading b{display:block;font-size:23px;font-weight:850;letter-spacing:-.6px}
+.uf-heading>span:first-child b{font-size:27px}
+.uf-heading svg{width:33px;height:33px;color:#93003f}
+.uf-heading>span:first-child svg{width:62px;height:62px;background:#fce3ee;padding:12px;border-radius:12px}
+.uf-tools{display:grid;grid-template-columns:2fr 1fr 1.08fr auto;gap:14px;margin-bottom:var(--gap)}
+.uf-tools label{display:flex;align-items:center;position:relative;min-width:0}
+.uf-tools label svg{position:absolute;left:12px;pointer-events:none}
+.uf-tools :is(input,select){min-width:0;width:100%;padding:0 8px 0 46px;font-size:15px}
+.uf-tools button[aria-pressed=true]{background:#ffe4ef;color:#a00048}
+.uf-table{max-height:clamp(155px,min(51vh,calc(90vh - 280px)),470px);overflow:auto;border:1px solid #d6d6e1;border-radius:9px}
+.uf-table table{width:100%;border-spacing:0}
+.uf-table th,.uf-table td{padding:clamp(6px,1.18vh,12px) 10px;text-align:left;border-bottom:1px solid #dcdce6}
+.uf-table th{position:sticky;top:0;background:linear-gradient(#f4f4f8,#e3e3ec);font-weight:750;white-space:nowrap}
+.uf-table :is(th,td):first-child{text-align:center;width:6%}
+.uf-table :is(th,td):nth-last-child(-n+2){text-align:right;padding-right:20px}
+.uf-table td:nth-child(3),.uf-table td:last-child{font-weight:750;white-space:nowrap}
+.uf-table td b{display:inline-block;border-radius:7px;padding:2px 14px;background:#e9eaf0}
+.uf-table input{width:20px;height:20px;accent-color:#dc005e;vertical-align:middle;cursor:pointer}
+.uf-table svg{vertical-align:middle;width:19px;margin-right:8px}
+.uf-table tbody tr,.cp-ledger tr[data-selectable=true]{cursor:pointer}
+.uf-table tbody tr:hover,.cp-ledger tr[data-selectable=true]:hover{background:#fff4f9}
+.uf-table tbody tr[data-selected=true]{background:#ffe4f1}
+.uf-table .uf-inspect{margin:auto;padding:0;min-height:22px;border:0;box-shadow:none;color:#a10046;background:transparent}
+.uf-table .uf-inspect svg{margin:0}
+.uf-table small{display:block;color:#8c0042}
+.uf-table p{text-align:center;padding:25px}
+.uf-actions{border-top:1px solid #e4e4ed;margin-top:var(--gap);padding-top:var(--gap);display:flex;gap:10px;flex-wrap:wrap}
+.uf-actions>div{display:flex;flex:1;justify-content:space-evenly;align-items:center;background:#f2f2f7;border-radius:10px;font-weight:750;padding:14px 0}
+.uf-actions span{white-space:nowrap;padding:0 12px}
+.uf-actions span+span{border-left:1px solid #cacbd7}
+.uf-actions span:first-child svg{color:#db0060}
+.uf-actions button{padding:0 15px}
+.uf-actions button:last-child{font-size:17px;padding:0 21px}
+.uf-detail{display:grid;gap:10px}
+@media(max-width:880px){.uf-heading>span{gap:6px}.uf-heading b{font-size:18px}.uf-tools{grid-template-columns:1fr 1fr auto}.uf-tools label:first-child{grid-column:1/-1}.uf-actions>div{flex-basis:100%;flex-wrap:wrap}}
+@media(max-width:640px){.uf-heading{grid-template-columns:1fr 1fr}.uf-heading>span:first-child{grid-column:1/-1}.uf-heading svg,.uf-tools label svg{display:none}.uf-tools :is(input,select){padding-left:5px}.uf-modal{font-size:14px}}
+.uf-team{display:flex;align-items:center;gap:12px;margin-bottom:var(--gap);background:#fff2f7;border-radius:10px;padding:8px}
+.uf-team select{flex:1;min-width:0;padding:10px;background:white;color:#321427;font:inherit;border:1px solid #ddd2db;border-radius:8px}
+.uf-team button{padding:0 16px}
+.uf-team button:last-child{background:#ce0059;color:white}
+.uf-tools[data-team=true]{grid-template-columns:2fr 1fr auto}
+.uf-team+.uf-tools+.uf-table{max-height:clamp(140px,calc(90vh - 360px),400px)}
+
+.uf-panel{display:flex;flex-direction:column;flex:1;min-height:0}
+.uf-panel>div:first-child{flex:1;display:grid;grid-auto-rows:minmax(0,1fr);max-height:30vh}
+.uf-panel .cp-ticket{padding:.15em .2em!important;min-height:0;max-height:5em}
+.uf-panel .cp-ticket:hover,.uf-panel .cp-ticket:focus-visible{background:#fff1f7!important}
+.uf-panel .cp-ticket[data-added=true] strong{color:#116139;background:#dbf6e9}
+.uf-panel .cp-ticket svg:last-child{font-size:.9em;color:var(--accent)}
+.uf-panel .cp-ticket span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uf-pages{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:6px}
+.uf-pages span{color:#625e70;font:600 12px 'Segoe UI',sans-serif;margin-left:4px}
+.cp .uf-pages button,.uf-modal .uf-pages button{background:#fff;border:1px solid #dcdce6;color:#19162b;border-radius:7px;width:28px;min-height:26px;height:26px;box-shadow:none;padding:0;font:bold 13px 'Segoe UI',sans-serif}
+.uf-pages button:is(:first-child,:last-of-type){font-size:18px}
+.cp .uf-pages button[aria-current],.uf-modal .uf-pages button[aria-current]{background:#ee0067;color:white;border-color:#ee0067}
+.uf-modal .uf-table,.uf-modal .uf-team+.uf-tools+.uf-table{max-height:none;overflow:visible}
+.uf-modal .uf-table small{display:inline;margin-left:5px}
+.uf-modal .uf-table td{white-space:nowrap;max-width:16vw;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:940px){.uf-panel>div:first-child{grid-auto-rows:48px;max-height:none}.uf-modal .uf-table{overflow-x:auto}.uf-modal .uf-table td{max-width:180px}}

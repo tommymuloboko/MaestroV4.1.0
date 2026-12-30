@@ -1,3 +1,4 @@
+import { uiText } from '@/lib/i18n';
 import { getStoredTokens } from '@/lib/storage/secureStore';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccess } from '@/features/access/useAccess';
@@ -32,25 +33,25 @@ export function AdminFunctionsScreen() {
     try{
       const updated=await session.refetch();
       if(updated.isError||!updated.data?.administrator||!updated.data.grants.includes('settings.stations')){
-        notifications.show({color:'red',message:'Administrator access is required.'});
+        notifications.show({color:'red',message:uiText('ui.Administrator_access_is_required')});
         return;
       }
       const token=getStoredTokens()?.accessToken;
       if(!token||!station){
-        notifications.show({color:'red',message:'Sign in to your station again.'});
+        notifications.show({color:'red',message:uiText('ui.Sign_in_to_your_station_again')});
         return;
       }
       const result=await window.electronAPI?.openSupportSetup?.({token,station,legacy:!!updated.data.legacy});
       if(result)return;
     }catch{/* Show the desktop recovery instructions below. */}
-    notifications.show({color:'orange',message:'Restart the updated Maestro desktop app to open password settings.'});
+    notifications.show({color:'orange',message:uiText('ui.Restart_the_updated_Maestro_desktop_app_to_open_password_setting')});
   }
 
   const adminActions = [
     { label: 'Server Support Password', description: !passwordAllowed ? 'Administrator access required' : 'Change or recover the Server Settings password on this PC', icon: IconLock, color: 'pink', to: null, open: openSupport },
-    { label: t('admin.userManagement'), description: t('admin.userManagementDesc'), icon: IconUsers, color: 'blue', to: null },
+    { label: t('admin.userManagement'), description: t('admin.userManagementDesc'), icon: IconUsers, color: 'blue', to: '/settings/users' },
     { label: t('admin.stationConfiguration'), description: t('admin.stationConfigurationDesc'), icon: IconBuildingStore, color: 'teal', to: null },
-    { label: t('admin.accessControl'), description: t('admin.accessControlDesc'), icon: IconKey, color: 'violet', to: null },
+    { label: t('admin.accessControl'), description: t('admin.accessControlDesc'), icon: IconKey, color: 'violet', to: '/settings/roles' },
     { label: t('admin.dataManagement'), description: t('admin.dataManagementDesc'), icon: IconDatabase, color: 'orange', to: null },
     { label: t('admin.systemReset'), description: t('admin.systemResetDesc'), icon: IconRefresh, color: 'red', to: null },
     { label: t('admin.dataExport'), description: t('admin.dataExportDesc'), icon: IconFileExport, color: 'green', to: null },

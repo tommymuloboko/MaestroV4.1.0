@@ -46,5 +46,7 @@ export function latestGauge(rows:unknown[],tank:number,opened:string,now=Date.no
   if(!row||/offline|fault|error|disconnected/i.test(String(row.Status)))return;
   const dip=measurement(row.ProductHeight),water=measurement(row.WaterHeight);
   if(dip===undefined||water===undefined||water>dip)return;
-  return {dip,water,source:'ATG',time:new Date(row.at).toISOString(),remarks:''};
+  const atgLitres=measurement(row.ProductVolume)
+  if(atgLitres===undefined)return
+  return {dip,water,atgLitres,source:'ATG',time:new Date(row.at).toISOString(),remarks:''};
 }

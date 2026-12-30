@@ -1,3 +1,4 @@
+import { uiText } from '@/lib/i18n';
 import {GridActions} from '@/components/common/GridActions';
 import { useAccess } from '@/features/access/useAccess';
 import { useRef } from 'react';
@@ -109,9 +110,7 @@ export function DataTable<T extends object>({
               leftSection={<IconPrinter size={16} />}
               onClick={handlePrint}
               loading={isPrinting}
-            >
-              Print
-            </Button>
+            >{uiText('common.print')}</Button>
           )}
         </Group>
       )}

@@ -1,9 +1,9 @@
 import { getLocalDayKey } from '@/lib/utils/dayKey';
-export type Product={sku:string;name:string;category:string;supplier:string;stock:number;reorderAt:number};
+export type Product={sku:string;name:string;category:string;supplier:string;stock:number;reorderAt:number;trackStock?:boolean};
 export const directions=['Stock in','Stock out','Sale','Transfer in','Transfer out','Adjustment in','Adjustment out','Stocktake'] as const;
 export type Direction=typeof directions[number];
 export type Movement={id:string;sku:string;product:string;direction:Direction;quantity:number;reference:string;date:string;
-  before?:number;after?:number;price?:number;cost?:number|null;expiry?:string};
+  before?:number;after?:number;netCents?:number;price?:number;cost?:number|null;expiry?:string};
 export type Batch={sku:string;received:string;reference:string;quantity:number;expiry:string;unitCost:number|null};
 export type Inventory={products:Product[];movements:Movement[];batches:Batch[]};
 export const incoming=(direction:Direction)=>direction.endsWith(' in');

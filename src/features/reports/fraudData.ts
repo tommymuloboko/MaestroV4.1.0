@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import type { PtsLiveTransaction } from './api/ptsLiveReports.api';
 import type { Sheet } from './fuelData';
 import type { Payment } from './paymentData';
@@ -20,7 +21,7 @@ type Sale = PtsLiveTransaction & {
   is_authorized?:boolean; container_fueling?:boolean; authorization_status?:string;
 };
 export function reviewSales(slug:string,sales:Sale[],rules:Rules):Sheet {
-  const sheet:Sheet={headers:['Time','Pump','Transaction','Attendant','Litres','Amount (ZMW)','Reason','Fuel grade'],rows:[]};
+  const sheet:Sheet={headers:['Time','Pump','Transaction','Attendant','Litres',`Amount (${stationCurrency.code})`,'Reason','Fuel grade'],rows:[]};
   const missing = new Set<string>();
   for(const t of sales){
     const reasons:string[]=[];

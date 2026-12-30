@@ -1,8 +1,11 @@
+import { reportNote } from '../reportLanguage';
+﻿import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {reportStart} from '../smartReportSearch';
 import { GradeTotals } from '../components/GradeTotals';
 import { gradeTotals,rowTotals } from '../gradeTotals';
 import { ReportPeriod } from '../components/ReportPeriod';
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, Loader } from '@mantine/core';
@@ -16,6 +19,7 @@ import type { FuelReport } from '../fuelLibrary';
 import './fuelReports.css';
 
 export function FuelReportScreen({report}:{report:FuelReport}) {
+  useUiLanguage();
   const [params]=useSearchParams();
   const {stationName}=useStationConfig();
   const today=getLocalDayKey(new Date());
@@ -64,45 +68,43 @@ export function FuelReportScreen({report}:{report:FuelReport}) {
   const period=periodLabel(range);
   return <div className="fuel-reports" id="report-content">
     <div className="fr-head">
-      <div><Link className="no-print" to={'/reports?day='+day}>← Reports Overview</Link>
-        <h1>{title}</h1><span>{description}</span></div>
+      <div><Link className="no-print" to={'/reports?day='+day}>{uiText('ui.Reports_Overview')}</Link>
+        <h1>{uiLabel(title)}</h1><span>{uiLabel(description)}</span></div>
       <div className="fr-tools no-print"><ReportActions title={title} totals={[gradeSummary,comparison]} disabled={!ready} file={slug+'_'+range.from+'_'+range.to}
         sheet={{headers:['From','To',...sheet.headers],rows:filtered.map(row=>[bounds(range).from,bounds(range).to,...row])}}/></div>
     </div>
     <div className="fr-tools fr-box no-print">
-      <ReportPeriod label="Custom Range" value={range} change={v=>{setRange(v);setCosts({});setPage(0);}}/>
-      {compare && <ReportPeriod label="Compare with" value={other} change={setOther}/>}
-      {trend && <select aria-label="Group sales by" value={interval} onChange={e=>{setInterval(e.target.value as Interval);setPage(0);}}>
+      <ReportPeriod label={uiText('ui.Custom_Range')} value={range} change={v=>{setRange(v);setCosts({});setPage(0);}}/>
+      {compare && <ReportPeriod label={uiText('ui.Compare_with')} value={other} change={setOther}/>}
+      {trend && <select aria-label={uiText('ui.Group_sales_by')} value={interval} onChange={e=>{setInterval(e.target.value as Interval);setPage(0);}}>
         {['Daily','Weekly','Monthly','Annual'].map(v=><option key={v}>{v}</option>)}
       </select>}
-      {slug==='fuel-transactions' && <input type="search" placeholder="Search transactions" aria-label="Search transactions" value={search}
+      {slug==='fuel-transactions' && <input type="search" placeholder={uiText('ui.Search_transactions')} aria-label={uiText('ui.Search_transactions')} value={search}
         onChange={e=>{setSearch(e.target.value);setPage(0);}}/>}
     </div>
-    {!validDates ? <Alert color="orange">Choose valid dates in chronological order through today.</Alert> :
-      loading ? <Loader color="pink"/> : failed ? <Alert color="red">Report data unavailable.
-        <button onClick={()=>{if(pricing) void prices.refetch();else {void main.refetch();if(compare) void second.refetch();}}}>Retry</button>
+    {!validDates ? <Alert color="orange">{uiText('ui.Choose_valid_dates_in_chronological_order_through_today')}</Alert> :
+      loading ? <Loader color="pink"/> : failed ? <Alert color="red">{uiText('ui.Report_data_unavailable')}<button onClick={()=>{if(pricing) void prices.refetch();else {void main.refetch();if(compare) void second.refetch();}}}>{uiText('common.retry')}</button>
       </Alert> : <>
         {slug==='fuel-profitability' && sheet.rows.length>0 && <div className="fr-tools fr-box no-print">
-          <b>Cost per litre (ZMW)</b>
+          <b>{uiText('ui.Cost_per_litre')}{stationCurrency.code})</b>
           {sheet.rows.map(row=>{
             const key=String(row[0]);
-            return <label key={key}>{key} <input type="number" min="0" step="0.01" placeholder="Cost per litre" value={costs[key]??''}
+            return <label key={key}>{key} <input type="number" min="0" step="0.01" placeholder={uiText('ui.Cost_per_litre_2')} value={costs[key]??''}
               onChange={e=>setCosts({...costs,[key]:e.target.value})}/></label>;
           })}
         </div>}
-        {sheet.chart && <section className="fr-box no-print"><h2>{sheet.chart.label}</h2><SalesPlot values={sheet.chart.values}/></section>}
+        {sheet.chart && <section className="fr-box no-print"><h2>{uiLabel(sheet.chart.label)}</h2><SalesPlot values={sheet.chart.values}/></section>}
         <section className="fr-box">
           <h2>{stationName} · {period}</h2>
-          {sheet.note && <p>{sheet.note}</p>}
-          {pricing && <p>Showing matches from the latest {prices.data?.log.length} log entries, up to 500.</p>}
+          {sheet.note && <p>{reportNote(sheet.note??"")}</p>}
+          {pricing && <p>{uiText('ui.Showing_matches_from_the_latest') + ' '}{prices.data?.log.length}{' ' + uiText('ui.log_entries_up_to_500')}</p>}
           <GradeTotals summary={gradeSummary}/><GradeTotals summary={comparison}/>
-        {!filtered.length?<p>No matching records.</p>:<>
+        {!filtered.length?<p>{uiText('ui.No_matching_records')}</p>:<>
             <div className="no-print"><ReportTable sheet={{...sheet,rows:filtered.slice(index*size,index*size+size)}}/></div>
             {printing && <div className="print-only"><ReportTable sheet={{...sheet,rows:filtered}}/></div>}
             {last>0 && <div className="fr-tools no-print">
-              <button disabled={!index} onClick={()=>setPage(index-1)}>Previous</button>
-              {index+1} / {last+1} · {filtered.length} rows
-              <button disabled={index===last} onClick={()=>setPage(index+1)}>Next</button>
+              <button disabled={!index} onClick={()=>setPage(index-1)}>{uiText('ui.Previous')}</button>
+              {index+1} / {last+1} · {filtered.length}{' ' + uiText('ui.rows')}<button disabled={index===last} onClick={()=>setPage(index+1)}>{uiText('ui.Next_2')}</button>
             </div>}
           </>}
         </section>

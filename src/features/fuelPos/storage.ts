@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 // ─── Fuel POS - localStorage storage helpers & demo seed data ────────────────
 
 import type {
@@ -126,8 +127,25 @@ const DEMO_PAYMENTS: FuelPayment[] = [
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
+function readAccounts(): FuelAccount[] {
+  const raw = localStorage.getItem(KEYS.accounts);
+  if (raw === null) {
+    return document.documentElement.dataset.training === 'true' ? DEMO_ACCOUNTS : [];
+  }
+  const rows = JSON.parse(raw);
+  if (!Array.isArray(rows) || rows.some(a => !a?.id || typeof a.account_number !== 'string'
+    || typeof a.account_name !== 'string' || !Number.isFinite(a.current_balance)
+    || !Number.isFinite(a.credit_limit))) throw Error('Unable to read Fuel POS accounts.');
+  return rows;
+}
+
 export const AccountsStore = {
-  list: () => load<FuelAccount>(KEYS.accounts, DEMO_ACCOUNTS),
+  list: readAccounts,
+  hasLinks: (id: string) => Object.values(KEYS).some(key => {
+    if (key === KEYS.accounts) return false;
+    const entries: { account_id: string }[] = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return entries.some(item => item.account_id === id);
+  }),
   save: (data: FuelAccount[]) => save(KEYS.accounts, data),
   add:  (a: FuelAccount)  => { const all = AccountsStore.list(); AccountsStore.save([a, ...all]); },
   update: (a: FuelAccount) => { AccountsStore.save(AccountsStore.list().map(x => x.id === a.id ? a : x)); },
@@ -237,5 +255,5 @@ export function generateId(prefix: string) {
 }
 
 export function fmtZMW(n: number) {
-  return `K ${n.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${stationCurrency.symbol} ${n.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

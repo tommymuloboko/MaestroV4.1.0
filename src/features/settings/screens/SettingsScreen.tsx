@@ -1,5 +1,6 @@
 import { useAccess } from '@/features/access/useAccess';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { paths } from '@/routes/paths';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -18,6 +19,8 @@ import {
   IconUserPlus,
   IconCreditCard,
   IconPrinter,
+  IconFilePencil,
+  IconDatabaseExport,
   IconChevronRight,
   IconSettings,
   IconUserCog,
@@ -40,7 +43,7 @@ import { PumpsConfigPanel } from '../components/PumpsConfigPanel';
 type SettingsTab = 'station' | 'tanks-config' | 'pumps-config' | 'attendants' | 'payments' | 'printers' | 'account' | 'user-guide' | 'language';
 
 interface SettingsNavItem {
-  value: SettingsTab;
+  value: SettingsTab | 'document-design' | 'data-backup';
   label: string;
   description: string;
   icon: React.ElementType;
@@ -136,13 +139,16 @@ function SettingsContent({ tab }: { tab: SettingsTab }) {
 }
 
 export function SettingsScreen() {
-  const {can}=useAccess();
+  const {can,session}=useAccess();
   const { t } = useTranslation();
   const [params]=useSearchParams();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<SettingsTab>(can('pumps.configure')&&params.get('tab')==='pumps-config'?'pumps-config':'station');
 
   const navItems: SettingsNavItem[] = [
     { value: 'station', label: t('settings.stationConfig'), description: t('settings.stationConfigDesc'), icon: IconBuilding, color: 'blue' },
+    { value: 'document-design', label: t('nav.documentDesign'), description: 'Procurement documents, POS receipts and statements', icon: IconFilePencil, color: 'pink' },
+    { value: 'data-backup', label: 'Backup & Restore', description: 'Device backups and data migration', icon: IconDatabaseExport, color: 'pink', disabled: !session.data?.administrator || !can('settings.stations') },
     { value: 'tanks-config', label: t('settings.tanksConfig', 'Tanks Configuration'), description: t('settings.tanksConfigDesc', 'View and manage tank setup'), icon: IconDroplet, color: 'cyan' },
     { value: 'pumps-config', disabled: !can('pumps.configure'), label: t('settings.pumpsConfig', 'Pumps Configuration'), description: t('settings.pumpsConfigDesc', 'View and manage pump setup'), icon: IconGasStation, color: 'teal' },
     { value: 'attendants', label: t('settings.attendantsTags'), description: t('settings.attendantsTagsDesc'), icon: IconUserPlus, color: 'green', disabled: true },
@@ -184,7 +190,7 @@ export function SettingsScreen() {
                 key={item.value}
                 item={item}
                 active={activeTab === item.value}
-                onClick={() => setActiveTab(item.value)}
+                onClick={() => item.value === 'document-design' ? navigate(paths.documentDesign) : item.value === 'data-backup' ? navigate(paths.dataBackup) : setActiveTab(item.value)}
               />
             ))}
           </Stack>

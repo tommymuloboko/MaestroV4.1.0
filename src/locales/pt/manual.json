@@ -1,0 +1,506 @@
+{
+  "overview": {
+    "title": "Consultar o painel",
+    "menu": "Painel",
+    "intro": "Confirme o posto e o período antes de comparar vendas ou responder a um alerta.",
+    "steps": [
+      "Verifique o nome do posto no topo. Se tiver acesso a vários postos, selecione o nome para mudar de posto.",
+      "Escolha Hoje, 7 dias ou 30 dias. Para outras datas, abra o calendário e aplique o intervalo.",
+      "Compare o valor das vendas de combustível, os litros vendidos e o número de transações. Consulte as vendas por tipo de combustível e por bomba para identificar a origem de uma alteração.",
+      "Veja os avisos que exigem atenção. Selecione Personalizar para escolher os painéis a apresentar."
+    ],
+    "tip": "O exemplo mostra 18 transações. Os avisos de bombas e tanques indicam a situação atual, mesmo quando consulta datas anteriores."
+  },
+  "pos": {
+    "title": "Receber um pagamento",
+    "menu": "Caixa PDV",
+    "intro": "Confirme o talão e o montante antes de cobrar.",
+    "steps": [
+      "Nos abastecimentos por pagar, confira a bomba, o produto, o frentista, os litros e o valor. Selecione o talão para o adicionar à venda atual.",
+      "Escolha Loja para adicionar produtos. Para uma venda identificada ou a crédito, selecione o cliente e confirme a conta.",
+      "Reveja os artigos e o total a pagar. Escolha o método utilizado. Se dividir o pagamento, confirme que a soma das parcelas cobre o total.",
+      "Aceite o pagamento e siga as instruções. Confira o recibo e verifique se o talão saiu da lista. Use a reimpressão para obter outra via."
+    ],
+    "tip": "Se o cliente ainda estiver a decidir, suspenda a venda e retome-a mais tarde. Verifique o talão antes de repetir a cobrança."
+  },
+  "customers": {
+    "title": "Registar um cliente",
+    "menu": "Clientes / Resumo de clientes",
+    "intro": "Verifique se o cliente já tem uma conta.",
+    "steps": [
+      "Abra o registo e pesquise pelo nome ou número de conta.",
+      "Selecione Novo cliente e introduza o nome, os contactos e o tipo de conta.",
+      "Para contas a crédito ou pré-pagas, reveja as condições ou o saldo. Atualize os dados da frota em Veículos e condutores.",
+      "Guarde o registo e localize-o na lista. Consulte o extrato para conferir as vendas, os pagamentos e o saldo do período."
+    ],
+    "tip": "Se a cobrança em conta falhar, verifique o estado da conta e o crédito ou saldo pré-pago disponível antes de repetir."
+  },
+  "pumps": {
+    "title": "Verificar o estado das bombas",
+    "menu": "Bombas / Estado das bombas",
+    "intro": "Identifique a bomba e confirme o último abastecimento.",
+    "steps": [
+      "Atualize os dados e consulte as contagens de bombas ligadas, em abastecimento, desligadas e livres.",
+      "Filtre por estado ou combustível. Compare a bomba e o produto com o talão do cliente.",
+      "Verifique a última venda, o montante e a hora de utilização. Consulte as transações da bomba para confirmar o talão e a hora.",
+      "Se a bomba continuar desligada, comunique o número e a hora da última atualização ao supervisor."
+    ],
+    "tip": "Uma bomba livre está ligada e disponível. A última venda de uma bomba desligada pode estar desatualizada."
+  },
+  "tanks": {
+    "title": "Consultar os níveis dos tanques",
+    "menu": "Monitorização de tanques / Monitorização em tempo real",
+    "intro": "Interprete as medições do produto e da água.",
+    "steps": [
+      "Selecione Tanques, confira o número do tanque e o produto e verifique a hora da leitura.",
+      "Consulte a altura do produto em milímetros e o volume em litros. O espaço livre indica a capacidade ainda disponível.",
+      "Compare a altura da água e a temperatura com as últimas leituras. Altere o período em Tendências.",
+      "Consulte as entregas recentes ou os alarmes. Ao comunicar uma diferença, indique o tanque e a hora."
+    ],
+    "tip": "O sistema automático de medição do tanque (ATG) fornece a leitura automática. Confirme a hora antes de comparar com uma medição manual."
+  },
+  "charts": {
+    "title": "Configurar uma tabela volumétrica",
+    "menu": "Monitorização de tanques / Tabelas volumétricas",
+    "intro": "Relacione a altura do produto com o volume certificado do tanque.",
+    "steps": [
+      "Localize o tanque e consulte a tabela ativa e o intervalo de alturas. Adicione uma tabela ou substitua a versão atual.",
+      "Selecione o tanque registado. Introduza a capacidade em litros e confira a referência, o produto e as datas de calibração.",
+      "Introduza os pares certificados de altura e volume ou importe o modelo preenchido em CSV ou Excel. Defina a tolerância e o tempo de estabilização aprovados.",
+      "Valide a tabela e corrija os pontos assinalados. Guarde um rascunho para revisão ou guarde e ative os dados aprovados."
+    ],
+    "tip": "Use o certificado do tanque. Ative a interpolação linear apenas se autorizada. Não é possível converter leituras fora do intervalo da tabela."
+  },
+  "dips": {
+    "title": "Registar uma medição manual",
+    "menu": "Monitorização de tanques / Medições manuais",
+    "intro": "Compare a medição manual com a leitura ATG.",
+    "steps": [
+      "Escolha o tanque e o produto. Confira a versão da tabela e os limites de altura.",
+      "Introduza as alturas do produto e da água em milímetros. Indique o motivo, como rotina, turno ou entrega.",
+      "Compare o stock calculado com a leitura ATG e a respetiva hora. Justifique as diferenças quando solicitado.",
+      "Guarde a medição, confirme o registo no histórico e reveja as diferenças pendentes na reconciliação do tanque."
+    ],
+    "tip": "Subtraia o volume ATG ao volume manual. Um resultado negativo indica que o volume manual é inferior ao automático."
+  },
+  "delivery": {
+    "title": "Registar uma entrega de combustível",
+    "menu": "Entregas de combustível / Registo de entregas",
+    "intro": "Acompanhe a entrega até à reconciliação.",
+    "steps": [
+      "Registe o fornecedor, a referência da entrega, o camião e a quantidade prevista de cada produto.",
+      "Introduza os resultados da inspeção de qualidade. Resolva os alertas que impedem o avanço com o supervisor responsável.",
+      "Reveja as medições iniciais e atribua os tanques. Confirme o produto, o tanque de destino e os litros previstos antes da aprovação.",
+      "Acompanhe a descarga e as verificações finais. Compare os litros previstos e recebidos, justifique as diferenças e confirme a reconciliação."
+    ],
+    "tip": "Este registo destina-se ao combustível a granel. Para mercadorias de uma encomenda, abra Compras e consulte as entregas previstas."
+  },
+  "attendants": {
+    "title": "Adicionar um frentista",
+    "menu": "Frentistas / Frentistas",
+    "intro": "Associe um cartão ao frentista responsável pelos abastecimentos.",
+    "steps": [
+      "Selecione Novo frentista. Indique o nome completo e, se disponíveis, telefone, correio eletrónico, número de identificação (NRC) e país.",
+      "Confirme que está ativo. Para vender na bomba, o frentista usa o cartão e dispensa uma conta de acesso ao programa.",
+      "Escolha um cartão disponível, registe um novo com o leitor ou introduza o número manualmente.",
+      "Confirme o número, acrescente a data de início ou observações e crie o registo. Confira o nome e o cartão na lista."
+    ],
+    "tip": "Se o cartão não aparecer, verifique se já está atribuído ou inativo na lista de cartões RFID."
+  },
+  "enrollment": {
+    "title": "Registar um novo cartão RFID",
+    "menu": "Frentistas / Registo de cartões",
+    "intro": "Utilize o leitor para associar um cartão ao frentista.",
+    "steps": [
+      "Confirme o nome e a ligação do leitor. Teste a ligação se o leitor não estiver ligado.",
+      "Aproxime um cartão. Confira o número e a hora nas leituras pendentes. Registe a leitura correta ou descarte a incorreta.",
+      "Verifique o número, incluindo os zeros iniciais. Escolha o frentista e acrescente uma etiqueta e observações se necessário.",
+      "Registe o cartão e confirme que o número aparece junto do frentista correto."
+    ],
+    "tip": "Uma leitura pendente aguarda registo. Consulte a lista de cartões atribuídos antes de voltar a ler o cartão."
+  },
+  "tags": {
+    "title": "Rever cartões atribuídos",
+    "menu": "Frentistas / Cartões RFID",
+    "intro": "Confirme quem utiliza cada cartão.",
+    "steps": [
+      "Pesquise por número, etiqueta ou frentista. Filtre os cartões atribuídos ou por atribuir.",
+      "Verifique o estado e a coluna de atribuição. Um cartão ativo pode ainda não ter titular.",
+      "Use o lápis ou o menu da linha para consultar as alterações permitidas. Confirme o titular antes de mudar a atribuição.",
+      "Limpe a pesquisa e confirme a alteração. Exporte a lista filtrada se precisar de uma cópia."
+    ],
+    "tip": "Se um cartão se perder, confirme o número exato e avise o responsável pelo acesso às bombas antes de emitir outro."
+  },
+  "catalogue": {
+    "title": "Adicionar um produto",
+    "menu": "Produtos e inventário / Catálogo de produtos",
+    "intro": "Registe o produto, o preço e o stock inicial.",
+    "steps": [
+      "Selecione Adicionar produto. Introduza o nome, o código do artigo (SKU) e o código de barras.",
+      "Escolha a categoria, a unidade e o fornecedor. Indique o custo, o preço de venda e o IVA aplicável.",
+      "Para artigos físicos, confirme o controlo de stock, a quantidade inicial e o nível mínimo.",
+      "Guarde o produto, procure-o no catálogo e confira o preço e as quantidades."
+    ],
+    "tip": "As unidades iniciais entram na loja ao custo indicado. Se já constarem de uma guia de receção, evite contá-las duas vezes."
+  },
+  "stock": {
+    "title": "Verificar stock e níveis de reposição",
+    "menu": "Produtos e inventário / Resumo de stock",
+    "intro": "Identifique os artigos a repor.",
+    "steps": [
+      "Confira os produtos, as unidades disponíveis, as necessidades de reposição e as encomendas em aberto.",
+      "Procure o produto e compare o stock total com a quantidade disponível na loja.",
+      "Consulte os movimentos de stock para localizar receções, vendas e transferências.",
+      "Registe mudanças de local como transferências. Use os ajustes de stock para corrigir quantidades."
+    ],
+    "tip": "O stock disponível na loja exclui lotes fora de validade. Verifique o local e o lote antes de corrigir uma aparente falta."
+  },
+  "suppliers": {
+    "title": "Registar um fornecedor",
+    "menu": "Compras / Fornecedores",
+    "intro": "Prepare os dados de contacto e de compra.",
+    "steps": [
+      "Pesquise por nome ou código na lista para evitar duplicados. Abra o formulário de novo fornecedor.",
+      "Introduza o nome, o código e a categoria. Confirme que o fornecedor está ativo.",
+      "Indique a pessoa de contacto, o telefone, o correio eletrónico, a morada e as condições de pagamento.",
+      "Guarde o fornecedor e volte a procurá-lo para confirmar os dados."
+    ],
+    "tip": "Se o fornecedor não aparecer numa encomenda ou cotação, verifique se está ativo e se foi convidado."
+  },
+  "request": {
+    "title": "Enviar uma requisição de compra",
+    "menu": "Compras / Requisições de compra",
+    "intro": "Indique os produtos e quantidades necessários.",
+    "steps": [
+      "Crie uma requisição. Confirme a data, o requerente e o local.",
+      "Adicione cada artigo ou importe uma lista em bloco. Verifique as quantidades.",
+      "Acrescente observações e, se necessário, um PDF, JPG ou PNG até 5 MB. Envie a requisição.",
+      "Abra o documento da requisição (PR) na linha guardada para que o responsável o possa rever e aprovar."
+    ],
+    "tip": "A importação em bloco acrescenta linhas de artigos. Os anexos de apoio ficam guardados neste dispositivo."
+  },
+  "rfq": {
+    "title": "Pedir cotações a fornecedores",
+    "menu": "Compras / Pedidos de cotação",
+    "intro": "Crie um pedido de cotação (RFQ) a partir de uma requisição.",
+    "steps": [
+      "Escolha Novo RFQ e selecione a requisição. Confira os artigos elegíveis.",
+      "Reveja a data, o prazo de resposta e o assunto. Escolha os fornecedores a convidar.",
+      "Confira os produtos importados, as especificações, as quantidades e as unidades.",
+      "Crie o pedido, abra o documento guardado e confirme os destinatários e os artigos."
+    ],
+    "tip": "Uma requisição ausente pode aguardar aprovação, já ter sido encomendada ou não ter artigos elegíveis. Verifique o estado antes de criar outra."
+  },
+  "quote": {
+    "title": "Registar uma cotação de fornecedor",
+    "menu": "Compras / Cotações de fornecedores",
+    "intro": "Compare propostas para o mesmo pedido.",
+    "steps": [
+      "Escolha Registar cotação. Selecione o RFQ e o fornecedor.",
+      "Indique o número da proposta, a data e o prazo de validade.",
+      "Introduza os custos unitários. Confira os montantes por linha, o IVA e o total.",
+      "Guarde a cotação e compare as propostas para o mesmo pedido."
+    ],
+    "tip": "Se faltar um fornecedor, confira os convidados do RFQ. Não pode usar uma cotação rejeitada ou caducada numa encomenda."
+  },
+  "order": {
+    "title": "Criar uma encomenda",
+    "menu": "Compras / Encomendas",
+    "intro": "Confira o fornecedor e os artigos antes de encomendar.",
+    "steps": [
+      "Crie uma encomenda (PO). Se tiver uma cotação, selecione-a como origem.",
+      "Confirme as datas da encomenda e da entrega prevista. Confira os artigos importados.",
+      "Verifique os locais de armazenamento e entrega. Compare o fornecedor, as quantidades e os preços.",
+      "Crie a encomenda e procure o número da PO na lista de encomendas."
+    ],
+    "tip": "Importe de PR ou RFQ para encomendar artigos ainda pendentes. Confirme as quantidades necessárias antes de criar a PO."
+  },
+  "receive": {
+    "title": "Receber mercadorias de uma encomenda",
+    "menu": "Compras / Entregas previstas",
+    "intro": "Registe apenas as quantidades efetivamente recebidas.",
+    "steps": [
+      "Localize a PO pendente e selecione Receber mercadorias. Compare o fornecedor e os artigos com a entrega.",
+      "Indique a data de receção, o número da guia de entrega, o responsável e o local.",
+      "Introduza a quantidade recebida em cada linha. Use zero para artigos que não chegaram.",
+      "Confira o total e confirme a receção. Verifique a guia de receção (GRN) e as quantidades em falta."
+    ],
+    "tip": "A PO-0002 inclui 24 águas, 12 sumos e 6 colas. Se chegaram 10 sumos, registe 10 e deixe 2 pendentes."
+  },
+  "invoice": {
+    "title": "Registar uma fatura de fornecedor",
+    "menu": "Compras / Faturas de fornecedores",
+    "intro": "Compare a fatura com a guia de receção.",
+    "steps": [
+      "Selecione Registar fatura e escolha a GRN ainda por faturar.",
+      "Introduza o número da fatura, a data e as condições de pagamento.",
+      "Confira o custo unitário e o valor de cada linha com a fatura do fornecedor.",
+      "Adicione uma referência, observações ou o ficheiro da fatura. Guarde e confirme o valor em dívida."
+    ],
+    "tip": "A GRN-0003 do exemplo inclui 42 unidades. O subtotal de K222,00 mais K35,52 de IVA dá K257,52 a pagar."
+  },
+  "returns": {
+    "title": "Devolver mercadorias ao fornecedor",
+    "menu": "Compras / Devoluções de compras",
+    "intro": "Registe uma devolução a partir da receção original.",
+    "steps": [
+      "Crie uma devolução e selecione a GRN. Confirme o fornecedor e os artigos.",
+      "Indique a data e o motivo. Mantenha apenas os artigos a devolver.",
+      "Confira as quantidades e o valor total. Acrescente observações.",
+      "Confirme a devolução e verifique o número atribuído, as quantidades restantes e o stock."
+    ],
+    "tip": "Consulte as devoluções anteriores na GRN original. Uma quantidade já devolvida não pode ser devolvida novamente."
+  },
+  "payment": {
+    "title": "Registar um pagamento ao fornecedor",
+    "menu": "Compras / Pagamentos a fornecedores",
+    "intro": "Atualize a dívida depois de efetuar o pagamento.",
+    "steps": [
+      "Selecione Registar pagamento. Escolha a fatura e confira o saldo.",
+      "Indique o valor efetivamente pago. Num pagamento parcial, deixe o restante em dívida.",
+      "Confirme a data, a referência e o método de pagamento. Acrescente observações.",
+      "Guarde o pagamento e confira a referência e o novo saldo da fatura."
+    ],
+    "tip": "Esta operação regista um pagamento já efetuado pelos meios habituais. Consulte a lista antes de repetir um registo."
+  },
+  "shifts": {
+    "title": "Consultar um turno do posto",
+    "menu": "Gestão de turnos / Turnos do posto",
+    "intro": "Acompanhe o trabalho durante o turno e após o fecho.",
+    "steps": [
+      "Localize o turno aberto e confirme o identificador e a hora de início.",
+      "Compare os frentistas ativos e o combustível vendido com os registos do turno.",
+      "Consulte a leitura X para ver os totais provisórios. Confira os talões pendentes.",
+      "Após o fecho, localize o turno concluído na reconciliação."
+    ],
+    "tip": "Pode consultar a leitura X enquanto o trabalho continua. Abrir o resumo mantém o turno aberto."
+  },
+  "closing": {
+    "title": "Encerrar um turno",
+    "menu": "Barra superior / Encerrar turno",
+    "intro": "Confira os talões e as leituras antes do fecho.",
+    "steps": [
+      "Abra Encerrar turno e reveja o resumo. Resolva os talões por pagar na caixa.",
+      "Nas leituras das bombas, compare cada contador final com o inicial.",
+      "Introduza as medições manuais finais dos tanques em milímetros. Verifique as diferenças.",
+      "Na revisão final, confirme os totais das bombas, o stock dos tanques e os avisos antes de encerrar."
+    ],
+    "tip": "O exemplo tem seis talões por pagar. Registe os métodos de pagamento realmente usados e atualize as verificações."
+  },
+  "dayend": {
+    "title": "Fechar o dia",
+    "menu": "Gestão de turnos / Fecho diário",
+    "intro": "Conclua o dia comercial depois de resolver as pendências.",
+    "steps": [
+      "Confirme o posto, a data comercial e a hora prevista de fecho.",
+      "Execute as verificações e reveja os turnos abertos, os talões de combustível e as vendas da loja.",
+      "Resolva cada pendência no ecrã de origem. Repita as verificações.",
+      "Leia os totais finais e a mensagem de confirmação. Confirme apenas quando estiver tudo correto."
+    ],
+    "tip": "As verificações mantêm o dia aberto. A confirmação final bloqueia os registos e prepara o dia seguinte."
+  },
+  "holders": {
+    "title": "Gerir titulares de contas de combustível",
+    "menu": "Contas / Titulares de contas",
+    "intro": "Crie ou atualize a conta de um cliente.",
+    "steps": [
+      "Procure a empresa ou o número da conta antes de criar uma nova.",
+      "Abra Nova conta se o formulário estiver oculto. Selecione o tipo de conta.",
+      "Introduza os contactos, os dados de faturação e o saldo inicial.",
+      "Confira o ciclo de faturação e o estado. Crie a conta e verifique o registo."
+    ],
+    "tip": "Liquide o saldo antes de alterar o tipo de conta. Para manter o histórico de um antigo cliente, marque a conta como encerrada."
+  },
+  "debtors": {
+    "title": "Gerir devedores do sistema anterior",
+    "menu": "Contas / Devedores anteriores",
+    "intro": "Confira dívidas registadas no sistema anterior.",
+    "steps": [
+      "Pesquise por empresa ou número de conta e filtre por estado.",
+      "Para adicionar um devedor, abra o formulário de novo titular.",
+      "Registe a dívida inicial uma única vez. Confira o limite de crédito e as condições.",
+      "Use o lápis para editar. Selecione o número azul da conta para consultar os movimentos."
+    ],
+    "tip": "Se o posto não confirmar o saldo inicial, verifique a conta guardada antes de ajustar. Recriá-la pode duplicar a dívida."
+  },
+  "accounts": {
+    "title": "Consultar o resumo de contas",
+    "menu": "Contas / Contas",
+    "intro": "Acompanhe vendas, despesas e saldos.",
+    "steps": [
+      "Escolha o período no topo e consulte os totais de vendas e despesas.",
+      "Consulte Receitas e despesas ou Resultados para acompanhar a evolução.",
+      "Abra o registo de caixa e bancos e confira os saldos e movimentos.",
+      "Localize um lançamento nas transações ou consulte os relatórios para uma análise detalhada."
+    ],
+    "tip": "O saldo de caixa e bancos inclui atividade anterior. Pode diferir do resultado líquido do período."
+  },
+  "chart": {
+    "title": "Gerir o plano de contas",
+    "menu": "Contas / Contas / Plano de contas",
+    "intro": "Organize as contas por código, tipo e grupo.",
+    "steps": [
+      "Abra o plano de contas e pesquise por código ou nome.",
+      "Consulte os grupos de contas para encontrar um grupo do tipo adequado.",
+      "Indique um código único e um nome. Escolha o tipo e o grupo e guarde.",
+      "Use os saldos iniciais na configuração e o diário para registar lançamentos."
+    ],
+    "tip": "Se o código já existir, consulte primeiro a conta. Duplicar o saldo inicial altera a posição de partida."
+  },
+  "expenses": {
+    "title": "Registar uma despesa",
+    "menu": "Contas / Despesas",
+    "intro": "Identifique o gasto e confirme o registo.",
+    "steps": [
+      "Na área de registo, descreva a finalidade da despesa.",
+      "Escolha a categoria e a data. Introduza o montante na moeda indicada.",
+      "Selecione Adicionar despesa uma única vez. Confira a referência e o valor na lista.",
+      "Use os separadores de período ou a pesquisa para localizar a despesa e o menu da linha para a consultar."
+    ],
+    "tip": "O total da tabela segue os filtros. Os cartões usam os seus próprios períodos. Um dia fechado limita as alterações."
+  },
+  "banking": {
+    "title": "Selecionar turnos para depósito",
+    "menu": "Contas / Depósitos bancários",
+    "intro": "Escolha os turnos antes de contar o dinheiro.",
+    "steps": [
+      "Defina as datas, o posto e o estado do turno. Pesquise os turnos.",
+      "Confirme o número, o responsável e o horário de cada turno. Compare o numerário esperado com as vendas.",
+      "Selecione os turnos pretendidos. Confira a quantidade selecionada e os totais.",
+      "Avance para a contagem de dinheiro e confirme o turno apresentado."
+    ],
+    "tip": "No turno FT-20260502-01, as vendas somam K28 450,00 e o numerário esperado é K17 350,00. Cartões, pagamentos móveis e contas aparecem à parte."
+  },
+  "count": {
+    "title": "Contar dinheiro e preparar um depósito",
+    "menu": "Contas / Depósitos bancários / Contar dinheiro",
+    "intro": "Compare a contagem física com o numerário esperado.",
+    "steps": [
+      "Confirme o turno e o numerário esperado. Introduza a quantidade de cada nota e moeda.",
+      "Confira os totais de cada linha e o total geral. Compare o dinheiro contado com o esperado.",
+      "Imprima a folha de contagem se precisar de uma cópia em papel.",
+      "Ao preparar o depósito, confira os turnos selecionados, a conta de destino e o montante."
+    ],
+    "tip": "Para três notas de K100, introduza 3 na quantidade contada. A linha totaliza K300,00. Repor limpa a contagem em curso."
+  },
+  "reports": {
+    "title": "Localizar e exportar um relatório",
+    "menu": "Relatórios / Resumo dos relatórios",
+    "intro": "Consulte os dados e obtenha uma cópia.",
+    "steps": [
+      "Expanda Relatórios. Abra o resumo para começar pelas vendas ou escolha uma categoria.",
+      "Defina o intervalo de datas e horas. Aplique os filtros de posto e turno disponíveis.",
+      "Confira os totais e as linhas de detalhe. Um traço pode indicar um valor em falta.",
+      "Imprima ou exporte para Excel, PDF ou CSV conforme as opções permitidas pela sua função."
+    ],
+    "tip": "Compare o mesmo posto, período e tipos de transação. As vendas de combustível e da loja podem aparecer em relatórios diferentes."
+  },
+  "date": {
+    "title": "Definir um intervalo de datas e horas",
+    "menu": "Relatórios / Diferenças de caixa",
+    "intro": "Inclua todo o período que pretende analisar.",
+    "steps": [
+      "Escolha o posto e o turno se o relatório apresentar esses filtros.",
+      "Escolha um período como Hoje, Ontem ou Últimos 7 dias.",
+      "Defina as horas de início e fim. Se o turno terminar depois da meia-noite, use a data do dia seguinte.",
+      "Confira o intervalo selecionado, aplique-o e reveja os resultados."
+    ],
+    "tip": "Se faltar uma venda tardia, veja se o relatório termina antes da hora do talão ou na data errada."
+  },
+  "transactions": {
+    "title": "Localizar uma venda de um frentista",
+    "menu": "Relatórios / Transações de frentistas",
+    "intro": "Identifique o talão e confira a atribuição da venda.",
+    "steps": [
+      "Defina o início e o fim do período e restrinja as horas em torno da venda.",
+      "Pesquise por frentista, cartão, bomba ou combustível. Filtre os registos com ou sem cartão.",
+      "Compare o número do talão, a bomba, o produto, os litros, o preço e o montante.",
+      "Se faltar a atribuição, registe os dados do talão e verifique a associação do cartão."
+    ],
+    "tip": "A proporção de registos com cartão refere-se aos resultados filtrados. Um talão sem cartão não identifica por si só o operador."
+  },
+  "financial": {
+    "title": "Consultar relatórios contabilísticos",
+    "menu": "Contas / Contas / Relatórios",
+    "intro": "Escolha o relatório adequado à sua análise.",
+    "steps": [
+      "Em Contas, abra Relatórios e defina as datas.",
+      "Consulte a demonstração de resultados para receitas e despesas. Veja o balanço para ativos e passivos.",
+      "Consulte os fluxos de caixa para os movimentos de fundos e o relatório de IVA para o imposto sobre vendas.",
+      "Use o balancete para consultar contas individuais e localizar os lançamentos de origem."
+    ],
+    "tip": "Distinga os movimentos de um período do saldo numa data específica."
+  },
+  "questions": {
+    "title": "Fazer uma pergunta sobre o posto",
+    "menu": "Perguntas inteligentes",
+    "intro": "Consulte os registos do posto através de uma pergunta.",
+    "steps": [
+      "Escolha uma sugestão ou escreva a pergunta.",
+      "Selecione Perguntar. Confira a resposta e os filtros apresentados abaixo.",
+      "Leia a nota sobre os registos abrangidos pela resposta.",
+      "Selecione Todos os relatórios para encontrar um relatório detalhado."
+    ],
+    "tip": "O exemplo conta seis talões de combustível por pagar, três de gasóleo e três de gasolina sem chumbo. A pergunta exclui as vendas da loja."
+  },
+  "users": {
+    "title": "Gerir o acesso dos funcionários",
+    "menu": "Definições / Gestão de utilizadores",
+    "intro": "Atribua o acesso adequado às tarefas de cada pessoa.",
+    "steps": [
+      "Procure primeiro o funcionário. Para o pessoal das bombas, consulte também Frentistas.",
+      "Para criar um utilizador do programa, selecione Adicionar funcionário e preencha os dados.",
+      "Reveja as funções, as permissões, os postos autorizados e as regras de aprovação.",
+      "Confirme que o utilizador está ativo no posto pretendido."
+    ],
+    "tip": "A função pode limitar os menus visíveis. Contas exclusivas de caixa ficam no Caixa PDV. Partilhe o PDF com quem trabalha apenas no terminal."
+  },
+  "design": {
+    "title": "Personalizar um documento ou recibo",
+    "menu": "Definições / Design de documentos",
+    "intro": "Configure a apresentação dos documentos neste dispositivo.",
+    "steps": [
+      "Escolha o tipo de documento. Para alterar apenas um modelo, escolha Este documento.",
+      "Defina a disposição, a cor de destaque e o estilo do cabeçalho. Carregue o logótipo.",
+      "Confira os campos, as condições e o rodapé. Reveja a pré-visualização.",
+      "Guarde o design e abra um documento real no mesmo dispositivo para verificar o resultado."
+    ],
+    "tip": "Outra caixa pode precisar de configurações próprias de logótipo, recibo e impressora."
+  },
+  "backup": {
+    "title": "Criar uma cópia de segurança do dispositivo",
+    "menu": "Definições / Cópias de segurança e restauro / Criar cópia",
+    "intro": "Proteja os registos locais deste dispositivo.",
+    "steps": [
+      "Confira o posto, o modo de demonstração ou de produção e a lista de dados locais. Termine o trabalho pendente.",
+      "Crie a cópia. Introduza e confirme uma palavra-passe de pelo menos 10 caracteres. Guarde-a separada do ficheiro.",
+      "Inclua anexos de compras se necessário. Pode incluir ficheiros PDF, JPG e PNG até um total de 64 MB.",
+      "Descarregue a cópia e confirme que guardou o ficheiro .maestro. Mantenha outra cópia fora deste computador e teste a pré-visualização do restauro."
+    ],
+    "tip": "A base de dados PostgreSQL partilhada em produção precisa de uma cópia separada no servidor. Guarde cópias distintas para cada caixa."
+  },
+  "restore": {
+    "title": "Restaurar uma cópia do dispositivo",
+    "menu": "Definições / Cópias de segurança e restauro / Restaurar cópia",
+    "intro": "Reveja as alterações antes de substituir dados.",
+    "steps": [
+      "Feche as outras janelas do Maestro. Selecione Restaurar cópia, escolha um ficheiro .maestro de confiança e introduza a palavra-passe original.",
+      "Pré-visualize o restauro. Verifique a data de origem e as entradas novas, substituídas, inalteradas e ignoradas. Pare se a lista for inesperada.",
+      "Descarregue a cópia de recuperação e confirme que foi guardada. Conserve a palavra-passe. Confirme as alterações e restaure a cópia.",
+      "Recarregue o Maestro. Confira as transações recentes, os totais e os documentos antes de retomar o trabalho. Guarde a cópia de recuperação até concluir a verificação."
+    ],
+    "tip": "Os ficheiros de demonstração e produção são separados. Se a cópia não abrir, verifique o posto, o ficheiro e a palavra-passe. Não é possível repor uma palavra-passe perdida."
+  },
+  "migration": {
+    "title": "Importar dados de versões anteriores",
+    "menu": "Definições / Cópias de segurança e restauro / Migrar dados",
+    "intro": "Transfira os registos antigos e confira os resultados.",
+    "steps": [
+      "Faça uma cópia dos registos atuais. Se atualizar na mesma pasta, use o mesmo utilizador do Windows, perfil do Maestro, empresa e posto.",
+      "Selecione Migrar dados e analise esta instalação. Para uma exportação anterior de inventário ou dispositivo, escolha o ficheiro e pré-visualize a importação.",
+      "Confira as contagens. Os duplicados mantêm-se. Os conflitos e as despesas bloqueadas são ignorados. Um livro de stock associado exige um registo local vazio.",
+      "Escolha uma palavra-passe de recuperação, guarde a cópia e confirme a migração. Recarregue o Maestro e compare as entradas com a origem."
+    ],
+    "tip": "Se não encontrar registos, verifique o perfil que os criou. Copiar apenas a pasta do programa não transfere o perfil nem a base de dados partilhada do posto."
+  }
+}

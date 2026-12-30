@@ -1,157 +1,101 @@
-﻿import { useMemo, useState } from 'react';
-import { IconTag, IconGasStation, IconReceipt, IconWallet, IconDropletFilled } from '@tabler/icons-react';
-import type { EChartsOption } from 'echarts';
-import { EChart } from '@/components/charts/EChart';
-import { formatMoney, formatVolume } from '@/lib/utils/money';
-import { getLocalDayKey, useDashboardFuelSalesTrend } from '../api/dashboard.hooks';
-import type { PumpTransactionRecord } from '../api/dashboard.types';
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import { uiLabel } from '@/lib/i18n'
+import {useMemo} from 'react';
+import {IconGasStation,IconDroplet,IconReceipt,IconCoins,IconInfoCircle} from '@tabler/icons-react';
+import type {EChartsOption} from 'echarts';
+import {EChart} from '@/components/charts/EChart';
+import {formatMoney,formatVolume} from '@/lib/utils/money';
+import {defaultCurrency} from '@/config/stationDefaults';
+import type {BusinessSales} from './businessSales';
 
-const purple = ['#6351ed', '#ac73fa', '#c5bbff', '#8062da', '#d972fa'];
-const orange = ['#ff6854', '#ffa559', '#ffd2aa', '#ed885e', '#ff9893'];
-const gradients = [['#eb83ff','#265aff'], ['#ffad51','#cc55fc'], ['#48e5dd','#2586ee'], ['#ffc776','#fa5175']];
-const grade = (row: PumpTransactionRecord) => row.FuelGradeName || 'Unknown';
+const palette=['#ce004c','#657389','#14857d','#d48014','#7354af','#478ac1','#a44669'];
+const percent=(revenue:number,total:number)=>total?100*revenue/total:0;
 
-function summarize(rows: PumpTransactionRecord[], key: (row: PumpTransactionRecord) => string) {
-  const groups = new Map<string, {name: string; volume: number; revenue: number; count: number}>();
-  for (const row of rows) {
-    const name = key(row);
-    const group = groups.get(name) ?? { name, volume: 0, revenue: 0, count: 0 };
-    group.volume += Number(row.Volume) || 0;
-    group.revenue += Number(row.Amount) || 0;
-    group.count++;
-    groups.set(name, group);
-  }
-  return [...groups.values()].sort((a,b) => b.revenue - a.revenue);
+export function StationMetrics({data,unavailable}:{data:BusinessSales;unavailable:boolean}){
+  useUiLanguage();
+  const {revenue,sales,volume}=data;
+  const metrics=[
+    {label:'Total Fuel Sales',value:formatMoney(revenue),icon:IconGasStation},
+    {label:'Fuel Sold',value:formatVolume(volume),icon:IconDroplet},
+    {label:'Transactions',value:sales.length.toLocaleString(),icon:IconReceipt},
+    {label:'Average Sale',value:sales.length?formatMoney(revenue/sales.length):'—',icon:IconCoins},
+  ];
+  return <div className="bo-panel bo-totals">
+    {metrics.map(({label,value,icon:Icon})=><div key={label}>
+      <Icon/><div><span>{uiLabel(label)}</span><strong dir="ltr" title={unavailable?undefined:value}>{unavailable?'—':value}</strong></div>
+    </div>)}
+  </div>;
 }
 
-function Breakdown({ title, groups, colors }: {
-  title: string; groups: ReturnType<typeof summarize>; colors: string[];
-}) {
-  const total = groups.reduce((sum, item) => sum + item.revenue, 0);
-  const items = groups.length <= 5 ? groups : [...groups.slice(0,4), {
-    name: 'Other', revenue: groups.slice(4).reduce((sum, item) => sum + item.revenue, 0),
-  }];
-  return <section className="sales-breakdown">
-    <h3>{title}</h3>
-    <div>
-      <div className="sales-ring">
-        <EChart notMerge height="100%" option={{
-          color: colors,
-          tooltip: { trigger: 'item', renderMode: 'richText', formatter: '{b}: {d}%' },
-          series: [{ type: 'pie', radius: ['74%', '93%'], label: {show: false},
-            data: items.map(item => ({ name: item.name, value: item.revenue })) }],
-        }} />
-        <span>Total Sales<strong>{formatMoney(total)}</strong></span>
-      </div>
-      <ul>{items.map((item,i) => <li key={item.name}><i style={{background: colors[i]}}/>{item.name}
-        <b>{total ? (100 * item.revenue / total).toFixed(1) : 0}%</b></li>)}</ul>
+export function SalesOverview({data,empty}:{data:BusinessSales;empty:string}){
+  const language=useUiLanguage();
+  const option=useMemo<EChartsOption>(()=>({
+    color:palette,
+    grid:{left:5,right:12,top:16,bottom:40,containLabel:true},
+    tooltip:{trigger:'axis',confine:true,renderMode:'richText',valueFormatter:value=>formatMoney(Number(value))},
+    legend:{type:'scroll',bottom:0,left:0,itemWidth:13,itemHeight:13,itemGap:24,icon:'roundRect',
+      textStyle:{color:'#192234',fontFamily:'Segoe UI',fontSize:13,fontWeight:500}},
+    xAxis:{type:'category',data:data.labels,axisTick:{show:false},axisLine:{lineStyle:{color:'#9daabe'}},
+      axisLabel:{color:'#222939',fontFamily:'Segoe UI',hideOverlap:true}},
+    yAxis:{type:'value',splitNumber:4,splitLine:{lineStyle:{color:'#ccd3df'}},
+      axisLabel:{color:'#232b3a',fontFamily:'Segoe UI',hideOverlap:true,
+        formatter:(v:number)=>defaultCurrency.symbol+v.toLocaleString(language)}},
+    series:data.series.map(group=>({...group,name:uiLabel(group.name),type:'bar',barMaxWidth:32,barGap:'12%',itemStyle:{borderRadius:[2,2,0,0]}})),
+  }),[data,language]);
+  return <section className="bo-panel bo-trend">
+    <div className="bo-caption"><h2>{uiText('ui.Sales_overview')}</h2>
+      <span className="bo-info" tabIndex={0} title={uiText('ui.Fuel_revenue_by_grade_for_the_selected_dates_Select_a_legend_ite')}><IconInfoCircle/></span>
+      {!empty&&<strong>{formatMoney(data.revenue)}</strong>}
     </div>
+    {empty?<div className="bo-empty">{empty}</div>:<div className="bo-plot"><EChart notMerge height="100%" option={option}/></div>}
   </section>;
 }
 
-interface Props {
-  day: string;
-  today: string;
-  onDayChange: (value: string) => void;
-  rows?: PumpTransactionRecord[];
-  failed: boolean;
+export function GradeSales({data,empty}:{data:BusinessSales;empty:string}){
+  useUiLanguage();
+  const {products,revenue}=data;
+  let offset=0;
+  const stops=[...products].reverse().map(({revenue:amount},i)=>{
+    const start=offset;
+    offset+=percent(amount,revenue);
+    return palette[(products.length-i-1)%palette.length]+' '+start+'% '+offset+'%';
+  });
+  return <section className="bo-panel">
+    <h2>{uiText('ui.Sales_by_fuel_grade')}</h2>
+    {empty?<div className="bo-empty">{empty}</div>:<div className="bo-grades">
+      <div className="bo-ring" style={{background:revenue?'conic-gradient('+stops.join(',')+')':'#e4e8ef'}}>
+        <div><b>{formatMoney(revenue)}</b>{uiText('ui.Total_sales')}</div>
+      </div>
+      <div className="bo-legend">{products.map((item,i)=><div key={item.name}>
+        <i style={{background:palette[i%palette.length]}}/><span title={uiLabel(item.name)}>{uiLabel(item.name)}</span>
+        <b>{percent(item.revenue,revenue).toFixed(1)}%</b><small>{formatMoney(item.revenue)}</small>
+      </div>)}</div>
+    </div>}
+  </section>;
 }
 
-export function StationMetrics({day, today, onDayChange, rows, failed}: Props) {
-  const [page, setPage] = useState(0);
-  const [days, setDays] = useState(7);
-  const history = useDashboardFuelSalesTrend(day, days);
-  const products = useMemo(() => summarize(rows ?? [], grade), [rows]);
-  const lastPage = Math.max(0, Math.ceil(products.length / 3) - 1);
-  const currentPage = Math.min(page, lastPage);
-  const pumps = useMemo(() => summarize(rows ?? [], row => 'Pump ' + String(row.Pump).padStart(2,'0')), [rows]);
-  const revenue = products.reduce((sum,g) => sum + g.revenue, 0);
-  const volume = products.reduce((sum,g) => sum + g.volume, 0);
-  const date = new Date(day + 'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  const metrics = [
-    {label:'Total Fuel Sales', value:formatMoney(revenue), icon:IconTag},
-    {label:'Fuel Sold', value:formatVolume(volume), icon:IconGasStation},
-    {label:'Transactions', value:rows?.length.toLocaleString(), icon:IconReceipt},
-    {label:'Average Sale', value:rows?.length ? formatMoney(revenue / rows.length) : '-', icon:IconWallet},
-  ];
-  const trend = useMemo(() => {
-    const dates = Array.from({length:days}, (_,index) => {
-      const d = new Date(day + 'T12:00:00');
-      d.setDate(d.getDate() - days + index + 1);
-      return d;
-    });
-    const keys = dates.map(getLocalDayKey);
-    const series = new Map<string,number[]>();
-    let total = 0;
-    for (const sale of history.data?.data ?? []) {
-      const index = keys.indexOf(getLocalDayKey(new Date(sale.DateTime)));
-      if (index < 0) continue;
-      const values = series.get(grade(sale)) ?? Array(days).fill(0);
-      const amount = Number(sale.Amount) || 0;
-      values[index] += amount;
-      total += amount;
-      series.set(grade(sale), values);
-    }
-    const option: EChartsOption = {
-      grid: {left:8, right:6, top:14, bottom:45, containLabel:true},
-      tooltip: {trigger:'axis', renderMode:'richText', valueFormatter: value => formatMoney(Number(value))},
-      legend: {type:'scroll', bottom:0, left:5, itemWidth:11, itemHeight:11, textStyle:{color:'#393557'}},
-      xAxis: {type:'category', data:dates.map(d => d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})),
-        axisTick:{show:false}, axisLine:{show:false}, axisLabel:{color:'#807d9c',hideOverlap:true}},
-      yAxis: {type:'value', splitNumber:4, splitLine:{lineStyle:{color:'#f1f0f7'}}, axisLabel:{color:'#807d9c',hideOverlap:true}},
-      series: [...series].map(([name,data],i) => {
-        const [top,bottom] = gradients[i % gradients.length];
-        return { type:'bar', name, data, barMaxWidth:15, barGap:'15%', itemStyle:{
-          borderRadius:[6,6,0,0], color:{type:'linear', x:0,y:0,x2:0,y2:1,
-            colorStops:[{offset:0,color:top},{offset:1,color:bottom}]},
-        }};
-      }),
-    };
-    return { total, option };
-  }, [day, days, history.data]);
-  const empty = failed ? 'Sales unavailable' : !rows ? 'Loading sales…' : 'No sales for this date';
-  return <div className="pos-grid">
-    <section className="sales-panel sales-overview">
-      <div className="sales-heading"><h2>Sales Overview</h2>
-        <input aria-label="Sales date" type="date" max={today} value={day}
-          onChange={event => { if (event.target.validity.valid) onDayChange(event.target.value); }} />
-      </div>
-      <div className="sales-heading">
-        <strong>{history.data ? formatMoney(trend.total) : '-'}</strong>
-        <div className="sales-period">{[30,14,7,1].map(n => <button key={n} aria-pressed={days === n}
-          onClick={() => setDays(n)}>{n === 1 ? '1 day' : n + ' days'}</button>)}</div>
-      </div>
-      {history.isError ? <p role="alert">Sales history unavailable</p> :
-        <div className="trend-canvas"><EChart notMerge option={trend.option} height="100%" loading={history.isLoading} /></div>}
-    </section>
-    <section className="pos-metrics" aria-label={'Sales for ' + date}>
-      {metrics.map(({label,value,icon:Icon}) => <div key={label}><Icon/><span>{label}</span><strong>{rows ? value : '-'}</strong></div>)}
-    </section>
-    <section className="sales-products">
-      <div className="sales-heading"><h2>Top Selling Products</h2>
-        {day === today ? <span>Today · {date}</span> :
-          <button onClick={() => onDayChange('')}>{date} · Reset to today</button>}
-      </div>
-      <div className="sales-table"><table>
-        <thead><tr><th>Product Name</th><th>Total Sold</th><th>Revenue</th><th>Transactions</th></tr></thead>
-        <tbody>{products.slice(currentPage * 3, currentPage * 3 + 3).map((item,i) => <tr key={item.name}>
-          <td><IconDropletFilled color={purple[i % purple.length]}/>{item.name}</td>
-          <td>{formatVolume(item.volume)}</td><td>{formatMoney(item.revenue)}</td><td>{item.count}</td>
-        </tr>)}</tbody>
-      </table></div>
-      {lastPage > 0 && <div className="product-pages">
-        <button disabled={!currentPage} onClick={() => setPage(currentPage - 1)}>Previous</button>
-        {currentPage + 1} / {lastPage + 1}
-        <button disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>Next</button>
-      </div>}
-      {!products.length && <p>{empty}</p>}
-    </section>
-    <section className="sales-panel sales-split">
-      <h2>Sales Breakdown · {day === today ? 'Today' : date}</h2>
-      {products.length ? <>
-        <Breakdown title="Sales by Fuel Grade" groups={products} colors={purple}/>
-        <Breakdown title="Sales by Pump" groups={pumps} colors={orange}/>
-      </> : <p>{empty}</p>}
-    </section>
+export function PumpSales({data,empty}:{data:BusinessSales;empty:string}){
+  useUiLanguage();
+  return <section className="bo-panel">
+    <h2>{uiText('ui.Sales_by_pump')}</h2>
+    {empty?<div className="bo-empty">{empty}</div>:<div className="bo-pumps">{data.pumps.map(item=>{
+      const share=percent(item.revenue,data.revenue);
+      const pump=item.name.replace(/^Pump(?= \d+$)/,uiLabel)
+      return <div key={item.name} title={pump+' · '+formatMoney(item.revenue)+' · '+formatVolume(item.volume)}>
+        <span>{pump}</span><div><i style={{width:share+'%'}}/></div><span>{share.toFixed(1)}%</span>
+      </div>;
+    })}</div>}
+  </section>;
+}
+
+export function ProductList({data,empty}:{data:BusinessSales;empty:string}){
+  useUiLanguage();
+  return empty?<div className="bo-empty">{empty}</div>:<div className="bo-products">
+    <table className="plain-table" aria-label={uiText('ui.Top_selling_products')}><thead>
+      <tr><th>{uiText('common.product')}</th><th>{uiText('common.volume')}</th><th>{uiText('reports.dailySalesSummary.revenue')}</th><th>{uiText('nav.transactions')}</th></tr>
+    </thead><tbody>
+      {data.products.map(item=><tr key={item.name}><th scope="row"><span><IconGasStation/>{uiLabel(item.name)}</span></th>
+        <td>{formatVolume(item.volume)}</td><td>{formatMoney(item.revenue)}</td><td>{item.count.toLocaleString()}</td></tr>)}
+    </tbody></table>
   </div>;
 }

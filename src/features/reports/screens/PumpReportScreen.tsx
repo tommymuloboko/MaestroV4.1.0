@@ -1,9 +1,11 @@
+import { reportNote } from '../reportLanguage';
+﻿import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
 import {reportStart} from '../smartReportSearch';
 import { GradeTotals } from '../components/GradeTotals';
 import { gradeTotals,rowTotals } from '../gradeTotals';
 import { ReportPeriod } from '../components/ReportPeriod';
 import { type Range, periodLabel, periodDays } from '../fuelData';
-﻿import { useEffect,useState } from 'react';
+import { useEffect,useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Alert,Loader } from '@mantine/core';
@@ -20,6 +22,7 @@ import { logKey } from '../usePumpLog';
 import './fuelReports.css';
 
 export function PumpReportScreen({report}:{report:PumpReport}){
+  useUiLanguage();
   const {slug,title,description,icon:Icon}=report;
   const {user}=useAuth();
   const station=user?.stationId || getStoredStationId() || '';
@@ -101,8 +104,8 @@ export function PumpReportScreen({report}:{report:PumpReport}){
   }
   return <div className="fuel-reports" id="report-content">
     <div className="fr-head">
-      <div><Link className="no-print" to={'/reports?library=pumps&day='+day}>← Forecourt &amp; Pump Reports</Link>
-        <h1>{title}</h1><span>{description}</span></div>
+      <div><Link className="no-print" to={'/reports?library=pumps&day='+day}>{uiText('ui.Forecourt_Pump_Reports_2')}</Link>
+        <h1>{uiLabel(title)}</h1><span>{uiLabel(description)}</span></div>
       <div className="fr-tools no-print">
         <ReportActions title={title} totals={[gradeSummary]} file={slug+'_'+day} disabled={loading || failed || !sheet.rows.length}
           sheet={{headers:['Station','Date',...sheet.headers],rows:sheet.rows.map(row=>[stationName,scope,...row])}}/>
@@ -110,30 +113,30 @@ export function PumpReportScreen({report}:{report:PumpReport}){
     </div>
     <div className="fr-tools fr-box no-print">
       <ReportPeriod value={period} change={v=>{setPeriod(v);setParams({day:v.to});setPump('');setSelected('');setError('');}}/>
-      <select aria-label="Pump" value={pump} onChange={e=>{setPump(e.target.value);setSelected('');}}>
-        <option value="">All pumps</option>
-        {pumps.map(n=><option key={n} value={n}>Pump {n}</option>)}
+      <select aria-label={uiText('common.pump')} value={pump} onChange={e=>{setPump(e.target.value);setSelected('');}}>
+        <option value="">{uiText('ui.All_pumps')}</option>
+        {pumps.map(n=><option key={n} value={n}>{uiText('common.pump') + ' '}{n}</option>)}
       </select>
-      <button onClick={()=>{if(!monitoring) void sales.refetch();if(tagging||monitoring) void reload();}}>Refresh</button>
-      {live && <span>Updates every 10 seconds</span>}
-      {monitoring && <span>Local history · Up to 7 days and 3,000 records per day</span>}
+      <button onClick={()=>{if(!monitoring) void sales.refetch();if(tagging||monitoring) void reload();}}>{uiText('common.refresh')}</button>
+      {live && <span>{uiText('ui.Updates_every_10_seconds')}</span>}
+      {monitoring && <span>{uiText('ui.Local_history_Up_to_7_days_and_3_000_records_per_day')}</span>}
     </div>
-    {error && <Alert color="orange">{error}</Alert>}
-    {loading?<Loader color="pink"/>:failed?<Alert color="red">Report unavailable. Refresh to retry.</Alert>:<>
+    {error && <Alert color="orange">{uiLabel(error)}</Alert>}
+    {loading?<Loader color="pink"/>:failed?<Alert color="red">{uiText('ui.Report_unavailable_Refresh_to_retry')}</Alert>:<>
       {tagging && <section className="fr-box no-print">
-        <p>Label an existing transaction as {slug==='pump-tests'?'a pump test':'a manual POS entry'}. Labels stay on this device and do not change recorded sales.</p>
-        <div className="fr-tools"><select className="pump-choice" aria-label="Select transaction" value={selected} onChange={e=>setSelected(e.target.value)}>
-          <option value="">Select transaction</option>
-          {rows.map(t=><option key={transactionKey(t)} value={transactionKey(t)}>{t.date_time} · Pump {t.pump} · #{t.transaction_no} · {t.volume} L {labels.includes(transactionKey(t))?'✓':''}</option>)}
+        <p>{uiText('ui.Label_an_existing_transaction_as') + ' '}{slug==='pump-tests'?uiText('ui.a_pump_test'):uiText('ui.a_manual_POS_entry')}{uiText('ui.Labels_stay_on_this_device_and_do_not_change_recorded_sales')}</p>
+        <div className="fr-tools"><select className="pump-choice" aria-label={uiText('shifts.cashUpModal.selectTransaction')} value={selected} onChange={e=>setSelected(e.target.value)}>
+          <option value="">{uiText('shifts.cashUpModal.selectTransaction')}</option>
+          {rows.map(t=><option key={transactionKey(t)} value={transactionKey(t)}>{t.date_time}{' ' + uiText('ui.Pump') + ' '}{t.pump} · #{t.transaction_no} · {t.volume} L {labels.includes(transactionKey(t))?'✓':''}</option>)}
         </select>
-        <button disabled={!selected || !station} onClick={toggleLabel}>{labels.includes(selected)?'Remove label':'Add label'}</button></div>
+        <button disabled={!selected || !station} onClick={toggleLabel}>{labels.includes(selected)?uiText('ui.Remove_label'):uiText('ui.Add_label')}</button></div>
       </section>}
       <section className="fr-box">
         <h2><Icon/>{stationName} · {scope}{pump?' · Pump '+pump:''}</h2>
-        {sheet.note && <p>{sheet.note}</p>}
-        {tagging && <p>Locally labeled transactions only.</p>}
+        {sheet.note && <p>{reportNote(sheet.note??"")}</p>}
+        {tagging && <p>{uiText('ui.Locally_labeled_transactions_only')}</p>}
         <GradeTotals summary={gradeSummary}/>
-        {sheet.rows.length?<><p>{sheet.rows.length} records</p><ReportTable sheet={sheet}/></>:<p>{monitoring?'No observations recorded on this device for this selection.':'No matching transactions.'}</p>}
+        {sheet.rows.length?<><p>{sheet.rows.length}{' ' + uiText('ui.records')}</p><ReportTable sheet={sheet}/></>:<p>{monitoring?uiText('ui.No_observations_recorded_on_this_device_for_this_selection'):uiText('ui.No_matching_transactions_2')}</p>}
       </section>
     </>}
   </div>;

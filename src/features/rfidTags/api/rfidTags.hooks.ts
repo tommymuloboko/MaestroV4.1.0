@@ -3,6 +3,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { env } from '@/config/env';
 import {
   getRfidTags,
   getRfidTag,
@@ -26,6 +27,18 @@ export const rfidTagKeys = {
 } as const;
 
 // ─── Queries ────────────────────────────────────────────────────
+
+export function useStationRfidTags(company: string, station: string) {
+  return useQuery({
+    queryKey: [...rfidTagKeys.lists(), env.apiUrl, company, station],
+    queryFn: () => getRfidTags(),
+    select: tags => tags.filter(tag =>
+      (!tag.station_id || tag.station_id === station) && (!tag.company_id || tag.company_id === company)),
+    enabled: !!station && !!company,
+    refetchInterval: 3000,
+    retry: false,
+  });
+}
 
 export function useRfidTags(params?: { is_active?: boolean; assigned?: boolean }) {
   return useQuery({

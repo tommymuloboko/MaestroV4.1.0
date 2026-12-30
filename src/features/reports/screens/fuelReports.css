@@ -1,9 +1,4 @@
-﻿.reports-shell .fc-nav .mantine-ScrollArea-root a {min-height:clamp(28px,4.3vh,46px);padding-block:4px!important}
-.reports-shell .fc-nav .mantine-ScrollArea-root a[data-report] {min-height:clamp(23px,3.2vh,36px);padding:3px 5px!important}
-.reports-shell .fc-nav .mantine-ScrollArea-root a[data-report] p {font-size:13px;line-height:1.2;font-weight:500}
-.reports-shell [data-report=active] {background:#ffedf6!important;color:#d30058!important;border-color:transparent!important}
-.reports-shell [data-report=active] svg {color:inherit!important}
-.reports-shell main {min-width:0}
+﻿.reports-shell main {min-width:0}
 .fuel-reports {
   --space:clamp(12px,1.4vw,20px);--pink:#f00062;--border:#e2e8f3;
   display:flex;flex-direction:column;gap:var(--space);padding:0;

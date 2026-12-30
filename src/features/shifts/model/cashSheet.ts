@@ -1,4 +1,5 @@
 import type {ShiftPtsSaleDto} from '../api/stationShifts.api';
+import {defaultCurrency,stationNotes} from '@/config/stationDefaults';
 
 export type Sheet = Record<string,string>;
 export const methods=['Cash','Card','Mobile Money','Account / Credit'];
@@ -17,6 +18,8 @@ function method(label:string){
 }
 
 export function groupSales(rows:ShiftPtsSaleDto[],_assignments:{pump_id:number;full_name:string}[]){
+  // A later pump assignment cannot change the attendant on an existing ticket.
+  void _assignments;
   const team=new Map<string,{id:string;name:string;pumps:Set<number>;count:number;volume:number;sales:number;payments:number[];unknown:boolean}>();
   for(const t of rows){
     const pump=Number(t.Pump??t.pump);
@@ -65,10 +68,13 @@ export function cashSheet(team:ReturnType<typeof groupSales>,sheet:Sheet,total:n
   return {people,system,cashCount,banking,counted,declared,variance};
 }
 
-// Store face values in ngwee so coin arithmetic stays exact.
+// Preserve the original order for indexed Zambian cash sheets.
 export const faces=[50000,20000,10000,5000,2000,1000,500,200,100,50,10,5];
-export const faceLabel=(face:number)=>face>=100?'K'+face/100:face+' ngwee';
+export const shiftFaces=()=>defaultCurrency.code==='ZMW'?faces:[...stationNotes().map(n=>n*100),1];
+export const faceLabel=(face:number)=>face>=100?defaultCurrency.symbol+face/100:
+  defaultCurrency.code==='ZMW'?face+' ngwee':'Other cash (× 0.01)';
 export function attendantCount(sheet:Sheet,id:string){
+  const faces=shiftFaces();
   const quantities=faces.map((_,i)=>sheet['n:'+id+':'+i]??'');
   const total=quantities.some(q=>q!=='')?faces.reduce((n,face,i)=>n+face*Number(quantities[i]),0)/100:null;
   return {quantities,total};
@@ -77,13 +83,14 @@ export function attendantCount(sheet:Sheet,id:string){
 // Each attendant contributes a quantity per face value. Cash entered as
 // a single amount has no reliable note breakdown and stays separate.
 export function bankingCount(sheet:Sheet){
+  const faces=shiftFaces();
   const quantities=faces.map(()=>0);
   for(const [key,value] of Object.entries(sheet)){
     const match=/^n:.+:([0-9]|10|11)$/.exec(key);
-    if(match&&/^\d{1,7}$/.test(value))quantities[Number(match[1])]+=Number(value);
+    if(match&&Number(match[1])<quantities.length&&/^\d{1,7}$/.test(value))quantities[Number(match[1])]+=Number(value);
   }
   const rows=faces.map((face,i)=>({face,quantity:quantities[i],amount:face*quantities[i]/100}));
-  const notes=sum(rows.slice(0,6).map(row=>row.amount));
-  const coins=sum(rows.slice(6).map(row=>row.amount));
+  const notes=sum(rows.filter(row=>row.face>=1000).map(row=>row.amount));
+  const coins=sum(rows.filter(row=>row.face<1000).map(row=>row.amount));
   return {rows,notes,coins,total:cents(notes+coins)};
 }

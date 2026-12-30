@@ -1,4 +1,6 @@
 export const examples=[
+ 'What is the peak hour for this station?',
+ 'Which hour had the highest sales today?',
  'Which pump sold the most diesel this week?',
  'How much did we sell today?',
  'Which attendant sold the most litres this month?',
@@ -36,6 +38,7 @@ export function interpret(text:string,now=new Date()){
  if(typeof text!=='string'||text.length>300)return null
  const q=text.trim().toLowerCase(),dates=period(q,now)
  if(!dates||/\b(?:cash|credit) sales\b/.test(q)||/\b(profit\w*|margin\w*|variance|lost|loss\w*|customers?|accounts?|vehicle\w*|atg|tanks?|stock|dips?|ullage|temperature|shop|payment\w*|compare|forecast|refund\w*|branches|stations|vat|card|mobile)\b/.test(q))return null
+ const hourly=/\b(?:peak|busiest|quietest|which|what) (?:sales |trading |transaction )?hours?\b|\b(?:by hour|hourly|when .*busiest)\b/.test(q)
  const fuel=q.match(/\b(diesel|petrol|kerosene|paraffin|lpg|unleaded)\b/)?.[1]||''
  const pump=Number(q.match(/\bpump\s*#?\s*(\d+)\b/)?.[1]||0)
  const unpaid=/\b(unpaid|outstanding)\b/.test(q)
@@ -45,15 +48,20 @@ export function interpret(text:string,now=new Date()){
    /litres?|liters?|volume|dispensed|pumped/.test(q)?'litres':
    /how many|number of|count|transactions?|tickets?/.test(q)&&/sales?|transactions?|tickets?|fills?|unpaid/.test(q)?'transactions':
    /revenue|income|takings|money|worth|value|amount|how much|sales?/.test(q)&&/sales?|revenue|income|takings|sell|sold|fuel|unpaid|diesel|petrol/.test(q)?'fuel sales':
-   /\bsold\b/.test(q)?'litres':unpaid?'transactions':null
+   hourly?'transactions':/\bsold\b/.test(q)?'litres':unpaid?'transactions':null
  if(!metric||metric==='cash shortage'&&dates.label==='current shift'||paid&&unpaid||pump>2147483647||/how many (pumps|attendants|cashiers)/.test(q))return null
  const journal=metric==='discounts'||metric==='voids'||metric==='cash shortage'
- const group=/by day|daily|which day/.test(q)?'day':/attendant|staff/.test(q)?'attendant':
+ if(hourly&&/attendant|staff|cashier|by day|daily/.test(q))return null
+ const group=hourly?'hour':/by day|daily|which day/.test(q)?'day':/attendant|staff/.test(q)?'attendant':
    /\bpumps?\b/.test(q)?'pump':/cashier/.test(q)?'cashier':/who/.test(q)?journal?'cashier':'attendant':
    journal?'cashier':'fuel'
  if(journal&&(fuel||pump||unpaid||paid||!['cashier','day'].includes(group))||!journal&&group==='cashier')return null
- return {metric,group,dates,fuel,pump,unpaid,paid,journal,lowest:/least|fewest|lowest|smallest/.test(q),
-   rank:/\b(which|who|most|highest|least|fewest|lowest|smallest|top|best|biggest)\b/.test(q)}
+ return {metric,group,dates,fuel,pump,unpaid,paid,journal,lowest:/least|fewest|lowest|smallest|quietest/.test(q),
+   rank:hourly||/\b(which|who|most|highest|least|fewest|lowest|smallest|top|best|biggest)\b/.test(q)}
+}
+export function hourLabel(stamp:string){
+ const hour=stamp.slice(11,13)
+ return hour+':00–'+String((Number(hour)+1)%24).padStart(2,'0')+':00'
 }
 export type Plan=NonNullable<ReturnType<typeof interpret>>
 export type Row={label:string,value:number}
@@ -75,10 +83,13 @@ export function respond(plan:Plan|null,rows:Row[],symbol='K'){
  const when=dates.label==='current shift'?'during the current shift':dates.label.startsWith('last ')&&/\d/.test(dates.label)?'over the '+dates.label:dates.label
  const leader=top?.label+(ties>1?' and '+(ties-1)+' more tied for':' had')
  const answer=!top?'No matching records for '+dates.label+'.':
+   plan.group==='hour'?(ties>1?sorted.slice(0,ties).map(r=>r.label).join(', ')+' tied for':top.label+' had')+
+     ' the '+(metric==='transactions'?(lowest?'fewest':'most'):(lowest?'lowest':'highest'))+' '+description+
+     ' '+when.replace(' (assumed)','')+' — '+fmt(top.value)+(ties>1?' each.':'.'):
    rank&&metric==='litres'&&!paid&&!unpaid&&ties===1?top.label+' sold the '+(lowest?'least':'most')+' '+(plan.fuel||'fuel')+' '+when+' — '+fmt(top.value)+'.':
    rank?leader+' the '+(lowest?'lowest':'highest')+' '+description+' '+when+' — '+fmt(top.value)+'.':
    'Total '+description+' '+when+' — '+fmt(total)+'.'
- return {answer,plan,source,total:fmt(total),groups:sorted.length,rows:sorted.slice(0,15).map(r=>({...r,display:fmt(r.value)}))}
+ return {answer,plan,source,total:fmt(total),groups:sorted.length,rows:sorted.slice(0,plan.group==='hour'?24:15).map(r=>({...r,display:fmt(r.value)}))}
 }
 export type Answer=ReturnType<typeof respond>|ReturnType<typeof tankAnswer>
 export const tankExamples=[

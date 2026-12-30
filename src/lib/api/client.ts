@@ -1,5 +1,6 @@
 import { env } from '@/config/env';
-import { getStoredTokens } from '@/lib/storage/secureStore';
+import { getStoredTokens, getStoredUser } from '@/lib/storage/secureStore';
+import { record, tillId } from '@/features/access/activity';
 import { ApiError } from './errors';
 
 interface RequestOptions extends RequestInit {
@@ -12,8 +13,31 @@ interface RequestOptions extends RequestInit {
 // request can return 401 at the same moment. Without this flag each one would
 // dispatch multiple session-expired events, causing React to call logout() many times.
 let _isHandling401 = false;
+const lastFailure=new Map<string,number>();
 
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+  const method=options.method??'GET';
+  const user=getStoredUser();
+  // Never retain bodies, query parameters, credentials or references.
+  const target=endpoint.split('?')[0].split('/').map(s=>/^[a-z-]{1,35}$/i.test(s)?s:s?'…':'').join('/');
+  const action=method+' '+target;
+  const poll=method==='GET'||target==='/handover/pos/cart'||target==='/auth/refresh';
+  try{
+    const result=await send<T>(endpoint,options);
+    if(!poll&&user)record('Station request',action,'completed',user);
+    lastFailure.delete(action);
+    return result;
+  }catch(error){
+    const now=Date.now();
+    if(user&&(!poll||now-(lastFailure.get(action)??0)>300000)){
+      lastFailure.set(action,now);
+      record('Station request',action,error instanceof ApiError?'HTTP '+error.statusCode:'failed',user);
+    }
+    throw error;
+  }
+}
+
+async function send<T>(endpoint:string,options:RequestOptions):Promise<T>{
   const { params, skipAuthRedirect, ...init } = options;
 
   let url = `${env.apiUrl}${endpoint}`;
@@ -32,6 +56,9 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   }
 
   const tokens = getStoredTokens();
+  if(tokens?.accessToken&&!endpoint.startsWith('/auth/')){
+    url+=(url.includes('?')?'&':'?')+'_maestroTill='+encodeURIComponent(tillId());
+  }
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',

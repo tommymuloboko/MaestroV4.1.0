@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 /**
  * VehiclesTab - Vehicle list for a debtor, wired to /api/vehicles.
  * Columns: number_plate, mileage, tank_capacity, fuel_type, is_active
@@ -20,6 +21,7 @@ interface Props {
 const FUEL_TYPES = ['Diesel', 'Petrol', 'Unleaded', 'Paraffin', 'LPG'];
 
 export function VehiclesTab({ debtorId }: Props) {
+  useUiLanguage();
     const { data: vehicles, isLoading } = useDebtorVehicles(debtorId);
     const addVehicle = useAddVehicle();
     const updateVehicle = useUpdateVehicle();
@@ -69,15 +71,15 @@ export function VehiclesTab({ debtorId }: Props) {
             if (editingId) {
                 payload.debtor_id = debtorId;
                 await updateVehicle.mutateAsync({ id: editingId, data: payload });
-                notifications.show({ color: 'green', title: 'Updated', message: 'Vehicle updated.' });
+                notifications.show({ color: 'green', title: uiText('ui.Updated'), message: uiText('ui.Vehicle_updated') });
             } else {
                 await addVehicle.mutateAsync({ debtorId, data: payload });
-                notifications.show({ color: 'green', title: 'Added', message: 'Vehicle added.' });
+                notifications.show({ color: 'green', title: uiText('ui.Added'), message: uiText('ui.Vehicle_added') });
             }
             setModalOpen(false);
             resetForm();
         } catch (e) {
-            notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Error' });
+            notifications.show({ color: 'red', title: uiText('debtors.failed'), message: e instanceof Error ? e.message : uiText('attendants.missingContextTitle') });
         }
     };
 
@@ -85,9 +87,9 @@ export function VehiclesTab({ debtorId }: Props) {
         if (!confirm(`Remove vehicle ${v.number_plate}?`)) return;
         try {
             await removeVehicle.mutateAsync({ debtorId, vehicleId: v.id });
-            notifications.show({ color: 'green', title: 'Removed', message: `${v.number_plate} removed.` });
+            notifications.show({ color: 'green', title: uiText('ui.Removed'), message: `${v.number_plate} removed.` });
         } catch (e) {
-            notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Error' });
+            notifications.show({ color: 'red', title: uiText('debtors.failed'), message: e instanceof Error ? e.message : uiText('attendants.missingContextTitle') });
         }
     };
 
@@ -98,20 +100,18 @@ export function VehiclesTab({ debtorId }: Props) {
     return (
         <>
             <Group justify="space-between" mb="md">
-                <Text fw={600}>Vehicles</Text>
-                <Button size="sm" leftSection={<IconPlus size={14} />} onClick={openAdd}>
-                    Add Vehicle
-                </Button>
+                <Text fw={600}>{uiText('debtors.tabVehicles')}</Text>
+                <Button size="sm" leftSection={<IconPlus size={14} />} onClick={openAdd}>{uiText('debtors.vehicles.addVehicle')}</Button>
             </Group>
 
             <Table striped highlightOnHover>
                 <Table.Thead>
                     <Table.Tr>
-                        <Table.Th>Number Plate</Table.Th>
-                        <Table.Th ta="right">Mileage (km)</Table.Th>
-                        <Table.Th ta="right">Tank (L)</Table.Th>
-                        <Table.Th>Fuel Type</Table.Th>
-                        <Table.Th>Status</Table.Th>
+                        <Table.Th>{uiText('debtors.vehicles.colPlate')}</Table.Th>
+                        <Table.Th ta="right">{uiText('debtors.vehicles.colMileage')}</Table.Th>
+                        <Table.Th ta="right">{uiText('debtors.vehicles.colTank')}</Table.Th>
+                        <Table.Th>{uiText('debtors.vehicles.colFuelType')}</Table.Th>
+                        <Table.Th>{uiText('settings.attendantsPanel.colStatus')}</Table.Th>
                         <Table.Th />
                     </Table.Tr>
                 </Table.Thead>
@@ -124,7 +124,7 @@ export function VehiclesTab({ debtorId }: Props) {
                             <Table.Td>{v.fuel_type}</Table.Td>
                             <Table.Td>
                                 <Badge color={v.is_active ? 'green' : 'gray'} size="sm">
-                                    {v.is_active ? 'Active' : 'Inactive'}
+                                    {v.is_active ? uiText('settings.attendantsPanel.tagActive') : uiText('common.inactive')}
                                 </Badge>
                             </Table.Td>
                             <Table.Td>
@@ -143,46 +143,46 @@ export function VehiclesTab({ debtorId }: Props) {
             </Table>
 
             {(!vehicles || vehicles.length === 0) && (
-                <Text size="sm" c="dimmed" ta="center" py="md">No vehicles registered for this debtor</Text>
+                <Text size="sm" c="dimmed" ta="center" py="md">{uiText('debtors.vehicles.noVehicles')}</Text>
             )}
 
             {/* ── Add / Edit Vehicle Modal ── */}
             <Modal
                 opened={modalOpen}
                 onClose={() => { setModalOpen(false); resetForm(); }}
-                title={editingId ? 'Edit Vehicle' : 'Add Vehicle'}
+                title={editingId ? uiText('debtors.vehicles.editTitle') : uiText('debtors.vehicles.addVehicle')}
                 centered
             >
                 <Stack gap="sm">
                     <TextInput
-                        label="Number Plate"
-                        placeholder="e.g. ALU 1234 ZM"
+                        label={uiText('debtors.vehicles.colPlate')}
+                        placeholder={uiText('debtors.vehicles.platePlaceholder')}
                         value={numberPlate}
                         onChange={(e) => setNumberPlate(e.currentTarget.value)}
                         required
                     />
                     <NumberInput
-                        label="Mileage (km)"
-                        placeholder="Current mileage"
+                        label={uiText('debtors.vehicles.colMileage')}
+                        placeholder={uiText('debtors.vehicles.mileagePlaceholder')}
                         value={mileage}
                         onChange={(v) => setMileage(Number(v) || 0)}
                         min={0}
                     />
                     <NumberInput
-                        label="Tank Capacity (L)"
-                        placeholder="Litres"
+                        label={uiText('pos.fleet.tankCapacity')}
+                        placeholder={uiText('common.litres')}
                         value={tankCapacity}
                         onChange={(v) => setTankCapacity(v === '' ? '' : Number(v))}
                         min={0}
                     />
                     <Select
-                        label="Fuel Type"
+                        label={uiText('debtors.vehicles.colFuelType')}
                         data={FUEL_TYPES}
                         value={fuelType}
                         onChange={(v) => setFuelType(v ?? 'Diesel')}
                     />
                     <Switch
-                        label="Active"
+                        label={uiText('settings.attendantsPanel.tagActive')}
                         checked={isActive}
                         onChange={(e) => setIsActive(e.currentTarget.checked)}
                     />
@@ -192,7 +192,7 @@ export function VehiclesTab({ debtorId }: Props) {
                         onClick={handleSubmit}
                         disabled={!numberPlate.trim()}
                     >
-                        {editingId ? 'Save Changes' : 'Add Vehicle'}
+                        {editingId ? uiText('settings.attendantsPanel.saveBtn') : uiText('debtors.vehicles.addVehicle')}
                     </Button>
                 </Stack>
             </Modal>

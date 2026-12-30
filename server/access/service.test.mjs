@@ -27,6 +27,15 @@ test('presets restrict deep links and unknown roles have no defaults',()=>{
   assert.equal(allows('station manager','/monitoring/tanks'),true);
   assert.equal(roleFor('unknown'),undefined);
 });
+test('Monitoring and bookmarked nozzle links keep the same permissions',()=>{
+  for(const path of ['/monitoring','/monitoring/nozzles','/security/nozzles']){
+    for(const grant of ['security.view','pumps.configure','pumps.view'])
+      assert.equal(routeAllowed(path,action=>action===grant),true);
+    assert.equal(routeAllowed(path,action=>action==='pos.sell'),false);
+  }
+  assert.equal(routeAllowed('/monitoring/pumps',action=>action==='security.view'),false);
+  assert.equal(routeAllowed('/security',action=>action==='pumps.view'),false);
+});
 test('station assignment, revocation and company isolation are checked on every request',async()=>{
   const {service,employee,update}=setup();
   await employee();

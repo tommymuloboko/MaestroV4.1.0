@@ -1,3 +1,7 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
+import {useShiftOpeners} from '../model/useShiftOpeners';
+import {useShiftLabels} from '../model/useShiftLabels';
 import { useClosingTanks } from '../../advancedShift/useClosingTanks';
 /**
  * ShiftCashupScreen
@@ -26,6 +30,9 @@ import {
   IconArrowLeft, IconFileDownload, IconMoon,
 } from '@tabler/icons-react';
 import { Screen } from '@/layouts/Screen';
+import {useCalibration} from '../../calibration/CalibrationScreen'
+import {lookup,calibrated} from '../../calibration/engine'
+import {numeric} from '../../calibration/files'
 import { useStationShift, useShiftCashups, useCloseShift } from '../api/stationShifts.hooks';
 import { paths } from '@/routes/paths';
 
@@ -140,7 +147,7 @@ export interface DayEndReport {
 function fmt(v: number): string {
   const abs = Math.abs(v);
   const sign = v < 0 ? '-' : '';
-  return `${sign}K ${abs.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${sign}${stationCurrency.symbol} ${abs.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function todayKey(): string {
@@ -173,6 +180,7 @@ function buildDefaultDraft(shiftId: string): CashupDraft {
 // ─── Main Screen ─────────────────────────────────────────────────────────────
 
 export function ShiftCashupScreen() {
+  useUiLanguage();
   const { id: shiftId = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -182,7 +190,9 @@ export function ShiftCashupScreen() {
 
   const source = useClosingTanks();
   const [edited, setEdited] = useState(false);
+  const label=useShiftLabels();
   const shift = shiftData?.shift;
+  const openedBy=useShiftOpeners(shift?[shift]:[]);
 
   // ── State ──────────────────────────────────────────────────────────────────
   const [draftForm, setForm] = useState<CashupDraft>(() => buildDefaultDraft(shiftId));
@@ -221,27 +231,20 @@ export function ShiftCashupScreen() {
     [],
   );
 
-  const setTankDip = useCallback(
-    (fuel: 'petrol' | 'diesel', field: 'opening' | 'closing', value: number) => {
-      setForm((prev) => ({
-        ...prev,
-        tankDip: {
-          ...prev.tankDip,
-          [fuel]: { ...prev.tankDip[fuel], [field]: value },
-        },
-      }));
-    },
-    [],
-  );
-
-  // ── Load draft ─────────────────────────────────────────────────────────────
+  const charts=useCalibration()
+  const [openingInput,setOpeningInput]=useState<Record<string,string>>({})
+  const openingRows=charts.data?.tanks.map(t=>{
+    const c=calibrated(t),input=openingInput[t.id]??String(c.initial??'')
+    return {id:t.id,grade:t.grade,number:t.number,version:c.version,input,litres:lookup(c,numeric(input))?.litres}
+  })??[]
+  const openingVolume=(grade:RegExp)=>openingRows.filter(t=>grade.test(t.grade)).reduce((a,t)=>a+(t.litres??0),0)
   const handleLoadDraft = () => {
     const draft = loadDraft(shiftId);
     if (draft) {
       setEdited(true);
       setForm(draft);
       setDraftLoaded(true);
-      notifications.show({ color: 'blue', title: 'Draft Loaded', message: 'Previous cashup draft has been loaded.' });
+      notifications.show({ color: 'blue', title: uiText('ui.Draft_Loaded'), message: uiText('ui.Previous_cashup_draft_has_been_loaded') });
     }
   };
 
@@ -256,7 +259,7 @@ export function ShiftCashupScreen() {
     saveDraft(shiftId, draft);
     setHasDraft(true);
     setSavingDraft(false);
-    notifications.show({ color: 'teal', title: 'Saved as Draft', message: 'Cashup saved. You can recall it after attendant reconciliation.' });
+    notifications.show({ color: 'teal', title: uiText('ui.Saved_as_Draft'), message: uiText('ui.Cashup_saved_You_can_recall_it_after_attendant_reconciliation') });
   };
 
   // ── Close shift via API if still open ─────────────────────────────────────
@@ -268,22 +271,22 @@ export function ShiftCashupScreen() {
 
   // ── Submit & generate X-Read ───────────────────────────────────────────────
   const handleSubmit = async () => {
-    if (!completePayments(form) || !completeDips(source.tanks, form.dips ?? {})) {
-      notifications.show({color:'orange',message:'Enter Money Sold, payments and all tank closing dips before submitting.'});
+    if (!openingRows.length||openingRows.some(r=>r.litres==null)||!completePayments(form) || !completeDips(source.tanks, form.dips ?? {})) {
+      notifications.show({color:'orange',message:uiText('ui.Enter_Money_Sold_payments_and_all_tank_closing_dips_before_submi')});
       return;
     }
     if (form.actualCashCounted === 0) {
-      const yes = window.confirm('Actual Cash Counted is ZMW 0. Continue?');
+      const yes = window.confirm(`Actual Cash Counted is ${stationCurrency.code} 0. Continue?`);
       if (!yes) return;
     }
 
     setSubmitting(true);
     try {
       const captured = {
-        ...form, closingTanks: closingEntries(source.tanks, form.dips ?? {}),
+        ...form, openingRows, closingTanks: closingEntries(source.tanks, form.dips ?? {}),
         tankDip: {
-          petrol: {...form.tankDip.petrol, closing: closingVolume(/petrol|unleaded|gasoline/i)},
-          diesel: {...form.tankDip.diesel, closing: closingVolume(/diesel|gasoil/i)},
+          petrol: {...form.tankDip.petrol, opening:openingVolume(/petrol|unleaded|gasoline/i),closing: closingVolume(/petrol|unleaded|gasoline/i)},
+          diesel: {...form.tankDip.diesel, opening:openingVolume(/diesel|gasoil/i),closing: closingVolume(/diesel|gasoil/i)},
         },
       };
       saveDraft(shiftId, {...captured, status:'draft'});
@@ -313,15 +316,15 @@ export function ShiftCashupScreen() {
 
       notifications.show({
         color: 'green',
-        title: form.shiftType === 'night' ? 'Z-Read Generated' : 'X-Read Generated',
+        title: form.shiftType === 'night' ? uiText('ui.Z_Read_Generated') : uiText('ui.X_Read_Generated'),
         message: form.shiftType === 'night'
-          ? 'Night shift closed. Day End Report is ready.'
-          : 'X-Read saved. Navigate to X-Read Report to view/print.',
+          ? uiText('ui.Night_shift_closed_Day_End_Report_is_ready')
+          : uiText('ui.X_Read_saved_Navigate_to_X_Read_Report_to_view_print'),
       });
 
       navigate(paths.shiftXRead(shiftId));
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Submit Failed', message: e instanceof Error ? e.message : 'Unknown error' });
+      notifications.show({ color: 'red', title: uiText('ui.Submit_Failed'), message: e instanceof Error ? e.message : uiText('common.unknownError') });
     } finally {
       setSubmitting(false);
     }
@@ -377,7 +380,7 @@ export function ShiftCashupScreen() {
     saveDayEnd(date, dayEnd);
     notifications.show({
       color: 'violet',
-      title: 'Day End Report Ready',
+      title: uiText('ui.Day_End_Report_Ready'),
       message: `Day End Report for ${date} has been generated.`,
     });
   };
@@ -385,7 +388,7 @@ export function ShiftCashupScreen() {
   // ── Loading state ──────────────────────────────────────────────────────────
   if (loadingShift) {
     return (
-      <Screen title="Shift Cashup">
+      <Screen title={uiText('ui.Shift_Cashup')}>
         <Center h={300}><Loader size="lg" /></Center>
       </Screen>
     );
@@ -394,16 +397,14 @@ export function ShiftCashupScreen() {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <Screen
-      title="Shift End - Cashup"
+      title={uiText('ui.Shift_End_Cashup')}
       actions={
         <Group gap="sm">
           <Button
             variant="subtle"
             leftSection={<IconArrowLeft size={16} />}
             onClick={() => navigate(paths.stationShifts)}
-          >
-            Back
-          </Button>
+          >{uiText('common.back')}</Button>
 
           {hasDraft && !draftLoaded && (
             <Button
@@ -411,9 +412,7 @@ export function ShiftCashupScreen() {
               color="blue"
               leftSection={<IconFileDownload size={16} />}
               onClick={handleLoadDraft}
-            >
-              Load Draft
-            </Button>
+            >{uiText('ui.Load_Draft')}</Button>
           )}
 
           <Button
@@ -422,9 +421,7 @@ export function ShiftCashupScreen() {
             leftSection={<IconDeviceFloppy size={16} />}
             onClick={handleSaveDraft}
             loading={savingDraft}
-          >
-            Save as Draft
-          </Button>
+          >{uiText('ui.Save_as_Draft')}</Button>
 
           {xreadExists && (
             <Button
@@ -432,9 +429,7 @@ export function ShiftCashupScreen() {
               color="violet"
               leftSection={<IconFileReport size={16} />}
               onClick={() => navigate(paths.shiftXRead(shiftId))}
-            >
-              View X-Read
-            </Button>
+            >{uiText('ui.View_X_Read')}</Button>
           )}
 
           <Button
@@ -443,7 +438,7 @@ export function ShiftCashupScreen() {
             onClick={handleSubmit}
             loading={submitting}
           >
-            {form.shiftType === 'night' ? 'Submit & Z-Read' : 'Submit & X-Read'}
+            {form.shiftType === 'night' ? uiText('ui.Submit_Z_Read') : uiText('ui.Submit_X_Read')}
           </Button>
         </Group>
       }
@@ -455,15 +450,18 @@ export function ShiftCashupScreen() {
           <Paper withBorder radius="md" p="md">
             <Group justify="space-between" wrap="wrap">
               <Stack gap={2}>
-                <Text size="xs" c="dimmed">Shift ID</Text>
-                <Text size="xs" ff="monospace">{shift.id}</Text>
+                <Text size="xs" c="dimmed">{uiText('ui.Shift_ID')}</Text>
+                <Text size="xs" ff="monospace">{label(shift.id)}</Text>
               </Stack>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed">Started</Text>
+                <Text size="xs" c="dimmed">{uiText('ui.Shift_opened_by')}</Text><Text fw={600}>{openedBy(shift)}</Text>
+              </Stack>
+              <Stack gap={2}>
+                <Text size="xs" c="dimmed">{uiText('manageShifts.started')}</Text>
                 <Text fw={600}>{new Date(shift.start_datetime).toLocaleString('en-ZM', { dateStyle: 'medium', timeStyle: 'short' })}</Text>
               </Stack>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed">Status</Text>
+                <Text size="xs" c="dimmed">{uiText('settings.attendantsPanel.colStatus')}</Text>
                 <Badge
                   color={shift.status === 'open' ? 'blue' : shift.status === 'closed' ? 'orange' : 'green'}
                   variant="light"
@@ -472,7 +470,7 @@ export function ShiftCashupScreen() {
                 </Badge>
               </Stack>
               <Stack gap={2}>
-                <Text size="xs" c="dimmed">Shift Type</Text>
+                <Text size="xs" c="dimmed">{uiText('ui.Shift_Type')}</Text>
                 <SegmentedControl
                   size="xs"
                   value={form.shiftType}
@@ -488,9 +486,7 @@ export function ShiftCashupScreen() {
         )}
 
         {draftLoaded && (
-          <Alert color="blue" title="Draft Loaded" icon={<IconFileDownload size={16} />}>
-            Cashup draft loaded from previous save. Review the figures and enter Actual Cash Counted, then submit.
-          </Alert>
+          <Alert color="blue" title={uiText('ui.Draft_Loaded')} icon={<IconFileDownload size={16} />}>{uiText('ui.Cashup_draft_loaded_from_previous_save_Review_the_figures_and_en')}</Alert>
         )}
 
         {/* ── Two-column layout ── */}
@@ -498,12 +494,12 @@ export function ShiftCashupScreen() {
 
           {/* ── Left: Cash Summary ── */}
           <Paper withBorder radius="md" p="md" style={{ flex: 1, minWidth: 340 }}>
-            <Title order={5} mb="sm">Cash Summary</Title>
+            <Title order={5} mb="sm">{uiText('ui.Cash_Summary')}</Title>
 
             <Stack gap="xs">
               <NumberInput
-                label="Opening Cash Float"
-                prefix="ZMW "
+                label={uiText('xReadReport.openingCashFloat')}
+                prefix={`${stationCurrency.code} `}
                 value={form.openingCashFloat}
                 onChange={(v) => setField('openingCashFloat', Number(v) || 0)}
                 min={0}
@@ -511,15 +507,15 @@ export function ShiftCashupScreen() {
                 thousandSeparator=","
               />
 
-              <Divider label="Sales by Payment Type" labelPosition="center" my={4} />
+              <Divider label={uiText('ui.Sales_by_Payment_Type')} labelPosition="center" my={4} />
 
               <PaymentFields values={form} onChange={(key,value)=>{
                 setEdited(true);
                 setForm({...form,[key]:key === 'moneySold' ? value : value ?? 0});
               }}/>
               <NumberInput
-                label="Lubricant Sales"
-                prefix="ZMW "
+                label={uiText('dayEndReport.lubricantSales')}
+                prefix={`${stationCurrency.code} `}
                 value={form.lubricantSales}
                 onChange={(v) => setField('lubricantSales', Number(v) || 0)}
                 min={0}
@@ -527,8 +523,8 @@ export function ShiftCashupScreen() {
                 thousandSeparator=","
               />
               <NumberInput
-                label="Shop Sales"
-                prefix="ZMW "
+                label={uiText('dayEndReport.shopSales')}
+                prefix={`${stationCurrency.code} `}
                 value={form.shopSales}
                 onChange={(v) => setField('shopSales', Number(v) || 0)}
                 min={0}
@@ -538,11 +534,11 @@ export function ShiftCashupScreen() {
 
               <Divider my={4} />
 
-              <SummaryRow label="Total Sales" value={fmt(totalSales)} highlight />
+              <SummaryRow label={uiText('monitoring.totalSales')} value={fmt(totalSales)} highlight />
 
               <NumberInput
-                label="Cash Paid Outs"
-                prefix="ZMW "
+                label={uiText('dayEndReport.cashPaidOuts')}
+                prefix={`${stationCurrency.code} `}
                 value={form.cashPaidOuts}
                 onChange={(v) => setField('cashPaidOuts', Number(v) || 0)}
                 min={0}
@@ -552,11 +548,11 @@ export function ShiftCashupScreen() {
 
               <Divider my={4} />
 
-              <SummaryRow label="Expected Cash" value={fmt(expectedCash)} highlight />
+              <SummaryRow label={uiText('banking.colExpectedCash')} value={fmt(expectedCash)} highlight />
 
               <NumberInput
-                label="Actual Cash Counted"
-                prefix="ZMW "
+                label={uiText('xReadReport.actualCashCounted')}
+                prefix={`${stationCurrency.code} `}
                 value={form.actualCashCounted}
                 onChange={(v) => setField('actualCashCounted', Number(v) || 0)}
                 min={0}
@@ -567,7 +563,7 @@ export function ShiftCashupScreen() {
               <Divider my={4} />
 
               <SummaryRow
-                label="Cash Variance"
+                label={uiText('xReadReport.cashVariance')}
                 value={fmt(cashVariance)}
                 highlight
                 color={cashVariance < 0 ? 'red' : cashVariance > 0 ? 'orange' : 'green'}
@@ -581,27 +577,26 @@ export function ShiftCashupScreen() {
             {/* Tank Dip */}
             <Paper withBorder radius="md" p="md">
               <Stack>
-                <Group grow>
-                  {(['petrol','diesel'] as const).map(fuel=>
-                    <NumberInput key={fuel} label={(fuel === 'petrol' ? 'Petrol' : 'Diesel') + ' opening dip (L)'}
-                      value={form.tankDip[fuel].opening} min={0} decimalScale={2}
-                      onChange={v=>setTankDip(fuel,'opening',Number(v) || 0)}/>)}
-                </Group>
+                {openingRows.map(t=><Group grow key={t.id}>
+                  <NumberInput label={'Tank '+t.number+' opening dip (mm)'} min={0} value={t.input}
+                    onChange={v=>setOpeningInput(prev=>({...prev,[t.id]:String(v)}))}/>
+                  <NumberInput label={'Opening (L) · V'+(t.version??'—')} readOnly value={t.litres??''} hideControls/>
+                </Group>)}
                 <DipFields source={source} dips={form.dips ?? {}} onChange={value=>setField('dips',value)}/>
               </Stack>
             </Paper>
 
             {/* Quick summary card */}
             <Paper withBorder radius="md" p="md" bg={cashVariance < -100 ? 'red.0' : cashVariance === 0 ? 'gray.0' : 'orange.0'}>
-              <Title order={6} mb="xs">Quick Summary</Title>
+              <Title order={6} mb="xs">{uiText('ui.Quick_Summary')}</Title>
               <Stack gap={4}>
-                <SummaryRow label="Opening Float" value={fmt(form.openingCashFloat)} />
-                <SummaryRow label="Total Sales" value={fmt(totalSales)} />
-                <SummaryRow label="Expected Cash" value={fmt(expectedCash)} />
-                <SummaryRow label="Actual Cash" value={fmt(form.actualCashCounted)} />
+                <SummaryRow label={uiText('dayEndReport.openingFloat')} value={fmt(form.openingCashFloat)} />
+                <SummaryRow label={uiText('monitoring.totalSales')} value={fmt(totalSales)} />
+                <SummaryRow label={uiText('banking.colExpectedCash')} value={fmt(expectedCash)} />
+                <SummaryRow label={uiText('dayEndReport.actualCash')} value={fmt(form.actualCashCounted)} />
                 <Divider />
                 <SummaryRow
-                  label="Variance"
+                  label={uiText('dashboard.variance')}
                   value={fmt(cashVariance)}
                   color={cashVariance < 0 ? 'red' : cashVariance > 0 ? 'orange' : 'green'}
                   highlight
@@ -613,10 +608,8 @@ export function ShiftCashupScreen() {
               <Alert
                 icon={<IconMoon size={16} />}
                 color="violet"
-                title="Night Shift - Z-Read"
-              >
-                Submitting this shift will generate a Z-Read and combine with today's Day Shift in the Day End Report.
-              </Alert>
+                title={uiText('ui.Night_Shift_Z_Read')}
+              >{uiText('ui.Submitting_this_shift_will_generate_a_Z_Read_and_combine_with_to')}</Alert>
             )}
           </Stack>
         </Group>

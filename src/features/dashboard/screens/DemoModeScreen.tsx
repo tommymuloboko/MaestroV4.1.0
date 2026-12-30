@@ -1,93 +1,59 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Container,
-  Grid,
-  Group,
-  Paper,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core';
-import { IconArrowLeft, IconGasStation } from '@tabler/icons-react';
-import { Link } from 'react-router-dom';
-import { paths } from '@/routes/paths';
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {useNavigate} from 'react-router-dom'
+import {paths} from '@/routes/paths'
+import {storeRequestFile} from '@/features/inventory/requestFiles'
+import {useLayoutEffect,useRef,useState} from 'react'
 
-const metrics = [
-  { label: "Today's sample sales", value: 'K 4,820.00' },
-  { label: 'Sample transactions', value: '128' },
-  { label: 'Pumps in sample', value: '6' },
-  { label: 'Open sample shifts', value: '2' },
-];
+const key='maestro.offline.demo.v2'
 
-const samplePumps = [
-  { pump: 'Pump 1', product: 'Unleaded', status: 'Sample data' },
-  { pump: 'Pump 2', product: 'Diesel', status: 'Sample data' },
-  { pump: 'Pump 3', product: 'Unleaded', status: 'Sample data' },
-];
-
-export default function DemoModeScreen() {
-  return (
-    <Container size="lg" py="xl">
-      <Stack gap="lg">
-        <Paper withBorder radius="md" p="lg">
-          <Group justify="space-between" align="flex-start">
-            <Group align="flex-start" wrap="nowrap">
-              <IconGasStation size={32} color="#f97316" />
-              <div>
-                <Title order={2}>Maestro Lite demo</Title>
-                <Text c="dimmed" mt={4}>Station overview preview</Text>
-              </div>
-            </Group>
-            <Badge color="orange" variant="light" size="lg">LOCAL MOCK DATA</Badge>
-          </Group>
-          <Text mt="md" role="note">
-            This is an offline preview. All values are fictional examples; this page does not connect to a station,
-            account, or backend and cannot perform transactions or changes.
-          </Text>
-        </Paper>
-
-        <Grid>
-          {metrics.map((metric) => (
-            <Grid.Col key={metric.label} span={{ base: 12, sm: 6, lg: 3 }}>
-              <Card withBorder radius="md" padding="lg">
-                <Text size="sm" c="dimmed">{metric.label}</Text>
-                <Title order={3} mt="xs">{metric.value}</Title>
-              </Card>
-            </Grid.Col>
-          ))}
-        </Grid>
-
-        <Paper withBorder radius="md" p="lg">
-          <Title order={3} mb="md">Example pumps</Title>
-          <Table striped highlightOnHover={false}>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Pump</Table.Th>
-                <Table.Th>Product</Table.Th>
-                <Table.Th>Data status</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {samplePumps.map((pump) => (
-                <Table.Tr key={pump.pump}>
-                  <Table.Td>{pump.pump}</Table.Td>
-                  <Table.Td>{pump.product}</Table.Td>
-                  <Table.Td><Badge color="gray" variant="light">{pump.status}</Badge></Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Paper>
-
-        <Group justify="flex-end">
-          <Button component={Link} to={paths.login} variant="light" leftSection={<IconArrowLeft size={16} />}>
-            Back to sign in
-          </Button>
-        </Group>
-      </Stack>
-    </Container>
-  );
+export default function DemoModeScreen(){
+  useUiLanguage();
+ const navigate=useNavigate()
+ const frame=useRef<HTMLIFrameElement>(null)
+ const [loading,showLoader]=useState(true)
+ const [temporary,warn]=useState(false)
+ const snapshot=useRef<string|null>(null)
+ const [revision,restart]=useState(0)
+ useLayoutEffect(()=>{
+  function receive(event:MessageEvent){
+   if(!frame.current||event.source!==frame.current.contentWindow)return
+   const message=event.data
+   if(message?.type==='demo-requisition-file'&&event.ports[0]&&typeof message.id==='string'&&
+     (!message.file||message.file instanceof File&&message.file.size<=5*1024*1024)){
+    const port=event.ports[0]
+    void storeRequestFile(message.id,message.file,true,!!message.onlyNew).then(file=>port.postMessage({file}),
+     ()=>port.postMessage({error:'Could not access the attachment on this device.'}))
+   }
+   if(message?.type==='demo-restart'){showLoader(true);restart(n=>n+1)}
+   if(message?.type==='demo-restore'&&event.ports[0]&&typeof message.data==='string'){
+    try{
+     localStorage.setItem(key,message.data)
+     snapshot.current=message.data
+     warn(false)
+     event.ports[0].postMessage({saved:true})
+    }catch{event.ports[0].postMessage({error:'Unable to save the Demo backup. Check available storage.'})}
+   }
+   if(message?.type==='demo-ready'){
+    try{snapshot.current??=localStorage.getItem(key)}catch{warn(true)}
+    frame.current.contentWindow?.postMessage({type:'demo-init',data:snapshot.current},'*')
+    showLoader(false)
+   }
+   if(message?.type==='demo-save'&&typeof message.data==='string'){
+    snapshot.current=message.data
+    try{localStorage.setItem(key,message.data)}catch{warn(true)}
+   }
+   if(message?.type==='demo-exit')navigate(paths.login,{replace:true})
+  }
+  window.addEventListener('message',receive)
+  return ()=>window.removeEventListener('message',receive)
+ },[navigate])
+ return <>
+  {loading&&<div style={{position:'fixed',inset:0,display:'grid',placeContent:'center',textAlign:'center',background:'white'}}>
+   <strong>{uiText('ui.Opening_Maestro_Demo')}</strong><p>{uiText('ui.Preparing_simulated_station_data')}</p>
+   <button onClick={()=>navigate(paths.login,{replace:true})}>{uiText('ui.Back_to_login')}</button>
+  </div>}
+  {temporary&&<div role="alert">{uiText('ui.Demo_storage_unavailable_Changes_will_last_only_for_this_session')}</div>}
+  <iframe key={revision} title={uiText('ui.Maestro_Demo')} ref={frame} sandbox="allow-scripts allow-forms allow-modals allow-downloads" src="./station-demo.html"
+   style={{border:0,width:'100%',height:'100dvh',display:'block'}}/>
+ </>
 }

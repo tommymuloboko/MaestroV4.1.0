@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import type { StationConfig } from '@/types/station';
 import {
   getStoredStationId,
@@ -7,9 +7,11 @@ import {
   storeStationId,
 } from '@/lib/storage/secureStore';
 import { env } from '@/config/env';
-import { defaultCurrency } from '@/config/stationDefaults';
+import { defaultCurrency, initialRegion, setDisplayCurrency } from '@/config/stationDefaults';
+import { useStationRegion } from '@/hooks/useStationRegion';
 
 interface StationConfigContextValue extends StationConfig {
+  regional: ReturnType<typeof useStationRegion>;
   isConfigured: boolean;
   updateConfig: (config: Partial<StationConfig>) => void;
   isLoading: boolean;
@@ -18,6 +20,12 @@ interface StationConfigContextValue extends StationConfig {
 const StationConfigContext = createContext<StationConfigContextValue | null>(null);
 
 export function StationConfigProvider({ children }: { children: ReactNode }) {
+  const regional = useStationRegion();
+  const currency = regional.region.currency;
+  useLayoutEffect(() => {
+    setDisplayCurrency(currency);
+    return () => setDisplayCurrency(initialRegion.currency);
+  }, [currency]);
   const [isLoading, setIsLoading] = useState(false);
   const [config, setConfig] = useState<StationConfig>({
     stationId: getStoredStationId() ?? env.stationId,
@@ -80,7 +88,7 @@ export function StationConfigProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <StationConfigContext.Provider value={{ ...config, isConfigured, updateConfig, isLoading }}>
+    <StationConfigContext.Provider value={{ ...config, currency:currency.code, regional, isConfigured, updateConfig, isLoading }}>
       {children}
     </StationConfigContext.Provider>
   );

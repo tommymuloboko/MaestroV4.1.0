@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * SettingsTab - Account configuration, credit, POS options, statements.
  * Mirrors the Hipos "Settings" tab in Debtors Maintenance.
@@ -15,6 +17,7 @@ interface Props {
 }
 
 export function SettingsTab({ debtor, onChange, readOnly }: Props) {
+  useUiLanguage();
     return (
         <Grid gutter="xl">
             {/* ── Left column ── */}
@@ -22,7 +25,7 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
                 <Stack gap="md">
                     {/* Main Account */}
                     <Switch
-                        label="Main Account"
+                        label={uiText('debtors.settingsTab.mainAccount')}
                         checked={debtor.isMainAccount}
                         onChange={(e) => onChange({ isMainAccount: e.currentTarget.checked })}
                         disabled={readOnly}
@@ -31,15 +34,15 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
                     {!debtor.isMainAccount && (
                         <>
                             <Select
-                                label="Main Account No"
+                                label={uiText('debtors.settingsTab.mainAccountNo')}
                                 data={[]}
                                 value={debtor.mainAccountNo}
                                 onChange={(v) => onChange({ mainAccountNo: v ?? '' })}
-                                placeholder="Select main account"
+                                placeholder={uiText('ui.Select_main_account')}
                                 readOnly={readOnly}
                             />
                             <TextInput
-                                label="Main Account Name"
+                                label={uiText('debtors.settingsTab.mainAccountName')}
                                 value={debtor.mainAccountName}
                                 onChange={(e) => onChange({ mainAccountName: e.currentTarget.value })}
                                 readOnly={readOnly}
@@ -50,7 +53,7 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
                     <Divider />
 
                     <Select
-                        label="Debtor Category"
+                        label={uiText('debtors.settingsTab.debtorCategory')}
                         data={[
                             { value: 'Corporate', label: 'Corporate' },
                             { value: 'Fleet', label: 'Fleet' },
@@ -64,18 +67,18 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
                     />
 
                     <NumberInput
-                        label="Credit Limit"
+                        label={uiText('debtors.settingsTab.creditLimit')}
                         value={debtor.creditLimit}
                         onChange={(v) => onChange({ creditLimit: Number(v) || 0 })}
                         decimalScale={2}
                         fixedDecimalScale
                         thousandSeparator=","
-                        prefix="K "
+                        prefix={`${stationCurrency.symbol} `}
                         readOnly={readOnly}
                     />
 
                     <Select
-                        label="Terms of Payment"
+                        label={uiText('debtors.settingsTab.terms')}
                         data={['Cash', 'COD', '30 Days', '60 Days', '90 Days']}
                         value={debtor.termsOfPayment}
                         onChange={(v) => onChange({ termsOfPayment: (v as Debtor['termsOfPayment']) ?? 'Cash' })}
@@ -85,9 +88,9 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
                     <Divider />
 
                     {/* Statement */}
-                    <Text fw={600} size="sm">Statement</Text>
+                    <Text fw={600} size="sm">{uiText('debtors.settingsTab.statement')}</Text>
                     <Select
-                        label="Type"
+                        label={uiText('common.type')}
                         data={[
                             { value: 'monthly', label: 'Monthly' },
                             { value: 'weekly', label: 'Weekly' },
@@ -98,15 +101,15 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
                         readOnly={readOnly}
                     />
 
-                    <Text size="sm" c="dimmed">Send via:</Text>
+                    <Text size="sm" c="dimmed">{uiText('debtors.settingsTab.sendVia')}</Text>
                     <Switch
-                        label="Print"
+                        label={uiText('common.print')}
                         checked={debtor.sendViaPrint}
                         onChange={(e) => onChange({ sendViaPrint: e.currentTarget.checked })}
                         disabled={readOnly}
                     />
                     <Switch
-                        label="E-Mail"
+                        label={uiText('debtors.general.email')}
                         checked={debtor.sendViaEmail}
                         onChange={(e) => onChange({ sendViaEmail: e.currentTarget.checked })}
                         disabled={readOnly}
@@ -119,9 +122,9 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
                 <Stack gap="md">
                     {/* Overdue */}
                     <Paper p="md" withBorder radius="md">
-                        <Text fw={600} size="sm" mb="sm">Overdue Accounts</Text>
+                        <Text fw={600} size="sm" mb="sm">{uiText('debtors.settingsTab.overdueAccounts')}</Text>
                         <Checkbox
-                            label="Charge interest on overdue account"
+                            label={uiText('debtors.settingsTab.chargeInterest')}
                             checked={debtor.chargeInterest}
                             onChange={(e) => onChange({ chargeInterest: e.currentTarget.checked })}
                             disabled={readOnly}
@@ -130,22 +133,22 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
 
                     {/* Point of Sale */}
                     <Paper p="md" withBorder radius="md">
-                        <Text fw={600} size="sm" mb="sm">Point of Sale</Text>
+                        <Text fw={600} size="sm" mb="sm">{uiText('nav.pos')}</Text>
                         <Stack gap="xs">
                             <Checkbox
-                                label="Enter Order Number"
+                                label={uiText('debtors.settingsTab.enterOrderNo')}
                                 checked={debtor.enterOrderNumber}
                                 onChange={(e) => onChange({ enterOrderNumber: e.currentTarget.checked })}
                                 disabled={readOnly}
                             />
                             <Checkbox
-                                label="Enter Odometer Reading"
+                                label={uiText('debtors.settingsTab.enterOdometer')}
                                 checked={debtor.enterOdometer}
                                 onChange={(e) => onChange({ enterOdometer: e.currentTarget.checked })}
                                 disabled={readOnly}
                             />
                             <Checkbox
-                                label="Enter Region Code"
+                                label={uiText('debtors.settingsTab.enterRegionCode')}
                                 checked={debtor.enterRegionCode}
                                 onChange={(e) => onChange({ enterRegionCode: e.currentTarget.checked })}
                                 disabled={readOnly}
@@ -155,7 +158,7 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
 
                     {/* Print Balance */}
                     <Select
-                        label="Print Balance on Till Slip"
+                        label={uiText('debtors.settingsTab.printBalance')}
                         data={[
                             { value: 'system_default', label: 'Use System Default' },
                             { value: 'main_balance_only', label: 'Main Balance Only' },
@@ -169,7 +172,7 @@ export function SettingsTab({ debtor, onChange, readOnly }: Props) {
 
                     {/* Account Status */}
                     <Select
-                        label="Account Status"
+                        label={uiText('debtors.settingsTab.accountStatus')}
                         data={[
                             { value: 'enabled', label: 'Enabled' },
                             { value: 'disabled', label: 'Disabled' },

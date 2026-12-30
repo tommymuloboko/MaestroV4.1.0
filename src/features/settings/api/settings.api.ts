@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { getApiService } from '@/lib/api/apiAdapter';
 import type { Attendant } from '@/types/attendants';
 import { env } from '@/config/env';
@@ -7,7 +8,7 @@ export async function getStationConfig() {
   return {
     stationId: env.stationId,
     stationName: env.appName,
-    currency: 'ZMW',
+    currency: stationCurrency.code,
   };
 }
 

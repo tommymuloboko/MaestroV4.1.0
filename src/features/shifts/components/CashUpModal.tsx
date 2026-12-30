@@ -1,3 +1,5 @@
+import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * CashUpModal - per-pump cash-up declaration form.
  *
@@ -264,7 +266,7 @@ export function CashUpModal({
         const time = dt ? new Date(dt).toLocaleTimeString() : '';
         return {
           value: id,
-          label: `#${id}  K${amount.toFixed(2)}  ${volume.toFixed(1)}L  ${time}`,
+          label: `#${id}  ${stationCurrency.symbol}${amount.toFixed(2)}  ${volume.toFixed(1)}L  ${time}`,
           disabled: usedPtsIds.has(id) && id !== currentRowId,
         };
       })
@@ -282,7 +284,7 @@ export function CashUpModal({
       scrollAreaComponent={ScrollArea.Autosize}
     >
       <Stack gap="md">
-        <Text>Attendants: {[...new Set(attendants.filter(a=>a.pump_id===pumpId).map(a=>a.full_name))].join(', ')||'Unidentified'}</Text>
+        <Text>{uiText('ui.Attendants') + ' '}{[...new Set(attendants.filter(a=>a.pump_id===pumpId).map(a=>a.full_name))].join(', ')||uiText('ui.Unidentified')}</Text>
 
         <Divider label={t('shifts.cashUpModal.paymentBreakdown')} labelPosition="center" />
 
@@ -293,7 +295,7 @@ export function CashUpModal({
             onChange={(v) => setDeclaredCash(Number(v) || 0)}
             min={0}
             decimalScale={2}
-            prefix="K "
+            prefix={`${stationCurrency.symbol} `}
           />
           <NumberInput
             label={t('shifts.cashUpModal.card')}
@@ -301,7 +303,7 @@ export function CashUpModal({
             onChange={(v) => setDeclaredCard(Number(v) || 0)}
             min={0}
             decimalScale={2}
-            prefix="K "
+            prefix={`${stationCurrency.symbol} `}
           />
           <NumberInput
             label={t('common.mobileMoney')}
@@ -309,7 +311,7 @@ export function CashUpModal({
             onChange={(v) => setDeclaredMobile(Number(v) || 0)}
             min={0}
             decimalScale={2}
-            prefix="K "
+            prefix={`${stationCurrency.symbol} `}
           />
         </Group>
 
@@ -399,17 +401,13 @@ export function CashUpModal({
 
               {row.pts_txn_id && (
                 <Group gap="lg">
-                  <Text size="xs" c="dimmed">
-                    Amount: <Text span fw={600}>K {row.amount.toFixed(2)}</Text>
+                  <Text size="xs" c="dimmed">{uiText('forecourt.unitMaster.amount') + ' '}<Text span fw={600}>{stationCurrency.symbol} {row.amount.toFixed(2)}</Text>
                   </Text>
-                  <Text size="xs" c="dimmed">
-                    Volume: <Text span fw={600}>{row.volume.toFixed(1)} L</Text>
+                  <Text size="xs" c="dimmed">{uiText('forecourt.unitMaster.volume') + ' '}<Text span fw={600}>{row.volume.toFixed(1)} L</Text>
                   </Text>
-                  <Text size="xs" c="dimmed">
-                    Fuel: <Text span fw={600}>{row.fuel_grade || '-'}</Text>
+                  <Text size="xs" c="dimmed">{uiText('ui.Fuel') + ' '}<Text span fw={600}>{row.fuel_grade || '-'}</Text>
                   </Text>
-                  <Text size="xs" c="dimmed">
-                    Time: <Text span fw={600}>
+                  <Text size="xs" c="dimmed">{uiText('ui.Time') + ' '}<Text span fw={600}>
                       {row.time ? new Date(row.time).toLocaleTimeString() : '-'}
                     </Text>
                   </Text>
@@ -423,7 +421,7 @@ export function CashUpModal({
           <Paper p="xs" withBorder radius="md">
             <Group justify="space-between">
               <Text size="sm" c="dimmed">{t('shifts.cashUpModal.totalDebtorSales')}</Text>
-              <Text fw={700}>K {debtorTotal.toFixed(2)}</Text>
+              <Text fw={700}>{stationCurrency.symbol} {debtorTotal.toFixed(2)}</Text>
             </Group>
           </Paper>
         )}
@@ -435,7 +433,7 @@ export function CashUpModal({
           <Group justify="space-between">
             <Text fw={600}>{t('shifts.cashUpModal.declaredTotal')}</Text>
             <Badge size="lg" color="blue" variant="light">
-              K {declaredTotal.toFixed(2)}
+              {stationCurrency.symbol} {declaredTotal.toFixed(2)}
             </Badge>
           </Group>
         </Paper>

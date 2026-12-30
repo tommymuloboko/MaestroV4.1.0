@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {availableUnits} from '../inventory/inventoryData';
 import type {Inventory,Movement} from '../inventory/inventoryData';
 import type {ShopReport} from './shopLibrary';
@@ -16,6 +17,7 @@ export function shopSheet(slug:ShopReport['slug'],inventory:Inventory,from:strin
     const low=slug==='low-stock';
     return {headers:['SKU','Product','Category','Supplier','Physical','Expired','Available','Reorder point','Status'],
       rows:products.flatMap(p=>{
+        if(p.trackStock===false)return [];
         const available=availableUnits(inventory,p,today);
         if(low && available>p.reorderAt)return [];
         return [[p.sku,p.name,p.category,p.supplier,p.stock,p.stock-available,available,p.reorderAt,
@@ -38,7 +40,7 @@ export function shopSheet(slug:ShopReport['slug'],inventory:Inventory,from:strin
       return [time(m),m.sku,m.product,m.before??null,m.quantity,diff,diff<0?'Shortage':diff>0?'Surplus':'Matched',m.reference];
     }),note:'Physical count less the system quantity at the time of counting.'};
   if(slug==='stock-movement')return {headers:['Date','SKU','Product','Type','Opening','Change','Closing','Reference','Expiry'],
-    rows:movements.filter(m=>m.direction!=='Stocktake').map(m=>[time(m),m.sku,m.product,m.direction,m.before??null,Number(m.after)-Number(m.before),m.after??null,m.reference,m.expiry||null])};
+    rows:movements.filter(m=>m.direction!=='Stocktake'&&m.before!=null&&m.after!=null).map(m=>[time(m),m.sku,m.product,m.direction,m.before??null,Number(m.after)-Number(m.before),m.after??null,m.reference,m.expiry||null])};
 
   const summary=slug==='shop-sales-summary',categories=slug==='category-sales',profit=slug==='product-profitability';
   const sales=movements.filter(m=>m.direction==='Sale');
@@ -50,7 +52,7 @@ export function shopSheet(slug:ShopReport['slug'],inventory:Inventory,from:strin
   }
   function totals(items:Movement[]){
     const units=items.reduce((n,m)=>n+m.quantity,0);
-    const revenue=items.reduce((n,m)=>n+Math.round(Number(m.price)*100)*m.quantity,0);
+    const revenue=items.reduce((n,m)=>n+(m.netCents??Math.round(Number(m.price)*100)*m.quantity),0);
     const cost=items.every(m=>m.cost!=null)?items.reduce((n,m)=>n+Math.round(Number(m.cost)*100),0):null;
     const gross=cost===null?null:revenue-cost;
     const receipts=new Set(items.map(m=>day(m)+'/'+m.reference)).size;
@@ -64,8 +66,8 @@ export function shopSheet(slug:ShopReport['slug'],inventory:Inventory,from:strin
     return [...(summary||categories?[key]:[key,p!.name,p!.category]),...totals(items)];
   });
   if(sales.length)rows.push(['Total',...keys.slice(1).map(()=>null),...totals(sales)]);
-  return {headers:[...keys,...(profit?['Units','Sales (ZMW)','Cost (ZMW)','Gross profit (ZMW)','Margin (%)']:
-      ['Receipts','Units','Sales (ZMW)',...(summary?['Average receipt (ZMW)']:[])])],rows,
+  return {headers:[...keys,...(profit?['Units',`Sales (${stationCurrency.code})`,`Cost (${stationCurrency.code})`,`Gross profit (${stationCurrency.code})`,'Margin (%)']:
+      ['Receipts','Units',`Sales (${stationCurrency.code})`,...(summary?[`Average receipt (${stationCurrency.code})`]:[])])],rows,
     note:profit?'Cost uses the earliest expiring batches first, then the oldest receipts. Missing costs leave profit and margin blank.':
       'Sales recorded in Inventory. Lines sharing a reference on the same day count as one receipt.'};
 }

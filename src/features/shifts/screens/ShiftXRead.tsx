@@ -1,3 +1,7 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
+import {useShiftOpeners} from '../model/useShiftOpeners';
+import {useShiftLabels} from '../model/useShiftLabels';
 import {ThermalPreview} from '../components/ThermalPreview';
 import {shiftSlip} from '../model/shiftSlip';
 import {getTanks} from '@/features/tanks/api/tanks.api';
@@ -46,8 +50,10 @@ const f=(n?:number|null)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('e
 const stamp=(s:string)=>new Date(s).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
 
 export function XReadReportScreen({selected,options=[]}:{selected?:string;options?:string[]}={}){
+  useUiLanguage();
   const {id}=useParams();
   const [choice,setChoice]=useState('');
+  const label=useShiftLabels();
   const shiftId=selected?(options.includes(choice)?choice:selected):id||'';
   const {stationName,stationId}=useStationConfig();
   const {can}=useAccess();
@@ -61,12 +67,13 @@ export function XReadReportScreen({selected,options=[]}:{selected?:string;option
   const item=history.data?.items.find(x=>x.id===shiftId);
   const s=item?.snapshot,r=item?.reconciliation;
   const shift=detail.data?.shift;
+  const openedBy=useShiftOpeners(shift?[shift]:[]);
   const live=useLiveOperations(item?.start_datetime||shift?.start_datetime,item?.end_datetime||shift?.end_datetime);
   const old=saved<XReadReport>('maestro_xread_'+shiftId);
   const legacy=!s&&old?.shiftId===shiftId&&old.cashup?.status==='submitted'?old:undefined;
-  const back=<Link to={selected?'/reports?library=shifts':paths.stationShifts}>{selected?'Shift reports':'Station shifts'}</Link>;
+  const back=<Link to={selected?'/reports?library=shifts':paths.stationShifts}>{selected?uiText('ui.Shift_reports'):uiText('ui.Station_shifts')}</Link>;
   if(detail.isLoading||pts.isLoading||history.isLoading||(!item&&!legacy&&!shift))
-    return <div className="xr"><style>{css}</style>{back} {detail.isLoading||pts.isLoading||history.isLoading?'Loading X-Read…':'Shift unavailable.'}</div>;
+    return <div className="xr"><style>{css}</style>{back} {detail.isLoading||pts.isLoading||history.isLoading?uiText('ui.Loading_X_Read'):uiText('ui.Shift_unavailable')}</div>;
   const station=legacy?.stationName||stationName;
   const sections:Section[]=[];
   const add=(name:string,head:string[],rows:string[][])=>sections.push({name,head,rows});
@@ -104,14 +111,14 @@ export function XReadReportScreen({selected,options=[]}:{selected?:string;option
     const amounts=r?[r.cash,r.card,r.mobile,r.account]:counted;
     const declared=amounts.includes(null)?null:sum(amounts as number[]);
     const diff=(a:number|null,b:number|null)=>a==null||b==null?'—':f(cents(a-b));
-    add('Shift summary',['Cashier','Opened','Closed','Transactions','Sales (ZMW)',s?'Metered (L)':'System (L)'],[
+    add('Shift summary',['Cashier','Opened','Closed','Transactions',`Sales (${stationCurrency.code})`,s?'Metered (L)':'System (L)'],[
       [s?.shift.cashier||shift?.cashier||'—',start?stamp(start):'—',end?stamp(end):'Open',String(s?.transactions??tx?.length??'—'),f(total),f(s?report.metered:report.system)]]);
     if(!complete)add('Data check',['Transaction details'],[['Unavailable or incomplete. Only saved shift figures are shown.']]);
-    add('Payments • ZMW',['Method','System','Counted','Over / (short)'],[
+    add(`Payments • ${stationCurrency.code}`,['Method','System','Counted','Over / (short)'],[
       ...methods.map((m,i)=>[m,f(system[i]),f(amounts[i]),diff(amounts[i],system[i])]),
       ['Total',f(total),f(declared),diff(declared,total)]]);
     if(r?.notes||sheet.notes||r?.by)add('Review',['Reconciled by','Variance explanation'],[[r?.by||'—',r?.notes||sheet.notes||'—']]);
-    if(report.rows.length)add('Pump readings • litres',['Pump','Product','Opening','Closing','Metered','System','Variance','Sales (K)'],[
+    if(report.rows.length)add('Pump readings • litres',['Pump','Product','Opening','Closing','Metered','System','Variance',`Sales (${stationCurrency.symbol})`],[
       ...report.rows.map(p=>[String(p.id),p.product,...[p.opening,p.closing,p.sold,p.system,p.variance,p.amount].map(f)]),
       ['Total','','','',...[report.metered,report.system,report.variance,report.amount].map(f)]]);
     if(s?.tanks.length)add('Tank stock',['Tank','Product','Opening L','Closing L','ATG mm','Manual mm','Diff. mm','Water mm'],s.tanks.map(t=>{
@@ -119,10 +126,11 @@ export function XReadReportScreen({selected,options=[]}:{selected?:string;option
       return [String(t.number),t.grade,...[t.stock,t.litres,atg,manual,diff,t.water].map(f)];
     }));
     sections.push(...operations);
-    if(people.length&&operations[2].rows[0][1])add('Attendant totals incl. tests',['Attendant','Pumps','Transactions','Litres','Sales (K)'],people.sort((a,b)=>b.sales-a.sales).map(p=>[p.name,[...p.pumps].join(', '),String(p.count),f(p.volume),f(p.sales)]));
+    if(people.length&&operations[2].rows[0][1])add('Attendant totals incl. tests',['Attendant','Pumps','Transactions','Litres',`Sales (${stationCurrency.symbol})`],people.sort((a,b)=>b.sales-a.sales).map(p=>[p.name,[...p.pumps].join(', '),String(p.count),f(p.volume),f(p.sales)]));
     if(Object.keys(sheet).some(k=>k.startsWith('n:'))){
       const bills=banking.rows.map(b=>[faceLabel(b.face),String(b.quantity),f(b.amount)]);
-      add('Banking denominations',['Notes','Qty','ZMW','Coins','Qty','ZMW'],[
+      if(stationCurrency.code!=='ZMW')add('Banking denominations',['Denomination','Qty',stationCurrency.code],[...bills,['Total','',f(banking.total)]]);
+      else add('Banking denominations',['Notes','Qty',stationCurrency.code,'Coins','Qty',stationCurrency.code],[
         ...bills.slice(0,6).map((row,i)=>[...row,...bills[i+6]]),['Total','Notes',f(banking.notes),'Coins',f(banking.coins),f(banking.total)]]);
     }
   }
@@ -133,24 +141,25 @@ export function XReadReportScreen({selected,options=[]}:{selected?:string;option
     const total=s?.total??legacy?.totalSales??meters.amount??(tx?.length===0?0:null);
     if(!start||total==null)throw Error('Incomplete shift');
     const tanks=end?[]:await getTanks().catch(()=>[]);
-    return shiftSlip({station,id:shiftId,start,end,title:'X-READ',status:end?status:'Open',sample:false,
-      cashier:s?.shift.cashier||shift?.cashier,transactions:s?.transactions??tx?.length??0,total,tx:sales,
+    return shiftSlip({station,id:label(shiftId),start,end,title:'X-READ',status:end?status:'Open',sample:false,
+      cashier:s?.shift.cashier||(shift?openedBy(shift):undefined),transactions:s?.transactions??tx?.length??0,total,tx:sales,
       metered:meters.metered,payments:r?[r.cash,r.card,r.mobile,r.account]:undefined,
       operations:operationSections({station:operationStation(),id:shiftId,start,end,sales,attendants:s?.attendants??detail.data?.attendants,
         tanks:s?.tanks,sheet:r?.sheet??draft,...live}),
-      stock:end?(s?.tanks??[]).map(t=>['T'+t.number+' '+t.grade,t.source==='ATG'?t.litres:undefined]):
+      stock:end?(s?.tanks??[]).map(t=>['T'+t.number+' '+t.grade,t.source==='ATG'?t.atgLitres??t.litres:undefined]):
         tanks.map(t=>['T'+t.number+' '+t.fuelType,['offline','sensor_fault'].includes(t.status)?undefined:t.currentVolume])});
   }
-  return <XReadView station={station} shiftId={shiftId} status={status} sections={sections}>{back}
-    {options.length>1&&<select aria-label="Shift" value={shiftId} onChange={e=>setChoice(e.target.value)}>{options.map(o=><option key={o}>{o}</option>)}</select>}
+  return <XReadView station={station} shiftId={label(shiftId)} status={status} sections={sections}>{back}
+    {options.length>1&&<select aria-label={uiText('ui.Shift')} value={shiftId} onChange={e=>setChoice(e.target.value)}>{options.map(o=><option key={o} value={o}>{label(o)}</option>)}</select>}
     {start&&<ThermalPreview build={thermal}/>}
-    {date&&<Link to={paths.dayEndReport(getLocalDayKey(new Date(date)))}>Day end</Link>}
+    {date&&<Link to={paths.dayEndReport(getLocalDayKey(new Date(date)))}>{uiText('ui.Day_end')}</Link>}
   </XReadView>;
 }
 
 export function XReadView({station,shiftId,status,sections,children,daily=false}:{
   station:string;shiftId:string;status:string;sections:Section[];children?:React.ReactNode;daily?:boolean
 }){
+  useUiLanguage();
   const {can}=useAccess();
   const {printContent,isPrinting}=usePrint();
   const [error,setError]=useState('');
@@ -161,10 +170,10 @@ export function XReadView({station,shiftId,status,sections,children,daily=false}
     }catch{setError('Unable to prepare the report. Please retry.')}
   }
   return <div className="xr"><style>{css}</style><nav>{children}
-    {can('reports.print')&&<button disabled={isPrinting} onClick={()=>exportFile('print')}>Print</button>}
+    {can('reports.print')&&<button disabled={isPrinting} onClick={()=>exportFile('print')}>{uiText('common.print')}</button>}
     {can('reports.export')&&<><button onClick={()=>exportFile('pdf')}>PDF</button><button onClick={()=>exportFile('xlsx')}>Excel</button></>}
   </nav>{error&&<p role="alert">{error}</p>}
-  <article className="xr"><header><div><h1>X-READ</h1>{daily?'Business day':'Shift'} {shiftId}</div><div><strong>{station}</strong><br/>{status}</div></header>
+  <article className="xr"><header><div><h1>{uiText('ui.X_READ')}</h1>{daily?uiText('ui.Business_day'):uiText('ui.Shift')} {shiftId}</div><div><strong>{station}</strong><br/>{status}</div></header>
     {sections.map(part=><section key={part.name}><h2>{part.name}</h2><table>
       <thead><tr>{part.head.map((v,i)=><th key={i}>{v}</th>)}</tr></thead>
       <tbody>{part.rows.map((row,i)=><tr key={i} className={row[0]==='Total'?'total':''}>{row.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody>

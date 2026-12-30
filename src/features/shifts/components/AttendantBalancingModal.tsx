@@ -1,3 +1,5 @@
+import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * AttendantBalancingModal - per-attendant balance after shift draft is saved.
  *
@@ -68,7 +70,7 @@ interface AttendantBalancingModalProps {
 // ─── Helpers ────────────────────────────────────────────────────
 
 function fmt(v: number) {
-  return `K ${v.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${stationCurrency.symbol} ${v.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function groupByTag(transactions: ShiftPtsSaleDto[]): TagGroup[] {
@@ -308,7 +310,7 @@ export function AttendantBalancingModal({
                     variant="subtle"
                     color="gray"
                     onClick={() => updateRow(key, { expanded: !row.expanded })}
-                    title={row.expanded ? 'Hide transactions' : 'Show transactions'}
+                    title={row.expanded ? uiText('ui.Hide_transactions') : uiText('ui.Show_transactions')}
                   >
                     {row.expanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
                   </ActionIcon>
@@ -331,7 +333,7 @@ export function AttendantBalancingModal({
                     </Group>
                   }
                   placeholder="0.00"
-                  prefix="K "
+                  prefix={`${stationCurrency.symbol} `}
                   decimalScale={2}
                   min={0}
                   value={row.cash}
@@ -347,7 +349,7 @@ export function AttendantBalancingModal({
                     </Group>
                   }
                   placeholder="0.00"
-                  prefix="K "
+                  prefix={`${stationCurrency.symbol} `}
                   decimalScale={2}
                   min={0}
                   value={row.mobile}
@@ -363,7 +365,7 @@ export function AttendantBalancingModal({
                     </Group>
                   }
                   placeholder="0.00"
-                  prefix="K "
+                  prefix={`${stationCurrency.symbol} `}
                   decimalScale={2}
                   min={0}
                   value={row.card}
@@ -379,7 +381,7 @@ export function AttendantBalancingModal({
                     </Group>
                   }
                   placeholder="0.00"
-                  prefix="K "
+                  prefix={`${stationCurrency.symbol} `}
                   decimalScale={2}
                   min={0}
                   value={row.account}

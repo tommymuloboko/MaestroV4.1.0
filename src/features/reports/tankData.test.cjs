@@ -15,11 +15,27 @@ function load(name, imports = {}) {
 }
 
 const {tankSheet,dipSheet,deliveryKey}=load('tankData.ts');
-const {detectDeliveries}=load('../tanks/deliveryData.ts');
+const {detectDeliveries,deliveriesForTank}=load('../tanks/deliveryData.ts');
 const tank={number:1,name:'Tank 1',fuelType:'Diesel',capacity:5000,lowThreshold:20};
 const readings=[2000,2500,2380].map((ProductVolume,i)=>({ProductVolume,Tank:1,DateTime:'2026-12-1'+(i+1)+'T00:00:00',Temperature:21+i,WaterHeight:i}));
 const deliveries=detectDeliveries(readings);
 const history={tank,readings,deliveries,shared:false,scanned:true};
+test('only usable deliveries for this tank count, and missing readings stay unknown',()=>{
+  const at='2026-12-30T11:30:00Z'
+  const valid={Tank:1,StartDateTime:at,EndDateTime:at,VolumeDelivered:'1750'}
+  const rows=deliveriesForTank([null,{},valid,{...valid,Tank:2},{...valid,VolumeDelivered:'bad'},
+    {...valid,StartDateTime:undefined},{...valid,EndDateTime:'not a time'}],tank)
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].volumeDelivered,1750)
+  assert.equal(rows[0].fuelGrade,'Diesel')
+  assert.equal(rows[0].volumeBefore,null)
+  assert.equal(rows[0].durationMinutes,null)
+  assert.deepEqual(deliveriesForTank([{Tank:1}],tank),[])
+})
+test('the measurement fallback sorts usable readings chronologically and ignores incomplete samples',()=>{
+  assert.deepEqual(detectDeliveries([null,{},...readings.slice().reverse(),
+    {DateTime:'not a date',ProductVolume:9000},{DateTime:readings[0].DateTime,ProductVolume:null}]),deliveries)
+})
 const sales=[{fuel_grade:'Diesel',date_time:readings[2].DateTime,volume:100},{fuel_grade:'Diesel',date_time:readings[0].DateTime,volume:20}];
 const row=(slug,h=history)=>tankSheet(slug,[h],sales,{}).rows[0].slice(2);
 test('balances match the ATG window and signed differences',()=>{

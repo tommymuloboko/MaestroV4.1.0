@@ -1,3 +1,4 @@
+import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
 import { useEffect, useId, useState } from 'react';
 import { Menu } from '@mantine/core';
 import { IconCoins, IconGasStation, IconCircleCheck, IconClock, IconDotsVertical, IconDroplet, IconHistory, IconUser, IconCar } from '@tabler/icons-react';
@@ -7,7 +8,9 @@ import type { PumpTransactionRecord } from '@/features/dashboard/api/dashboard.t
 import { formatMoney, formatVolume } from '@/lib/utils/money';
 import { paths } from '@/routes/paths';
 
-const labels = { idle:'Online (Idle)', calling:'Calling', authorized:'Authorized', fueling:'Dispensing', offline:'Offline', error:'Fault' };
+import {deliveryStyle,fuelPalette,phaseLabels,pumpDisplay} from '../api/pumpDisplay';
+import {usePumpMeter} from './usePumpMeter';
+import {useNozzlePhase} from './useNozzlePhase';
 function fuelColor(name:string){
   return /diesel/i.test(name)?'#8c00bd':/unleaded|petrol|gasoline/i.test(name)?'#009718':'#657081';
 }
@@ -56,24 +59,32 @@ function Dispenser({number,color}:{number:number;color:string}){
   </svg>;
 }
 
+import {Refueling} from './Refueling'
 export function PumpCard({pump,lastTransaction:last,today}:{pump:Pump;lastTransaction?:PumpTransactionRecord;today:boolean}){
+  useUiLanguage();
   const navigate=useNavigate();
-  const active=pump.status==='fueling';
-  const tx=active||today?pump.currentTransaction:undefined;
-  const name=(active?tx?.fuelType:last?.FuelGradeName||tx?.fuelType)||pump.nozzles[0]?.fuelType||'';
-  const volume=active?tx?.volume:last?.Volume??tx?.volume;
-  const amount=active?tx?.amount:last?.Amount??tx?.amount;
+  const {phase:reported,reading,product,sale}=pumpDisplay(pump);
+  const phase=useNozzlePhase(reported,pump.number);
+  const active=phase==='Fueling';
+  const lifted=phase==='Lifted'||phase==='Paused';
+  const meter=usePumpMeter(reading,sale);
+  const live=active||lifted||phase==='Authorized'||(today&&!!meter&&(reported==='Closed'||reported==='Finished'));
+  const tx=live||today?pump.currentTransaction:undefined;
+  const name=live?product:last?.FuelGradeName||tx?.fuelType||pump.nozzles[0]?.fuelType||'';
+  const volume=live?meter?.volume:last?.Volume??tx?.volume;
+  const amount=live?meter?.amount:last?.Amount??tx?.amount;
   const target=tx?.targetVolume;
   const progress=active && target && target>0 && volume!=null
     ? Math.max(0,Math.min(100,volume/target*100)):null;
-  const state=pump.statusUnknown?'unknown':pump.status;
-  return <article className={'ps-panel ps-card '+state}>
-    <Dispenser number={pump.number} color={fuelColor(name)}/>
+  const state=phase==='Offline'?'offline':phase==='Ready'||phase==='Closed'?'idle':pump.statusUnknown?'unknown':lifted?'calling':pump.status;
+  return <article className={'ps-panel ps-card '+state} style={deliveryStyle(phase,name) as React.CSSProperties}>
+    {today||active||lifted?<Refueling n={pump.number} product={name} fueling={active} lifted={lifted}/>:<Dispenser number={pump.number} color={fuelPalette(name)?.colour??'#657081'}/>}
     <div className="ps-details">
-      <div className="ps-row"><strong>Pump {pump.number}</strong>{active&&<Grade name={name}/>}
+      <div className="ps-row"><strong>{uiText('common.pump') + ' '}{pump.number}</strong>{active&&<Grade name={name}/>}
         <Menu position="bottom-end" shadow="md">
           <Menu.Target><button aria-label={'Pump '+pump.number+' actions'}><IconDotsVertical/></button></Menu.Target>
-          <Menu.Dropdown><Menu.Item leftSection={<IconHistory size={16}/>} onClick={()=>navigate(paths.pumpTransactions(pump.id))}>View transactions</Menu.Item></Menu.Dropdown>
+          <Menu.Dropdown><Menu.Item leftSection={<IconHistory size={16}/>} onClick={()=>navigate(paths.pumpTransactions(pump.id))}>{uiText('ui.View_transactions')}</Menu.Item>
+            <Menu.Item leftSection={<IconClock size={16}/>} onClick={()=>navigate(paths.nozzleMonitoring)}>{uiText('ui.Nozzle_Monitoring')}</Menu.Item></Menu.Dropdown>
         </Menu>
       </div>
       {active?<div className="ps-delivery">
@@ -82,28 +93,26 @@ export function PumpCard({pump,lastTransaction:last,today}:{pump:Pump;lastTransa
           aria-valuetext={progress===null?'Dispensing without a reported target':undefined}>
           <svg viewBox="0 0 110 110" aria-hidden="true">
             <circle cx="55" cy="55" r="49" stroke="#e3e6ee"/>
-            {progress!==0&&<circle cx="55" cy="55" r="49" pathLength="100" stroke="#eb0060"
+            {progress!==0&&<circle cx="55" cy="55" r="49" pathLength="100" stroke="var(--fuel-colour,#eb0060)"
               strokeDasharray={(progress??26)+' 100'} strokeLinecap="round" transform="rotate(-90 55 55)"/>}
           </svg>
-          <strong>{progress===null?'Live':Math.round(progress)+'%'}</strong>
-          Dispensing
-          {tx&&<Timer start={tx.startTime}/>}
+          <strong>{progress===null?uiText('status.live'):Math.round(progress)+'%'}</strong>{uiText('pumps.status.fueling')}{tx&&<Timer start={tx.startTime}/>}
         </div>
         <div className="ps-readings">
-          <div><IconGasStation/><span><b>{volume==null?'-':formatVolume(volume)}</b>Dispensed</span></div>
-          {progress!==null&&target!=null&&<div><IconCircleCheck/><span><b>{formatVolume(target)}</b>Target</span></div>}
-          <div><IconCoins/><span><b>{amount==null?'-':formatMoney(amount)}</b>Amount</span></div>
+          <div><IconGasStation/><span><b>{volume==null?'-':formatVolume(volume)}</b>{uiText('ui.Dispensed')}</span></div>
+          {progress!==null&&target!=null&&<div><IconCircleCheck/><span><b>{formatVolume(target)}</b>{uiText('ui.Target')}</span></div>}
+          <div><IconCoins/><span><b>{amount==null?'-':formatMoney(amount)}</b>{uiText('common.amount')}</span></div>
         </div>
       </div>:<>
         <Grade name={name}/>
-        <span className="ps-state">{state==='idle'?<IconCircleCheck/>:<i/>}{pump.statusUnknown?'Unknown':labels[pump.status]}</span>
+        <span className="ps-state">{state==='idle'?<IconCircleCheck/>:<i/>}{phase==='Closed'?uiText('ui.Nozzle_down_Closed'):uiLabel(phaseLabels[phase])}</span>
         <div className="ps-sale">
-          <span><small>Last Sale</small>{volume==null?'-':formatVolume(volume)}</span>
-          <span><small>Amount</small>{amount==null?'-':formatMoney(amount)}</span>
+          <span><small>{lifted||phase==='Authorized'?uiText('debtors.enquiry.current'):uiText('ui.Last_Sale')}</small>{volume==null?'-':formatVolume(volume)}</span>
+          <span><small>{uiText('common.amount')}</small>{amount==null?'-':formatMoney(amount)}</span>
         </div>
       </>}
     </div>
-    <footer>{active?<><span><IconUser/>Attendant · {tx?.attendant||'Unconfirmed'}</span>{tx?.vehicle&&<span><IconCar/>{tx.vehicle}</span>}</>:
-      <><IconClock/>{state==='offline'&&pump.offlineSince?<>Offline since <PumpTime value={pump.offlineSince}/></>:last||tx?<>Last used <PumpTime value={last?.DateTime||tx?.startTime}/></>:today?'No sale recorded':'No sale on selected date'}</>}</footer>
+    <footer>{active?<><span><IconUser/>{uiText('ui.Attendant') + ' '}{tx?.attendant||uiText('ui.Unconfirmed')}</span>{tx?.vehicle&&<span><IconCar/>{tx.vehicle}</span>}</>:
+      <><IconClock/>{state==='offline'&&pump.offlineSince?<>{uiText('ui.Offline_since') + ' '}<PumpTime value={pump.offlineSince}/></>:last||tx?<>{uiText('ui.Last_used') + ' '}<PumpTime value={last?.DateTime||tx?.startTime}/></>:today?uiText('ui.No_sale_recorded'):uiText('ui.No_sale_on_selected_date')}</>}</footer>
   </article>;
 }

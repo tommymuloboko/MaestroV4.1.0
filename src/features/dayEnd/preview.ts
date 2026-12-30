@@ -1,4 +1,5 @@
 import { buildClosing,type ClosingData } from './closing';
+import {defaultCurrency} from '@/config/stationDefaults';
 import { stationShifts } from '../reports/stationShifts';
 import { getPtsLiveTransactions } from '../reports/api/ptsLiveReports.api';
 import { bounds } from '../reports/fuelData';
@@ -73,5 +74,5 @@ export async function preview(station:string,day:string){
         action:'Fuel on account',amount:Number(row.amount),posted:true});
     }
   }
-  return buildClosing(data);
+  return buildClosing({...data,currency:defaultCurrency});
 }

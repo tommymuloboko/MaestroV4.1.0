@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * Quick Clear Attendant Popup
  *
@@ -78,6 +80,7 @@ function AttendantCard({
   selected: boolean;
   onClick: () => void;
 }) {
+  useUiLanguage();
   return (
     <button
       onClick={onClick}
@@ -103,24 +106,24 @@ function AttendantCard({
         <div>
           <div style={{ fontWeight: 700, fontSize: 13, color: '#253858' }}>{summary.attendantName}</div>
           <div style={{ fontSize: 11, color: '#5e6c84' }}>
-            {summary.pumpsUsed.length} pump{summary.pumpsUsed.length !== 1 ? 's' : ''} · Pumps {summary.pumpsUsed.join(', ')}
+            {summary.pumpsUsed.length}{' ' + uiText('ui.pump')}{summary.pumpsUsed.length !== 1 ? 's' : ''}{' ' + uiText('ui.Pumps') + ' '}{summary.pumpsUsed.join(', ')}
           </div>
         </div>
-        <Badge size="sm" color="yellow" ml="auto">{summary.pendingTxCount} pending</Badge>
+        <Badge size="sm" color="yellow" ml="auto">{summary.pendingTxCount}{' ' + uiText('ui.pending')}</Badge>
       </div>
 
       {/* Stats row */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         <div style={{ background: '#f4f5f7', borderRadius: 4, padding: '6px 10px' }}>
-          <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 2 }}>Total Litres</div>
+          <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 2 }}>{uiText('pos.quickClearPopup.totalLitres')}</div>
           <div style={{ fontWeight: 700, fontSize: 13, color: '#253858' }}>
             {summary.totalLitres.toFixed(0)} L
           </div>
         </div>
         <div style={{ background: '#f4f5f7', borderRadius: 4, padding: '6px 10px' }}>
-          <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 2 }}>Total Amount</div>
+          <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 2 }}>{uiText('reports.debtorsTransactions.totalAmount')}</div>
           <div style={{ fontWeight: 700, fontSize: 13, color: '#0052cc' }}>
-            K {summary.totalAmount.toLocaleString()}
+            {stationCurrency.symbol} {summary.totalAmount.toLocaleString()}
           </div>
         </div>
       </div>
@@ -173,7 +176,7 @@ function TxRow({
         <span style={{ fontSize: 12, color: '#253858' }}>{tx.qtyLitres.toFixed(0)} L</span>
       </td>
       <td style={{ padding: '9px 8px', textAlign: 'right' }}>
-        <span style={{ fontWeight: 700, fontSize: 12, color: '#253858' }}>K {tx.amount.toLocaleString()}</span>
+        <span style={{ fontWeight: 700, fontSize: 12, color: '#253858' }}>{stationCurrency.symbol} {tx.amount.toLocaleString()}</span>
       </td>
       <td style={{ padding: '9px 8px', textAlign: 'right' }}>
         <span style={{ fontSize: 11, color: '#8993a4' }}>
@@ -200,6 +203,7 @@ export function QuickClearAttendantPopup({
   onClose,
   onAddToCart,
 }: QuickClearAttendantPopupProps) {
+  useUiLanguage();
   const [selectedAttendantId, setSelectedAttendantId] = useState<string | null>(null);
   const [selectedTxIds, setSelectedTxIds] = useState<Set<string>>(new Set());
   const [isLoading] = useState(false); // swap to real query loading state
@@ -300,9 +304,7 @@ export function QuickClearAttendantPopup({
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 30, height: 30, borderRadius: 6, background: '#6554c0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <IconBolt size={16} color="#fff" />
-          </div>
-          Quick Clear Attendant
-        </div>
+          </div>{uiText('pos.quickClear')}</div>
       }
     >
       <div style={{ display: 'flex', height: '70vh', minHeight: 420 }}>
@@ -315,12 +317,9 @@ export function QuickClearAttendantPopup({
           padding: 16,
           background: '#f8f9fa',
         }}>
-          <Text fw={700} size="sm" mb={4} style={{ color: '#253858' }}>
-            Attendants with Pending Sales
-          </Text>
+          <Text fw={700} size="sm" mb={4} style={{ color: '#253858' }}>{uiText('pos.quickClearPopup.attendantsWithSales')}</Text>
           <Text size="xs" c="dimmed" mb={14}>
-            {attendants.length} attendant{attendants.length !== 1 ? 's' : ''} · click to view details
-          </Text>
+            {attendants.length}{' ' + uiText('ui.attendant')}{attendants.length !== 1 ? 's' : ''}{' ' + uiText('ui.click_to_view_details')}</Text>
 
           {isLoading && (
             <Center py="xl"><Loader size="sm" /></Center>
@@ -330,7 +329,7 @@ export function QuickClearAttendantPopup({
             <Center py="xl">
               <Stack align="center" gap={6}>
                 <IconCheck size={32} color="#00875a" />
-                <Text size="sm" c="dimmed">All transactions cleared!</Text>
+                <Text size="sm" c="dimmed">{uiText('pos.quickClearPopup.allCleared')}</Text>
               </Stack>
             </Center>
           )}
@@ -366,15 +365,14 @@ export function QuickClearAttendantPopup({
               }}>
                 <div>
                   <Text fw={800} size="md" style={{ color: '#253858' }}>{selectedAttendant.attendantName}</Text>
-                  <Text size="xs" c="dimmed">
-                    Pumps: {selectedAttendant.pumpsUsed.join(', ')}
+                  <Text size="xs" c="dimmed">{uiText('ui.Pumps_2') + ' '}{selectedAttendant.pumpsUsed.join(', ')}
                   </Text>
                 </div>
 
                 <div style={{ display: 'flex', gap: 16, marginLeft: 'auto' }}>
                   {/* Litres stat */}
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 1 }}>Total Litres</div>
+                    <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 1 }}>{uiText('pos.quickClearPopup.totalLitres')}</div>
                     <div style={{ fontWeight: 700, fontSize: 14, color: '#253858', display: 'flex', alignItems: 'center', gap: 4 }}>
                       <IconDroplet size={13} color="#0052cc" />
                       {attendantLitres.toFixed(0)} L
@@ -382,15 +380,15 @@ export function QuickClearAttendantPopup({
                   </div>
                   {/* Amount stat */}
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 1 }}>Total Amount</div>
+                    <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 1 }}>{uiText('reports.debtorsTransactions.totalAmount')}</div>
                     <div style={{ fontWeight: 800, fontSize: 18, color: '#0052cc', display: 'flex', alignItems: 'center', gap: 4 }}>
                       <IconCurrencyDollar size={15} color="#0052cc" />
-                      K {attendantTotal.toLocaleString()}
+                      {stationCurrency.symbol} {attendantTotal.toLocaleString()}
                     </div>
                   </div>
                   {/* Txn count */}
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 1 }}>Transactions</div>
+                    <div style={{ fontSize: 10, color: '#8993a4', marginBottom: 1 }}>{uiText('nav.transactions')}</div>
                     <div style={{ fontWeight: 700, fontSize: 14, color: '#253858' }}>{activeTxns.length}</div>
                   </div>
                 </div>
@@ -409,13 +407,13 @@ export function QuickClearAttendantPopup({
                           size="sm"
                         />
                       </th>
-                      <th style={{ padding: '9px 8px', textAlign: 'left', color: '#5e6c84', fontWeight: 600 }}>Pump</th>
-                      <th style={{ padding: '9px 8px', textAlign: 'left', color: '#5e6c84', fontWeight: 600 }}>Tx No.</th>
-                      <th style={{ padding: '9px 8px', textAlign: 'left', color: '#5e6c84', fontWeight: 600 }}>Product</th>
-                      <th style={{ padding: '9px 8px', textAlign: 'right', color: '#5e6c84', fontWeight: 600 }}>Qty (L)</th>
-                      <th style={{ padding: '9px 8px', textAlign: 'right', color: '#5e6c84', fontWeight: 600 }}>Amount</th>
-                      <th style={{ padding: '9px 8px', textAlign: 'right', color: '#5e6c84', fontWeight: 600 }}>Time</th>
-                      <th style={{ padding: '9px 8px', textAlign: 'left',  color: '#5e6c84', fontWeight: 600 }}>Status</th>
+                      <th style={{ padding: '9px 8px', textAlign: 'left', color: '#5e6c84', fontWeight: 600 }}>{uiText('common.pump')}</th>
+                      <th style={{ padding: '9px 8px', textAlign: 'left', color: '#5e6c84', fontWeight: 600 }}>{uiText('pos.pumpSales.colTxNo')}</th>
+                      <th style={{ padding: '9px 8px', textAlign: 'left', color: '#5e6c84', fontWeight: 600 }}>{uiText('common.product')}</th>
+                      <th style={{ padding: '9px 8px', textAlign: 'right', color: '#5e6c84', fontWeight: 600 }}>{uiText('pos.pumpSales.colQty')}</th>
+                      <th style={{ padding: '9px 8px', textAlign: 'right', color: '#5e6c84', fontWeight: 600 }}>{uiText('common.amount')}</th>
+                      <th style={{ padding: '9px 8px', textAlign: 'right', color: '#5e6c84', fontWeight: 600 }}>{uiText('common.time')}</th>
+                      <th style={{ padding: '9px 8px', textAlign: 'left',  color: '#5e6c84', fontWeight: 600 }}>{uiText('settings.attendantsPanel.colStatus')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -443,10 +441,9 @@ export function QuickClearAttendantPopup({
                   fontSize: 12,
                 }}>
                   <span style={{ color: '#0052cc', fontWeight: 700 }}>
-                    {selectedTxIds.size} selected
-                  </span>
+                    {selectedTxIds.size}{' ' + uiText('pos.quickClearPopup.selected')}</span>
                   <span style={{ color: '#253858' }}>
-                    {selectedLitres.toFixed(0)} L &nbsp;·&nbsp; <strong>K {selectedTotal.toLocaleString()}</strong>
+                    {selectedLitres.toFixed(0)} L &nbsp;·&nbsp; <strong>{stationCurrency.symbol} {selectedTotal.toLocaleString()}</strong>
                   </span>
                 </div>
               )}
@@ -456,19 +453,18 @@ export function QuickClearAttendantPopup({
                 <Group justify="space-between">
                   {/* Left: secondary actions */}
                   <Group gap={8}>
-                    <Tooltip label="Add selected transactions to cart">
+                    <Tooltip label={uiText('ui.Add_selected_transactions_to_cart')}>
                       <Button
                         variant="light"
                         size="sm"
                         leftSection={<IconShoppingCartPlus size={14} />}
                         onClick={handleAddSelected}
                         disabled={selectedTxIds.size === 0}
-                      >
-                        Add Selected ({selectedTxIds.size})
+                      >{uiText('ui.Add_Selected')}{selectedTxIds.size})
                       </Button>
                     </Tooltip>
 
-                    <Tooltip label="Add all attendant transactions to cart">
+                    <Tooltip label={uiText('ui.Add_all_attendant_transactions_to_cart')}>
                       <Button
                         variant="light"
                         color="indigo"
@@ -476,12 +472,10 @@ export function QuickClearAttendantPopup({
                         leftSection={<IconShoppingCart size={14} />}
                         onClick={handleAddAll}
                         disabled={activeTxns.length === 0}
-                      >
-                        Add All to Cart
-                      </Button>
+                      >{uiText('pos.quickClearPopup.addAll')}</Button>
                     </Tooltip>
 
-                    <Tooltip label="Print attendant settlement slip">
+                    <Tooltip label={uiText('pos.quickClearPopup.printSlip')}>
                       <ActionIcon variant="default" size="lg">
                         <IconPrinter size={16} />
                       </ActionIcon>
@@ -495,9 +489,7 @@ export function QuickClearAttendantPopup({
                       size="sm"
                       leftSection={<IconX size={14} />}
                       onClick={handleClose}
-                    >
-                      Cancel
-                    </Button>
+                    >{uiText('common.cancel')}</Button>
                     <Button
                       variant="filled"
                       color="green"
@@ -505,8 +497,7 @@ export function QuickClearAttendantPopup({
                       leftSection={<IconCheck size={14} />}
                       onClick={handleProceedPayment}
                       disabled={activeTxns.length === 0}
-                    >
-                      Proceed Payment  ·  K {attendantTotal.toLocaleString()}
+                    >{uiText('ui.Proceed_Payment') + ' '}{stationCurrency.symbol} {attendantTotal.toLocaleString()}
                     </Button>
                   </Group>
                 </Group>
@@ -519,8 +510,8 @@ export function QuickClearAttendantPopup({
                 <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#f4f5f7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <IconUser size={28} color="#8993a4" />
                 </div>
-                <Text fw={600} size="sm" c="dimmed">Select an attendant on the left</Text>
-                <Text size="xs" c="dimmed">Their pending transactions will appear here</Text>
+                <Text fw={600} size="sm" c="dimmed">{uiText('ui.Select_an_attendant_on_the_left')}</Text>
+                <Text size="xs" c="dimmed">{uiText('ui.Their_pending_transactions_will_appear_here')}</Text>
               </Stack>
             </Center>
           )}

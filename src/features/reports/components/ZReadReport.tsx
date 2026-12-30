@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useRef } from 'react';
 import {
   Paper, Text, Group, Divider, Button, Stack, Badge, Box, SimpleGrid,
@@ -89,6 +90,7 @@ function fmt(n: number) {
 // ─── Main Report ───────────────────────────────────────────────────────────────
 
 export function ZReadReport() {
+  useUiLanguage();
   const printRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
@@ -138,41 +140,37 @@ export function ZReadReport() {
           variant="light"
           color="green"
           onClick={handlePrint}
-        >
-          Print Z-Read
-        </Button>
+        >{uiText('reports.zRead.printZRead')}</Button>
       </Group>
 
       {/* ── Printable body ── */}
       <div ref={printRef}>
         {/* ── Header ── */}
         <Paper withBorder p="md" radius="md" mb="md">
-          <Text fw={800} size="lg" ta="center" tt="uppercase" mb={4}>
-            Z-READ REPORT - SHIFT #{SHIFT.number}
+          <Text fw={800} size="lg" ta="center" tt="uppercase" mb={4}>{uiText('reports.zReadFull.reportTitle')}{SHIFT.number}
           </Text>
-          <Text size="xs" ta="center" c="dimmed" mb="sm">
-            Generated: {new Date().toLocaleString()}
+          <Text size="xs" ta="center" c="dimmed" mb="sm">{uiText('reports.zRead.generated') + ' '}{new Date().toLocaleString()}
           </Text>
           <Divider mb="sm" />
           <SimpleGrid cols={3} spacing="xs">
             <Box>
-              <Text size="xs" c="dimmed">POS Operator</Text>
+              <Text size="xs" c="dimmed">{uiText('reports.zReadFull.operator')}</Text>
               <Text fw={600} size="sm">{SHIFT.operator}</Text>
             </Box>
             <Box>
-              <Text size="xs" c="dimmed">Attendant Name</Text>
+              <Text size="xs" c="dimmed">{uiText('reports.zReadFull.attendantName')}</Text>
               <Text fw={600} size="sm">{SHIFT.name}</Text>
             </Box>
             <Box>
-              <Text size="xs" c="dimmed">Shift #</Text>
+              <Text size="xs" c="dimmed">{uiText('banking.colShift')}</Text>
               <Text fw={600} size="sm">{SHIFT.number}</Text>
             </Box>
             <Box>
-              <Text size="xs" c="dimmed">Start</Text>
+              <Text size="xs" c="dimmed">{uiText('shifts.start')}</Text>
               <Text fw={600} size="sm">{SHIFT.startDate} {SHIFT.startTime}</Text>
             </Box>
             <Box>
-              <Text size="xs" c="dimmed">End</Text>
+              <Text size="xs" c="dimmed">{uiText('shifts.end')}</Text>
               <Text fw={600} size="sm">{SHIFT.endDate} {SHIFT.endTime}</Text>
             </Box>
           </SimpleGrid>
@@ -180,13 +178,13 @@ export function ZReadReport() {
 
         {/* ── Transactions Summary ── */}
         <Paper withBorder p="md" radius="md" mb="md">
-          <ReportSectionTitle>Transaction Summary</ReportSectionTitle>
+          <ReportSectionTitle>{uiText('reports.zReadFull.txSummary')}</ReportSectionTitle>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--mantine-color-default-border)' }}>
-                <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11 }}>Type</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>No. of TX</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>Amount</th>
+                <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11 }}>{uiText('common.type')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('reports.zReadFull.colNoOfTx')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('common.amount')}</th>
               </tr>
             </thead>
             <tbody>
@@ -200,12 +198,11 @@ export function ZReadReport() {
             </tbody>
             <tfoot>
               <tr style={{ borderTop: '2px solid var(--mantine-color-default-border)', background: 'var(--mantine-color-green-light)' }}>
-                <td colSpan={2} style={{ padding: '6px 8px', fontWeight: 700, fontSize: 13 }}>NET</td>
+                <td colSpan={2} style={{ padding: '6px 8px', fontWeight: 700, fontSize: 13 }}>{uiText('reports.zReadFull.net')}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700, fontSize: 13 }}>{fmt(NET)}</td>
               </tr>
               <tr style={{ background: 'var(--mantine-color-blue-light)' }}>
-                <td colSpan={2} style={{ padding: '4px 8px', fontWeight: 600, fontSize: 12 }}>
-                  NET TAX <Text span size="xs" c="dimmed">@ {TAX_RATE}%</Text>
+                <td colSpan={2} style={{ padding: '4px 8px', fontWeight: 600, fontSize: 12 }}>{uiText('reports.zReadFull.netTax') + ' '}<Text span size="xs" c="dimmed">@ {TAX_RATE}%</Text>
                 </td>
                 <td style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 600, fontSize: 12 }}>{fmt(NET_TAX)}</td>
               </tr>
@@ -215,13 +212,13 @@ export function ZReadReport() {
 
         {/* ── Item Sales ── */}
         <Paper withBorder p="md" radius="md" mb="md">
-          <ReportSectionTitle>Item Sales</ReportSectionTitle>
+          <ReportSectionTitle>{uiText('reports.zReadFull.itemSales')}</ReportSectionTitle>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--mantine-color-default-border)' }}>
-                <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11 }}>Item</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>Sales Qty</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>Value</th>
+                <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11 }}>{uiText('reports.zReadFull.colItem')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('reports.zReadFull.colSalesQty')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('reports.zReadFull.colValue')}</th>
               </tr>
             </thead>
             <tbody>
@@ -235,7 +232,7 @@ export function ZReadReport() {
             </tbody>
             <tfoot>
               <tr style={{ borderTop: '2px solid var(--mantine-color-default-border)', background: 'var(--mantine-color-green-light)' }}>
-                <td style={{ padding: '6px 8px', fontWeight: 700 }}>TOTAL</td>
+                <td style={{ padding: '6px 8px', fontWeight: 700 }}>{uiText('pos.invoices.invoiceTotal')}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>{FUEL_TOTAL.qty}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>{fmt(FUEL_TOTAL.value)}</td>
               </tr>
@@ -245,7 +242,7 @@ export function ZReadReport() {
 
         {/* ── Pump Sales Totalizer ── */}
         <Paper withBorder p="md" radius="md" mb="md">
-          <ReportSectionTitle>Pump Sales Totalizer</ReportSectionTitle>
+          <ReportSectionTitle>{uiText('reports.zReadFull.pumpTotalizer')}</ReportSectionTitle>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--mantine-color-default-border)' }}>
@@ -270,7 +267,7 @@ export function ZReadReport() {
             </tbody>
             <tfoot>
               <tr style={{ borderTop: '2px solid var(--mantine-color-default-border)', background: 'var(--mantine-color-green-light)' }}>
-                <td colSpan={3} style={{ padding: '6px 8px', fontWeight: 700 }}>TOTAL</td>
+                <td colSpan={3} style={{ padding: '6px 8px', fontWeight: 700 }}>{uiText('pos.invoices.invoiceTotal')}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>{PUMP_TOTAL.theor.toFixed(2)}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>{PUMP_TOTAL.actual.toFixed(2)}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700, color: 'var(--mantine-color-orange-6)' }}>
@@ -283,7 +280,7 @@ export function ZReadReport() {
 
         {/* ── Cash Up ── */}
         <Paper withBorder p="md" radius="md" mb="md">
-          <ReportSectionTitle>Cash Up</ReportSectionTitle>
+          <ReportSectionTitle>{uiText('reports.zReadFull.cashUp')}</ReportSectionTitle>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
               {CASHUP.map((c, i) => {
@@ -315,7 +312,7 @@ export function ZReadReport() {
 
         {/* ── Attendants Performance ── */}
         <Paper withBorder p="md" radius="md" mb="md">
-          <ReportSectionTitle>Attendants Performance</ReportSectionTitle>
+          <ReportSectionTitle>{uiText('reports.zReadFull.attendantsPerformance')}</ReportSectionTitle>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--mantine-color-default-border)' }}>
@@ -336,7 +333,7 @@ export function ZReadReport() {
             </tbody>
             <tfoot>
               <tr style={{ borderTop: '2px solid var(--mantine-color-default-border)', background: 'var(--mantine-color-green-light)' }}>
-                <td style={{ padding: '6px 8px', fontWeight: 700 }}>TOTAL</td>
+                <td style={{ padding: '6px 8px', fontWeight: 700 }}>{uiText('pos.invoices.invoiceTotal')}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>
                   {ATTENDANTS.reduce((s, a) => s + a.txQty, 0)}
                 </td>
@@ -351,14 +348,14 @@ export function ZReadReport() {
 
         {/* ── Stock Audit ── */}
         <Paper withBorder p="md" radius="md" mb="md">
-          <ReportSectionTitle>Stock Audit</ReportSectionTitle>
+          <ReportSectionTitle>{uiText('reports.zReadFull.stockAudit')}</ReportSectionTitle>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--mantine-color-default-border)' }}>
-                <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11 }}>Item</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>Opening Stock</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>Closing Stock</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>Consumed</th>
+                <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11 }}>{uiText('reports.zReadFull.colItem')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('reports.zReadFull.openingStock')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('reports.zReadFull.closingStock')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('reports.zReadFull.consumed')}</th>
               </tr>
             </thead>
             <tbody>
@@ -381,16 +378,16 @@ export function ZReadReport() {
 
         {/* ── Exception Report ── */}
         <Paper withBorder p="md" radius="md" mb="md">
-          <ReportSectionTitle>Exception Report</ReportSectionTitle>
+          <ReportSectionTitle>{uiText('reports.zReadFull.exceptionReport')}</ReportSectionTitle>
 
           {/* Offline Sales */}
-          <Text fw={600} size="sm" mb={6} mt={4}>Offline Sales</Text>
+          <Text fw={600} size="sm" mb={6} mt={4}>{uiText('nav.offlineSales')}</Text>
           <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 12 }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--mantine-color-default-border)' }}>
-                <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11 }}>Pump</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>TX</th>
-                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>Qty</th>
+                <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11 }}>{uiText('common.pump')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('ui.TX')}</th>
+                <th style={{ textAlign: 'right', padding: '4px 8px', fontSize: 11 }}>{uiText('ui.Qty')}</th>
               </tr>
             </thead>
             <tbody>
@@ -405,7 +402,7 @@ export function ZReadReport() {
           </table>
 
           {/* Tank Alarms */}
-          <Text fw={600} size="sm" mb={6}>Tank Alarms</Text>
+          <Text fw={600} size="sm" mb={6}>{uiText('reports.zReadFull.tankAlarms')}</Text>
           <Stack gap={6}>
             {TANK_ALARMS.map((ta) => (
               <Group key={ta.tank} gap="sm">

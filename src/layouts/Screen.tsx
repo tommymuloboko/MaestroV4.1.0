@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { type ReactNode } from 'react';
 import { Title, Group, Stack, ActionIcon } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
@@ -12,6 +13,7 @@ interface ScreenProps {
 }
 
 export function Screen({ title, actions, children, showBack = true }: ScreenProps) {
+  useUiLanguage();
   const navigate = useNavigate();
 
   return (
@@ -24,7 +26,7 @@ export function Screen({ title, actions, children, showBack = true }: ScreenProp
               color="gray"
               size="lg"
               onClick={() => navigate(-1)}
-              aria-label="Go back"
+              aria-label={uiText('ui.Go_back')}
             >
               <IconArrowLeft size={20} />
             </ActionIcon>

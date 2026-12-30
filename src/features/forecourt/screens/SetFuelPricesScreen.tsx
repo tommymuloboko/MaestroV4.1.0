@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { useState, useEffect } from 'react';
 import {
   Card,
@@ -27,6 +29,7 @@ import { Screen } from '@/layouts/Screen';
 import { useFuelPrices, useSetFuelPrices } from '../api/forecourt.hooks';
 
 export function SetFuelPricesScreen() {
+  useUiLanguage();
   const { data, isLoading, isError, error, refetch, isFetching } = useFuelPrices();
   const setMutation = useSetFuelPrices();
   const [editPrices, setEditPrices] = useState<Record<number, number>>({});
@@ -64,7 +67,7 @@ export function SetFuelPricesScreen() {
     try {
       await setMutation.mutateAsync(payload);
       notifications.show({
-        title: 'Prices Updated',
+        title: uiText('forecourt.setFuelPrices.pricesUpdated'),
         message: `${payload.length} fuel grade(s) updated successfully`,
         color: 'green',
         icon: <IconCheck size={16} />,
@@ -73,8 +76,8 @@ export function SetFuelPricesScreen() {
       setEditPrices({});
     } catch (err) {
       notifications.show({
-        title: 'Error',
-        message: (err as Error).message || 'Failed to update prices',
+        title: uiText('attendants.missingContextTitle'),
+        message: (err as Error).message || uiText('forecourt.setFuelPrices.errorMsg'),
         color: 'red',
       });
     }
@@ -82,7 +85,7 @@ export function SetFuelPricesScreen() {
 
   if (isLoading) {
     return (
-      <Screen title="Set Fuel Prices">
+      <Screen title={uiText('nav.setFuelPrices')}>
         <Center h={300}>
           <Loader size="lg" />
         </Center>
@@ -92,9 +95,9 @@ export function SetFuelPricesScreen() {
 
   if (isError) {
     return (
-      <Screen title="Set Fuel Prices">
-        <Alert icon={<IconAlertCircle size={16} />} color="red" title="Error loading fuel prices">
-          {(error as Error)?.message || 'Could not connect to PTS-2 controller'}
+      <Screen title={uiText('nav.setFuelPrices')}>
+        <Alert icon={<IconAlertCircle size={16} />} color="red" title={uiText('forecourt.fuelPrices.errorLoading')}>
+          {(error as Error)?.message || uiText('forecourt.fuelPrices.couldNotConnect')}
         </Alert>
       </Screen>
     );
@@ -102,7 +105,7 @@ export function SetFuelPricesScreen() {
 
   return (
     <Screen
-      title="Set Fuel Prices"
+      title={uiText('nav.setFuelPrices')}
       actions={
         <Button
           variant="light"
@@ -112,23 +115,17 @@ export function SetFuelPricesScreen() {
             refetch();
           }}
           loading={isFetching}
-        >
-          Refresh
-        </Button>
+        >{uiText('common.refresh')}</Button>
       }
     >
       <Stack gap="lg">
         {/* ── Current Prices Section ── */}
         <Card shadow="sm" padding="lg" radius="md" withBorder>
-          <Text fw={600} size="lg" mb="sm">
-            Current Fuel Prices
-          </Text>
-          <Text size="sm" c="dimmed" mb="md">
-            Live prices currently active on the PTS-2 forecourt controller
-          </Text>
+          <Text fw={600} size="lg" mb="sm">{uiText('forecourt.setFuelPrices.currentPrices')}</Text>
+          <Text size="sm" c="dimmed" mb="md">{uiText('forecourt.setFuelPrices.currentPricesDesc')}</Text>
 
           {fuelGrades.length === 0 ? (
-            <Alert color="yellow">No fuel grades configured</Alert>
+            <Alert color="yellow">{uiText('settings.fuelPrice.noGrades')}</Alert>
           ) : (
             <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }} spacing="sm">
               {fuelGrades.map((fg) => (
@@ -148,7 +145,7 @@ export function SetFuelPricesScreen() {
                     </Text>
                   </Group>
                   <Text size="lg" fw={700} c={getGradeColor(fg.Id)}>
-                    K{Number(fg.Price).toFixed(2)}
+                    {stationCurrency.symbol}{Number(fg.Price).toFixed(2)}
                   </Text>
                 </Card>
               ))}
@@ -163,17 +160,12 @@ export function SetFuelPricesScreen() {
           <Group justify="space-between" mb="md">
             <div>
               <Text fw={600} size="lg">
-                <IconPencil size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                Change Fuel Prices
-              </Text>
-              <Text size="sm" c="dimmed">
-                Edit prices below and click Apply to push changes immediately to the controller
-              </Text>
+                <IconPencil size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />{uiText('forecourt.setFuelPrices.changePrices')}</Text>
+              <Text size="sm" c="dimmed">{uiText('forecourt.setFuelPrices.changePricesDesc')}</Text>
             </div>
             {hasChanges && (
               <Badge color="orange" size="lg" variant="filled">
-                {changedGrades.length} change{changedGrades.length > 1 ? 's' : ''} pending
-              </Badge>
+                {changedGrades.length}{' ' + uiText('ui.change')}{changedGrades.length > 1 ? 's' : ''}{' ' + uiText('ui.pending')}</Badge>
             )}
           </Group>
 
@@ -181,10 +173,10 @@ export function SetFuelPricesScreen() {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>ID</Table.Th>
-                <Table.Th>Fuel Grade</Table.Th>
-                <Table.Th>Current Price (K)</Table.Th>
-                <Table.Th>New Price (K)</Table.Th>
-                <Table.Th>Difference</Table.Th>
+                <Table.Th>{uiText('settings.fuelPrice.colGrade')}</Table.Th>
+                <Table.Th>{uiText('ui.Current_Price')}{stationCurrency.symbol})</Table.Th>
+                <Table.Th>{uiText('ui.New_Price')}{stationCurrency.symbol})</Table.Th>
+                <Table.Th>{uiText('reports.zRead.difference')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -201,7 +193,7 @@ export function SetFuelPricesScreen() {
                   >
                     <Table.Td>{fg.Id}</Table.Td>
                     <Table.Td fw={500}>{fg.Name || `Grade ${fg.Id}`}</Table.Td>
-                    <Table.Td>K{current.toFixed(2)}</Table.Td>
+                    <Table.Td>{stationCurrency.symbol}{current.toFixed(2)}</Table.Td>
                     <Table.Td>
                       <NumberInput
                         value={newPrice}
@@ -215,7 +207,7 @@ export function SetFuelPricesScreen() {
                         step={0.01}
                         decimalScale={2}
                         fixedDecimalScale
-                        prefix="K"
+                        prefix={stationCurrency.symbol}
                         size="sm"
                         style={{ maxWidth: 160 }}
                       />
@@ -227,7 +219,7 @@ export function SetFuelPricesScreen() {
                           fw={600}
                           c={diff > 0 ? 'red' : 'green'}
                         >
-                          {diff > 0 ? '+' : ''}K{diff.toFixed(2)}
+                          {diff > 0 ? '+' : ''}{stationCurrency.symbol}{diff.toFixed(2)}
                         </Text>
                       ) : (
                         <Text size="sm" c="dimmed">
@@ -252,18 +244,14 @@ export function SetFuelPricesScreen() {
                 setEditPrices(reset);
               }}
               disabled={!hasChanges}
-            >
-              Reset
-            </Button>
+            >{uiText('common.reset')}</Button>
             <Button
               color="green"
               onClick={handleApply}
               loading={setMutation.isPending}
               disabled={!hasChanges}
               leftSection={<IconCheck size={16} />}
-            >
-              Apply {changedGrades.length > 0 ? `(${changedGrades.length})` : ''} Price Change
-              {changedGrades.length > 1 ? 's' : ''}
+            >{uiText('ui.Apply') + ' '}{changedGrades.length > 0 ? `(${changedGrades.length})` : ''}{' ' + uiText('ui.Price_Change')}{changedGrades.length > 1 ? 's' : ''}
             </Button>
           </Group>
         </Card>

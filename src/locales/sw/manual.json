@@ -1,0 +1,506 @@
+{
+  "overview": {
+    "title": "Soma dashibodi",
+    "menu": "Dashibodi",
+    "intro": "Kabla ya kulinganisha mauzo au kushughulikia tahadhari, hakikisha umechagua kituo na kipindi sahihi.",
+    "steps": [
+      "Kagua jina la kituo juu ya ukurasa. Libonyeze ili kubadili kituo ikiwa una ruhusa.",
+      "Chagua Leo, siku 7 au siku 30. Kwa tarehe maalumu, chagua kipindi kwenye kalenda.",
+      "Linganisha mapato ya mafuta, lita zilizouzwa na miamala. Angalia mauzo kwa aina ya mafuta na kwa pampu ili kuelewa mabadiliko.",
+      "Kagua sehemu ya Inahitaji uangalizi. Chagua Binafsisha ili kuchagua sehemu za kuonyesha."
+    ],
+    "tip": "Mfano una miamala 18. Tahadhari za pampu na matangi huonyesha hali ya sasa hata ukichagua tarehe zilizopita."
+  },
+  "pos": {
+    "title": "Pokea malipo",
+    "menu": "Kituo cha mauzo",
+    "intro": "Thibitisha tiketi na kiasi kabla ya kupokea malipo.",
+    "steps": [
+      "Katika mafuta yasiyolipwa, hakiki pampu, bidhaa, mhudumu, lita na kiasi. Ongeza tiketi sahihi kwenye mauzo ya sasa.",
+      "Chagua Duka kuongeza bidhaa. Kwa malipo ya akaunti, chagua mteja na uhakiki akaunti.",
+      "Kagua bidhaa na jumla ya kulipa. Chagua njia ya malipo. Kwa malipo mchanganyiko, hakikisha sehemu zote zinatimiza jumla.",
+      "Chagua Pokea malipo na ufuate maelekezo. Hakiki risiti na uone kama tiketi imeondoka. Chapisha tena ukihitaji nakala."
+    ],
+    "tip": "Sitisha mauzo ikiwa mteja bado anaamua. Yarejeshe baadaye na uhakiki tiketi kabla ya kujaribu kulipa tena."
+  },
+  "customers": {
+    "title": "Sajili mteja",
+    "menu": "Wateja / Muhtasari wa wateja",
+    "intro": "Kagua taarifa za mteja na aina ya akaunti.",
+    "steps": [
+      "Tafuta jina au namba ya akaunti kwenye daftari ili kuepuka kurudia rekodi.",
+      "Chagua Mteja mpya. Weka jina, mawasiliano na aina ya akaunti.",
+      "Kagua masharti ya mkopo au salio la malipo ya awali. Sajili magari na madereva inapohitajika.",
+      "Hifadhi na utafute rekodi kwenye daftari la wateja. Kagua mauzo, malipo na salio kwenye taarifa ya akaunti."
+    ],
+    "tip": "Malipo yakishindikana, kagua hali ya akaunti na salio au mkopo unaopatikana."
+  },
+  "pumps": {
+    "title": "Kagua hali ya pampu",
+    "menu": "Pampu / Hali ya pampu",
+    "intro": "Thibitisha pampu inayohusika na mauzo.",
+    "steps": [
+      "Onyesha upya na ukague idadi ya pampu zilizounganishwa, zinazotoa mafuta, zisizounganishwa na zilizo huru.",
+      "Chuja kwa hali au aina ya mafuta. Linganisha namba ya pampu na bidhaa na tiketi.",
+      "Kagua mauzo ya mwisho, kiasi na muda wa matumizi. Thibitisha tiketi na saa kwenye miamala ya pampu.",
+      "Pampu isipounganishwa tena, andika namba yake na muda wa mwisho wa kusasishwa kwa ajili ya msimamizi."
+    ],
+    "tip": "Pampu iliyo huru imeunganishwa. Pampu isiyo na muunganisho inaweza kuonyesha mauzo ya zamani."
+  },
+  "tanks": {
+    "title": "Soma viwango vya matangi",
+    "menu": "Ufuatiliaji wa matangi / Hali ya sasa",
+    "intro": "Kagua ujazo, kina na muda wa kipimo.",
+    "steps": [
+      "Chagua matangi na ulinganishe namba ya tangi na bidhaa. Kagua saa ya kipimo.",
+      "Soma kina kwa milimita na ujazo kwa lita. Nafasi iliyobaki ni sehemu tupu ndani ya tangi.",
+      "Linganisha kina cha maji na halijoto na vipimo vya karibuni. Badili kipindi kwenye mwenendo.",
+      "Kagua mafuta yaliyopokelewa au tahadhari. Unaporipoti tofauti, taja tangi na muda."
+    ],
+    "tip": "Kabla ya kulinganisha na kipimo cha mkono, hakiki muda wa kisomo cha kifaa cha kiotomatiki (ATG)."
+  },
+  "charts": {
+    "title": "Weka jedwali la ujazo",
+    "menu": "Ufuatiliaji wa matangi / Majedwali ya ujazo",
+    "intro": "Unganisha kina cha mafuta na ujazo uliothibitishwa.",
+    "steps": [
+      "Tafuta tangi na ukague jedwali na mipaka ya kina. Ongeza jedwali au badilisha toleo.",
+      "Chagua tangi lililosajiliwa. Weka uwezo kwa lita na uhakiki bidhaa, kumbukumbu na tarehe za urekebishaji.",
+      "Weka jozi za kina na ujazo kutoka cheti au ingiza faili la CSV au Excel. Weka kikomo na muda wa kutulia ulioidhinishwa.",
+      "Hakiki jedwali, rekebisha sehemu zilizoonyeshwa na uhifadhi rasimu au uwashe toleo lililoidhinishwa."
+    ],
+    "tip": "Tumia cheti cha tangi husika. Kadiria kati ya vipimo kwa mstari ulionyooka ikiwa imeidhinishwa tu. Vipimo nje ya jedwali haviwezi kubadilishwa."
+  },
+  "dips": {
+    "title": "Rekodi kipimo cha mkono",
+    "menu": "Ufuatiliaji wa matangi / Vipimo vya mkono",
+    "intro": "Linganisha kipimo cha mkono na ATG.",
+    "steps": [
+      "Chagua tangi na bidhaa. Kagua toleo la jedwali na mipaka ya kina.",
+      "Weka kina cha mafuta na maji kwa milimita. Chagua sababu ya kipimo.",
+      "Linganisha akiba iliyokokotolewa na kisomo cha ATG na saa yake. Eleza tofauti ukiombwa.",
+      "Hifadhi kipimo, kagua historia na ufuatilie tofauti kwenye upatanisho wa matangi."
+    ],
+    "tip": "Tofauti ni kipimo cha mkono ukitoa ATG. Thamani hasi inaonyesha ujazo mdogo kwa kipimo cha mkono."
+  },
+  "delivery": {
+    "title": "Sajili mafuta yaliyopokelewa",
+    "menu": "Usafirishaji wa mafuta / Daftari la mapokezi",
+    "intro": "Fuatilia mafuta kutoka usajili hadi upatanisho.",
+    "steps": [
+      "Sajili msambazaji, kumbukumbu, lori na kiasi kinachotarajiwa kwa kila bidhaa.",
+      "Rekodi matokeo ya ukaguzi wa ubora. Shughulikia tahadhari zinazozuia hatua inayofuata pamoja na msimamizi.",
+      "Kagua vipimo vya mwanzo na upangie matangi. Hakiki bidhaa, tangi na lita kabla ya idhini.",
+      "Fuata hatua za upakuaji na ukaguzi wa mwisho. Linganisha lita, eleza tofauti na uhakiki upatanisho."
+    ],
+    "tip": "Daftari hili ni la mafuta ya wingi. Kwa bidhaa zilizoagizwa, fungua Ununuzi na uchague bidhaa zinazotarajiwa."
+  },
+  "attendants": {
+    "title": "Ongeza mhudumu wa mafuta",
+    "menu": "Wahudumu / Wahudumu",
+    "intro": "Unganisha mhudumu na lebo ya pampu.",
+    "steps": [
+      "Chagua Mhudumu mpya na uweke jina kamili. Ongeza simu, barua pepe, NRC na nchi zikipatikana.",
+      "Thibitisha hali ya matumizi. Mhudumu anayetumia lebo kwenye pampu hahitaji akaunti ya programu.",
+      "Chagua lebo iliyopo, sajili mpya kwa kisomaji au ingiza namba kwa mkono.",
+      "Hakiki namba, ongeza tarehe au maelezo na uunde rekodi. Hakiki jina na lebo kwenye orodha."
+    ],
+    "tip": "Kadi ikikosekana, kagua kama imepangiwa mtu au imezimwa kwenye lebo za RFID."
+  },
+  "enrollment": {
+    "title": "Sajili kadi mpya ya RFID",
+    "menu": "Wahudumu / Usajili wa lebo",
+    "intro": "Sajili kadi kwa kisomaji.",
+    "steps": [
+      "Hakiki jina na muunganisho wa kisomaji. Jaribu muunganisho ikihitajika.",
+      "Gusa kisomaji kwa kadi moja. Hakiki namba na muda kwenye orodha inayosubiri kisha sajili au uondoe kisomo kisicho sahihi.",
+      "Hakiki namba pamoja na sifuri za mwanzo. Chagua mhudumu na uweke maelezo ikihitajika.",
+      "Sajili lebo na uhakiki kuwa namba inaonekana karibu na mhudumu sahihi."
+    ],
+    "tip": "Kisomo kinachosubiri bado hakijasajiliwa. Kagua orodha ya kadi zilizopangiwa kabla ya kusoma tena."
+  },
+  "tags": {
+    "title": "Kagua lebo zilizopangiwa",
+    "menu": "Wahudumu / Lebo za RFID",
+    "intro": "Tambua mwenye kila kadi.",
+    "steps": [
+      "Tafuta namba, jina la lebo au mhudumu. Chuja kwa hali ya upangaji.",
+      "Kagua hali na jina la mwenye kadi. Kadi inaweza kufanya kazi bila kupangiwa mtu.",
+      "Tumia penseli au menyu ya safu kukagua mabadiliko yanayoruhusiwa. Hakiki mwenye kadi kabla ya kubadili.",
+      "Futa utafutaji na uhakiki mabadiliko. Hamisha nakala ya orodha ukihitaji."
+    ],
+    "tip": "Kadi ikipotea, thibitisha namba na umjulishe msimamizi wa ruhusa za pampu kabla ya kutoa nyingine."
+  },
+  "catalogue": {
+    "title": "Ongeza bidhaa",
+    "menu": "Bidhaa na akiba / Orodha ya bidhaa",
+    "intro": "Sajili bidhaa na kiwango cha kuagiza tena.",
+    "steps": [
+      "Chagua Ongeza bidhaa. Weka jina, msimbo wa bidhaa (SKU) na msimbo pau.",
+      "Chagua kundi, kipimo na msambazaji. Weka gharama, bei na VAT inayotumika.",
+      "Kwa bidhaa halisi, hakiki ufuatiliaji wa akiba, idadi ya mwanzo na kiwango cha chini.",
+      "Hifadhi bidhaa, itafute kwenye orodha na uhakiki bei na akiba."
+    ],
+    "tip": "Bidhaa za mwanzo huingia dukani kwa gharama uliyoweka. Usihesabu tena bidhaa zilizo kwenye hati ya mapokezi."
+  },
+  "stock": {
+    "title": "Kagua akiba na kiwango cha kuagiza tena",
+    "menu": "Bidhaa na akiba / Muhtasari wa akiba",
+    "intro": "Tambua bidhaa zinazohitaji kuongezwa.",
+    "steps": [
+      "Kagua idadi ya bidhaa, vipimo vilivyopo, mahitaji ya kuagiza tena na maagizo wazi.",
+      "Tafuta bidhaa na ulinganishe jumla iliyopo na kiasi kinachopatikana dukani.",
+      "Fuatilia mapokezi, mauzo na uhamisho kwenye mabadiliko ya akiba.",
+      "Rekodi mabadiliko ya eneo kwa uhamisho wa bidhaa. Tumia marekebisho kusahihisha kiasi."
+    ],
+    "tip": "Bidhaa zilizoisha muda hazihesabiwi katika bidhaa zinazopatikana dukani. Kagua eneo na fungu kabla ya kurekebisha upungufu."
+  },
+  "suppliers": {
+    "title": "Sajili msambazaji",
+    "menu": "Ununuzi / Wasambazaji",
+    "intro": "Andaa taarifa za msambazaji kwa ajili ya ununuzi.",
+    "steps": [
+      "Tafuta jina au msimbo ili kuepuka rekodi mbili. Ongeza msambazaji mpya.",
+      "Weka jina, msimbo na kundi. Hakiki hali ya matumizi.",
+      "Weka mtu wa mawasiliano, simu, barua pepe, anwani na masharti ya malipo.",
+      "Hifadhi msambazaji kisha mtafute tena ili kuthibitisha taarifa."
+    ],
+    "tip": "Msambazaji asipoonekana kwenye agizo au bei zilizopendekezwa, hakiki hali yake na orodha ya walioalikwa."
+  },
+  "request": {
+    "title": "Wasilisha ombi la ununuzi",
+    "menu": "Ununuzi / Maombi ya ununuzi",
+    "intro": "Andaa ombi la bidhaa zinazohitajika.",
+    "steps": [
+      "Fungua ombi jipya. Hakiki tarehe, mwombaji na eneo.",
+      "Ongeza bidhaa moja moja au pakia orodha. Kagua kiasi cha kila bidhaa.",
+      "Ongeza maelezo na ukiamua ambatisha PDF, JPG au PNG isiyozidi MB 5. Wasilisha ombi.",
+      "Fungua hati ya ombi (PR) kwenye safu iliyohifadhiwa ili ikaguliwe na mwidhinishaji."
+    ],
+    "tip": "Upakiaji wa pamoja huongeza safu za bidhaa. Viambatisho huhifadhiwa kwenye kifaa hiki."
+  },
+  "rfq": {
+    "title": "Omba bei kwa wasambazaji",
+    "menu": "Ununuzi / Maombi ya bei",
+    "intro": "Tengeneza ombi la bei (RFQ) kutoka kwenye ombi la ununuzi.",
+    "steps": [
+      "Chagua RFQ mpya na uchague ombi la ununuzi. Kagua bidhaa zinazostahili.",
+      "Hakiki tarehe, muda wa mwisho na mada. Chagua wasambazaji wa kualika.",
+      "Kagua bidhaa, vipimo, idadi na maelezo yaliyoingizwa.",
+      "Unda RFQ. Fungua hati iliyohifadhiwa na uhakiki taarifa zake."
+    ],
+    "tip": "PR ikikosekana, huenda inasubiri idhini, tayari imeagiziwa bidhaa au haina bidhaa zinazostahili."
+  },
+  "quote": {
+    "title": "Rekodi bei za msambazaji",
+    "menu": "Ununuzi / Bei za wasambazaji",
+    "intro": "Linganisha bei zinazopendekezwa kwa ombi moja.",
+    "steps": [
+      "Chagua kurekodi bei kisha chagua RFQ na msambazaji.",
+      "Weka namba ya hati ya bei, tarehe na mwisho wa uhalali.",
+      "Weka gharama ya kila kipimo. Hakiki kiasi kwa kila safu, VAT na jumla.",
+      "Hifadhi bei na ulinganishe majibu ya wasambazaji kwa ombi hilo."
+    ],
+    "tip": "Kagua walioalikwa kwenye RFQ. Hati ya bei iliyoisha muda au iliyokataliwa haiwezi kutumiwa kuagiza."
+  },
+  "order": {
+    "title": "Unda agizo la ununuzi",
+    "menu": "Ununuzi / Maagizo ya ununuzi",
+    "intro": "Thibitisha bidhaa na bei kabla ya kuagiza.",
+    "steps": [
+      "Chagua agizo jipya (PO). Ukiagiza kwa bei iliyotolewa, chagua hati ya bei kama chanzo.",
+      "Hakiki tarehe ya agizo, tarehe ya kupokea na bidhaa zilizoingizwa.",
+      "Hakiki eneo la kuhifadhi na la kupokea. Linganisha msambazaji, kiasi na bei.",
+      "Unda agizo kisha utafute namba ya PO kwenye orodha ya maagizo."
+    ],
+    "tip": "Ingiza kutoka PR/RFQ kwa bidhaa zilizoombwa ambazo bado hazijaagizwa. Hakiki idadi kwanza."
+  },
+  "receive": {
+    "title": "Pokea bidhaa za agizo",
+    "menu": "Ununuzi / Bidhaa zinazotarajiwa",
+    "intro": "Rekodi kiasi kilichopokelewa kwa kila bidhaa.",
+    "steps": [
+      "Tafuta PO iliyo wazi na uchague kupokea bidhaa. Hakiki msambazaji na bidhaa.",
+      "Weka tarehe ya mapokezi, namba ya hati ya usafirishaji, mpokeaji na eneo.",
+      "Weka idadi halisi kwa kila safu. Weka sifuri kwa bidhaa ambazo hazikufika.",
+      "Kagua jumla, thibitisha mapokezi na uhakiki hati ya mapokezi (GRN) na kiasi kilichobaki."
+    ],
+    "tip": "PO-0002 ina maji 24, juisi 12 na soda 6. Zikifika juisi 10 pekee, weka 10 ili 2 zibaki kusubiri."
+  },
+  "invoice": {
+    "title": "Rekodi ankara ya msambazaji",
+    "menu": "Ununuzi / Ankara za wasambazaji",
+    "intro": "Linganisha ankara na hati ya mapokezi.",
+    "steps": [
+      "Fungua usajili wa ankara na uchague GRN ambayo haijatozwa.",
+      "Weka namba ya ankara ya msambazaji, tarehe na masharti ya malipo.",
+      "Linganisha gharama ya kila kipimo na jumla ya kila safu na ankara.",
+      "Ongeza kumbukumbu, maelezo au faili la ankara. Hifadhi na uhakiki kiasi kinachodaiwa."
+    ],
+    "tip": "Katika mfano, GRN-0003 ina vipimo 42. K222.00 pamoja na VAT ya K35.52 ni K257.52."
+  },
+  "returns": {
+    "title": "Rudisha bidhaa kwa msambazaji",
+    "menu": "Ununuzi / Marejesho ya bidhaa",
+    "intro": "Rekodi bidhaa zilizorudishwa kwa kutumia hati ya mapokezi.",
+    "steps": [
+      "Chagua marejesho mapya na GRN. Hakiki msambazaji na bidhaa.",
+      "Weka tarehe na sababu. Bakiza bidhaa zinazorejeshwa pekee.",
+      "Thibitisha idadi na jumla ya thamani. Ongeza maelezo.",
+      "Rudisha bidhaa kisha uhakiki namba ya marejesho, salio na akiba."
+    ],
+    "tip": "Kagua marejesho ya awali kwenye GRN ya asili. Kiasi kilichorudishwa hakiwezi kurudishwa tena."
+  },
+  "payment": {
+    "title": "Rekodi malipo ya msambazaji",
+    "menu": "Ununuzi / Malipo ya wasambazaji",
+    "intro": "Sasisha salio la ankara baada ya kulipa.",
+    "steps": [
+      "Chagua kurekodi malipo. Chagua ankara na uhakiki salio.",
+      "Weka kiasi halisi kilicholipwa. Kwa malipo ya sehemu, acha salio wazi.",
+      "Hakiki tarehe, kumbukumbu na njia ya malipo. Ongeza maelezo.",
+      "Hifadhi malipo na uhakiki kumbukumbu na salio jipya."
+    ],
+    "tip": "Hatua hii hurekodi malipo yaliyofanywa kupitia utaratibu wako wa kawaida. Kagua orodha kabla ya kurudia ingizo."
+  },
+  "shifts": {
+    "title": "Kagua zamu ya kituo",
+    "menu": "Usimamizi wa zamu / Zamu za kituo",
+    "intro": "Fuatilia zamu inayoendelea na iliyokamilika.",
+    "steps": [
+      "Tafuta zamu iliyo wazi na uhakiki kitambulisho na saa ya kuanza.",
+      "Linganisha wahudumu wanaofanya kazi na kiasi cha mafuta yaliyouzwa na rekodi za zamu.",
+      "Fungua X-Read kuona jumla za sasa. Kagua tiketi ambazo bado hazijalipwa.",
+      "Baada ya kufunga zamu, itafute kwenye upatanisho."
+    ],
+    "tip": "Kufungua muhtasari wa X-Read hakufungi zamu. Unaweza kukagua jumla kazi ikiendelea."
+  },
+  "closing": {
+    "title": "Maliza zamu",
+    "menu": "Upau wa juu / Maliza zamu",
+    "intro": "Kamilisha ukaguzi wa mauzo na vipimo.",
+    "steps": [
+      "Chagua Maliza zamu na ukague muhtasari. Shughulikia tiketi ambazo hazijalipwa.",
+      "Hakiki kila kisomo cha mwisho cha pampu dhidi ya kisomo cha mwanzo.",
+      "Weka vipimo vya mwisho vya matangi kwa milimita na ukague tofauti.",
+      "Kagua jumla za pampu na akiba ya matangi kabla ya kuthibitisha kufungwa kwa zamu."
+    ],
+    "tip": "Mfano una tiketi sita ambazo hazijalipwa. Tumia njia halisi za malipo kwenye kituo cha mauzo kisha urudie ukaguzi."
+  },
+  "dayend": {
+    "title": "Funga siku",
+    "menu": "Usimamizi wa zamu / Funga siku",
+    "intro": "Kamilisha siku ya biashara baada ya ukaguzi.",
+    "steps": [
+      "Hakiki kituo, siku ya biashara na saa iliyopangwa ya kufunga.",
+      "Endesha ukaguzi wa zamu zilizo wazi, tiketi za mafuta na mauzo ya duka.",
+      "Suluhisha masuala kwenye kurasa husika kisha urudie ukaguzi.",
+      "Kagua jumla na ujumbe wa mwisho kwa makini. Thibitisha ukiwa tayari tu."
+    ],
+    "tip": "Ukaguzi huacha siku wazi. Uthibitisho wa mwisho hufunga rekodi na kuandaa siku inayofuata."
+  },
+  "holders": {
+    "title": "Simamia wenye akaunti za mafuta",
+    "menu": "Akaunti / Wenye akaunti",
+    "intro": "Kagua au fungua akaunti ya mteja wa mafuta.",
+    "steps": [
+      "Tafuta kampuni au namba ya akaunti kwanza. Fungua rekodi iliyopo kuikagua.",
+      "Kwa akaunti mpya, fungua fomu na uchague aina ya akaunti.",
+      "Ongeza mawasiliano, taarifa za ankara na salio la mwanzo.",
+      "Kagua mzunguko wa ankara na hali ya akaunti kisha uiunde."
+    ],
+    "tip": "Maliza kulipa salio kabla ya kubadili aina ya akaunti. Hifadhi historia ya mteja wa zamani kwa kuweka hali ya kufungwa."
+  },
+  "debtors": {
+    "title": "Simamia wadaiwa wa mfumo wa awali",
+    "menu": "Akaunti / Wadaiwa wa awali",
+    "intro": "Kagua rekodi za madeni ya zamani.",
+    "steps": [
+      "Tafuta kampuni au namba ya akaunti. Chuja kwa hali ya akaunti.",
+      "Fungua fomu ya mwenye akaunti mpya ili kuongeza mdaiwa.",
+      "Weka deni la mwanzo mara moja tu na uhakiki kikomo cha mkopo.",
+      "Hariri kwa penseli. Chagua namba ya akaunti ya buluu ili kuona maelezo."
+    ],
+    "tip": "Salio la mwanzo lisipothibitishwa, kagua akaunti iliyohifadhiwa kabla ya kufanya marekebisho. Kuunda akaunti tena kunaweza kurudia deni."
+  },
+  "accounts": {
+    "title": "Kagua muhtasari wa akaunti",
+    "menu": "Akaunti / Akaunti",
+    "intro": "Fuatilia mapato, matumizi na salio.",
+    "steps": [
+      "Chagua kipindi juu ya ukurasa kisha usome mauzo na matumizi.",
+      "Kagua mabadiliko kwenye mapato na matumizi au faida na hasara.",
+      "Fungua daftari la fedha na benki ili kuhakiki salio.",
+      "Fuatilia ingizo kwenye miamala na uone taarifa kamili kwenye ripoti."
+    ],
+    "tip": "Salio la fedha na benki linajumuisha shughuli za awali. Linaweza kutofautiana na faida halisi ya kipindi."
+  },
+  "chart": {
+    "title": "Simamia orodha ya akaunti",
+    "menu": "Akaunti / Akaunti / Orodha ya akaunti",
+    "intro": "Panga akaunti kwa misimbo na makundi.",
+    "steps": [
+      "Fungua orodha ya akaunti. Tafuta kwa jina au msimbo.",
+      "Kagua kama kundi linalofaa tayari lipo.",
+      "Weka msimbo wa kipekee na jina. Chagua aina na kundi kisha uhifadhi.",
+      "Tumia salio la mwanzo kuanzisha akaunti na daftari la miamala kurekodi maingizo."
+    ],
+    "tip": "Kagua akaunti iliyopo ikiwa msimbo unatumika. Kurudia salio la mwanzo kunaweza kupotosha hesabu."
+  },
+  "expenses": {
+    "title": "Rekodi matumizi",
+    "menu": "Akaunti / Matumizi",
+    "intro": "Weka matumizi na uhakiki kumbukumbu.",
+    "steps": [
+      "Fungua sehemu ya kurekodi matumizi na ueleze kilicholipiwa.",
+      "Chagua kundi na tarehe. Weka kiasi kwa sarafu iliyoonyeshwa.",
+      "Bonyeza Ongeza matumizi mara moja. Hakiki kumbukumbu mpya na kiasi.",
+      "Tafuta ingizo kwa kipindi au neno na utumie menyu ya safu kulikagua."
+    ],
+    "tip": "Jumla ya jedwali hufuata vichujio. Kadi za muhtasari zina vipindi vyake. Siku iliyofungwa ina mipaka ya kuhariri."
+  },
+  "banking": {
+    "title": "Chagua zamu za kuwekea fedha benki",
+    "menu": "Akaunti / Benki",
+    "intro": "Chagua zamu kabla ya kuhesabu fedha.",
+    "steps": [
+      "Weka tarehe za mwanzo na mwisho, kituo na hali ya zamu. Tafuta zamu.",
+      "Hakiki namba, msimamizi na muda wa kila zamu. Linganisha fedha zinazotarajiwa na mauzo.",
+      "Chagua zamu zinazohusika. Kagua idadi na jumla ulizochagua.",
+      "Endelea kuhesabu fedha na uhakiki zamu iliyoonyeshwa."
+    ],
+    "tip": "Katika mfano wa FT-20260502-01, mauzo ni K28,450.00 na taslimu inayotarajiwa ni K17,350.00. Malipo ya kadi, simu na akaunti ni tofauti."
+  },
+  "count": {
+    "title": "Hesabu fedha na uandae amana",
+    "menu": "Akaunti / Benki / Hesabu fedha",
+    "intro": "Linganisha fedha halisi na zinazotarajiwa.",
+    "steps": [
+      "Thibitisha zamu na taslimu inayotarajiwa. Weka idadi ya kila aina ya noti na sarafu.",
+      "Kagua jumla ya kila safu na jumla kuu. Linganisha kiasi kilichohesabiwa na matarajio.",
+      "Chapisha karatasi ya hesabu ikiwa inahitajika.",
+      "Katika maandalizi ya amana, hakiki zamu, akaunti inayopokea na kiasi."
+    ],
+    "tip": "Kwa noti tatu za K100, weka 3 kwenye idadi. Jumla ya safu ni K300.00. Kuweka upya hufuta hesabu unayoingiza."
+  },
+  "reports": {
+    "title": "Tafuta ripoti na uhifadhi nakala",
+    "menu": "Ripoti / Muhtasari wa ripoti",
+    "intro": "Chagua ripoti na uhakiki matokeo.",
+    "steps": [
+      "Panua Ripoti na ufungue muhtasari wa mauzo au uchague kundi la ripoti.",
+      "Weka tarehe na saa. Chuja kwa kituo au zamu inapowezekana.",
+      "Kagua jumla na safu za maelezo. Kistari kinaweza kuonyesha thamani inayokosekana.",
+      "Chapisha au hifadhi Excel, PDF au CSV kulingana na ruhusa zako."
+    ],
+    "tip": "Unapolinganisha mauzo, tumia kituo, kipindi na aina za miamala zinazofanana. Mauzo ya mafuta na ya duka yanaweza kuwa kwenye ripoti tofauti."
+  },
+  "date": {
+    "title": "Chagua tarehe na saa",
+    "menu": "Ripoti / Ripoti ya tofauti za fedha",
+    "intro": "Weka mwanzo na mwisho wa kipindi cha ripoti.",
+    "steps": [
+      "Chagua kituo na zamu ikiwa sehemu hizo zipo.",
+      "Chagua kipindi kama leo, jana au siku saba zilizopita.",
+      "Weka saa za mwanzo na mwisho. Zamu ikiisha baada ya usiku wa manane, chagua tarehe inayofuata.",
+      "Kagua kipindi kilichochaguliwa, tumia chaguo hilo na uhakiki matokeo."
+    ],
+    "tip": "Mauzo ya usiku yakikosekana, hakiki tarehe na saa ya mwisho wa ripoti dhidi ya tiketi."
+  },
+  "transactions": {
+    "title": "Fuatilia mauzo ya mhudumu",
+    "menu": "Ripoti / Miamala ya wahudumu",
+    "intro": "Tafuta tiketi na uhakiki mhudumu.",
+    "steps": [
+      "Weka mwanzo na mwisho wa kipindi na uchague muda unaokaribia mauzo.",
+      "Tafuta kwa mhudumu, lebo, pampu au mafuta. Chuja kwa hali ya lebo.",
+      "Linganisha namba ya tiketi, pampu, bidhaa, lita, bei na kiasi.",
+      "Kwa mauzo yasiyo na mhudumu, rekodi taarifa za tiketi na ukague upangaji wa lebo."
+    ],
+    "tip": "Idadi yenye lebo na jumla hutegemea vichujio. Tiketi isiyo na lebo pekee haimtambulishi mhudumu."
+  },
+  "financial": {
+    "title": "Soma ripoti za uhasibu",
+    "menu": "Akaunti / Akaunti / Ripoti",
+    "intro": "Chagua taarifa kulingana na swali la kifedha.",
+    "steps": [
+      "Fungua Ripoti katika Akaunti na uweke kipindi.",
+      "Kagua mapato na matumizi kwenye faida na hasara. Angalia mizania kwa mali na madeni.",
+      "Kagua mtiririko wa fedha na ripoti ya kodi ya mauzo.",
+      "Tumia mizania ya majaribio kukagua kila akaunti na kufuatilia maingizo yake."
+    ],
+    "tip": "Baadhi ya ripoti huonyesha shughuli za kipindi. Nyingine huonyesha salio la tarehe maalumu."
+  },
+  "questions": {
+    "title": "Uliza swali kuhusu kituo",
+    "menu": "Maswali mahiri",
+    "intro": "Pata jibu kutoka kwenye rekodi za kituo.",
+    "steps": [
+      "Chagua swali lililopendekezwa au andika swali.",
+      "Bonyeza Uliza. Kagua jibu na vichujio chini yake.",
+      "Soma maelezo ya rekodi zilizojumuishwa kwenye jibu.",
+      "Fungua Ripoti zote kupata maelezo zaidi."
+    ],
+    "tip": "Mfano una tiketi sita zisizolipwa, tatu za dizeli na tatu za petroli isiyo na risasi. Mauzo ya duka hayajajumuishwa."
+  },
+  "users": {
+    "title": "Simamia ruhusa za wafanyakazi",
+    "menu": "Mipangilio / Usimamizi wa watumiaji",
+    "intro": "Weka ruhusa kulingana na kazi ya mfanyakazi.",
+    "steps": [
+      "Tafuta mfanyakazi kwanza. Kwa wahudumu wa pampu angalia pia sehemu ya Wahudumu.",
+      "Kwa mtumiaji wa programu, chagua Ongeza mfanyakazi na ujaze taarifa zinazohitajika.",
+      "Kagua majukumu, ruhusa, vituo vinavyoruhusiwa na masharti ya idhini.",
+      "Thibitisha kuwa mtumiaji anatumika katika kituo sahihi."
+    ],
+    "tip": "Menyu zinategemea jukumu. Akaunti za keshia pekee hubaki kwenye kituo cha mauzo. Wape wafanyakazi hao nakala ya PDF."
+  },
+  "design": {
+    "title": "Binafsisha hati au risiti",
+    "menu": "Mipangilio / Muundo wa hati",
+    "intro": "Weka mwonekano wa hati kwenye kifaa hiki.",
+    "steps": [
+      "Chagua aina ya hati. Chagua hati hii pekee kwa kiolezo kimoja.",
+      "Chagua mpangilio, rangi na mtindo wa kichwa. Pakia nembo.",
+      "Kagua sehemu zilizopo, masharti, maandishi ya chini na hakikisho la muundo.",
+      "Hifadhi muundo na ufungue hati halisi kwenye kifaa hiki kuikagua."
+    ],
+    "tip": "Kila kifaa kinaweza kuhitaji nembo, mpangilio wa risiti na mipangilio yake ya kichapishi."
+  },
+  "backup": {
+    "title": "Hifadhi nakala ya rekodi za kifaa",
+    "menu": "Mipangilio / Nakala na urejeshaji / Unda nakala",
+    "intro": "Tengeneza nakala ya data ya ndani.",
+    "steps": [
+      "Hakiki kituo, hali ya mafunzo au matumizi halisi na orodha ya kifaa hiki. Maliza kazi iliyo wazi.",
+      "Chagua Unda nakala. Weka na uthibitishe nenosiri la angalau herufi au alama 10. Lihifadhi kando na faili.",
+      "Ongeza viambatisho vya ununuzi ukihitaji. PDF, JPG na PNG zinaweza kufikia jumla ya MB 64.",
+      "Pakua nakala na uhakiki faili la .maestro. Hifadhi nakala nyingine nje ya kompyuta hii na uijaribu kwa hakikisho la urejeshaji."
+    ],
+    "tip": "Hifadhidata ya pamoja ya PostgreSQL inahitaji nakala tofauti ya seva. Hifadhi nakala tofauti kwa kila kifaa cha mauzo."
+  },
+  "restore": {
+    "title": "Rejesha nakala ya kifaa",
+    "menu": "Mipangilio / Nakala na urejeshaji / Rejesha nakala",
+    "intro": "Hakiki mabadiliko kabla ya kurejesha data.",
+    "steps": [
+      "Funga madirisha mengine ya Maestro. Chagua kurejesha nakala, faili la .maestro unaloliamini na nenosiri lake.",
+      "Hakiki urejeshaji. Kagua tarehe na rekodi mpya, zilizobadilishwa, zisizobadilika na zilizorukwa. Simama ikiwa orodha haikutarajiwa.",
+      "Pakua nakala ya kurejea nyuma na uthibitishe imehifadhiwa. Tunza nenosiri. Thibitisha mabadiliko kisha urejeshe nakala.",
+      "Pakia Maestro upya. Kagua miamala ya karibuni, jumla na hati kabla ya kuendelea. Tunza nakala ya kurejea nyuma hadi ukamilishe ukaguzi."
+    ],
+    "tip": "Faili za mafunzo na za matumizi halisi ni tofauti. Hakiki kituo, faili na nenosiri. Nenosiri la nakala lililopotea haliwezi kuwekwa upya."
+  },
+  "migration": {
+    "title": "Ingiza data ya awali ya Maestro",
+    "menu": "Mipangilio / Nakala na urejeshaji / Hamisha data",
+    "intro": "Hamisha rekodi kutoka toleo la awali.",
+    "steps": [
+      "Hifadhi nakala ya rekodi za sasa. Ukisasisha kwenye folda ileile, tumia mtumiaji yuleyule wa Windows, wasifu wa Maestro, kampuni na kituo.",
+      "Chagua Hamisha data na uchanganue usakinishaji huu. Kwa faili la awali la bidhaa au kifaa, chagua faili na uhakiki uingizaji.",
+      "Kagua idadi. Nakala zilizopo hubaki. Rekodi zinazokinzana na matumizi yaliyofungwa hurukwa. Daftari la akiba lililounganishwa linahitaji daftari tupu la kifaa.",
+      "Weka nenosiri la kurejea nyuma, hifadhi nakala na uthibitishe uhamisho. Pakia Maestro upya na ulinganishe rekodi na chanzo."
+    ],
+    "tip": "Ikiwa hakuna rekodi, hakiki wasifu wa awali. Kunakili folda ya programu pekee hakuhamishi wasifu au hifadhidata ya pamoja ya kituo."
+  }
+}

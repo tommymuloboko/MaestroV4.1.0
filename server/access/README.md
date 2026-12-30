@@ -1,5 +1,11 @@
 # Maestro station access
 
+See [Tank strapping tables and dip records](CALIBRATION.md) for rollout, chart imports, opening stock and variance review.
+
+See [Employee RFID enrollment](EMPLOYEE-RFID.md) for the Add Employee card workflow and station compatibility.
+
+See [Access settings and audit sources](ACCESS-AUDIT.md) for permissions, employee exceptions, approval limits, log retention and rollout checks.
+
 ## PostgreSQL station-server-3001
 
 The PostgreSQL integration uses the station server's Express app, PostgreSQL users, roles, user_roles and stations, and its existing bcrypt sign-in router. It does not require a second identity database. The desktop continues to use the configured station URL.
@@ -44,6 +50,6 @@ installRoutes(protectedRouter, http, handlers);
 
 ## Desktop behavior
 
-The desktop checks GET /api/access/me before mounting station screens. The other access routes are GET and POST /api/access/directory, POST /api/access/station and GET /api/access/self/{pumps,sales,shift}. For a legacy server returning 404 before the first successful policy lookup, known role names use built-in navigation presets. Administration is labeled as a session-only preview. Unknown roles have no preset. Other service errors display a retry and sign-out screen.
+The desktop checks GET /api/access/me before mounting station screens. The PostgreSQL adapter also serves GET and POST /api/access/directory, GET /api/access/audit and POST /api/access/station. When the first policy lookup returns 404, the desktop uses roles and employee exceptions saved on this PC. Known roles start with built-in presets. Unknown roles have no preset. Once the service has answered successfully, a later failure blocks access until the service recovers.
 
 Run `node --test server/access/service.test.mjs` in the repository root to exercise the service against an in-memory database. Verify both REST and WebSocket isolation in staging before deployment.

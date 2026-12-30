@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * Pump Sales Pop-up Modal
  * Shows all uncleared attendant transactions for a selected pump
@@ -40,6 +42,7 @@ export function PumpSalesPopup({
   onAddAttendantSales,
   onAddAllSales,
 }: PumpSalesPopupProps) {
+  useUiLanguage();
   const { data: transactions = [], isLoading, isError } = usePumpSalesTransactions(pumpId, opened);
 
   // Filter state
@@ -152,8 +155,8 @@ export function PumpSalesPopup({
         {/* Filter Section */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
           <Select
-            label="Filter by Attendant"
-            placeholder="Show all attendants"
+            label={uiText('pos.pumpSales.filterAttendant')}
+            placeholder={uiText('pos.pumpSales.showAll')}
             searchable
             clearable
             value={selectedAttendant}
@@ -163,8 +166,7 @@ export function PumpSalesPopup({
             style={{ flex: 1 }}
           />
           {selectedAttendant && (
-            <Text size="sm" c="dimmed">
-              Total: <strong>K {attendantTotal.toFixed(2)}</strong>
+            <Text size="sm" c="dimmed">{uiText('pos.pumpSales.total') + ' '}<strong>{stationCurrency.symbol} {attendantTotal.toFixed(2)}</strong>
             </Text>
           )}
         </div>
@@ -179,18 +181,14 @@ export function PumpSalesPopup({
         {/* Error state */}
         {isError && (
           <div style={{ padding: 12, background: '#ffebe6', border: '1px solid #ffbdad', borderRadius: 6, color: '#bf2600' }}>
-            <Text size="sm" fw={600}>
-              Error loading transactions
-            </Text>
+            <Text size="sm" fw={600}>{uiText('pos.pumpSales.errorLoading')}</Text>
           </div>
         )}
 
         {/* Empty state */}
         {!isLoading && !isError && filteredTransactions.length === 0 && (
           <Center py="xl">
-            <Text c="dimmed" size="sm">
-              No pending transactions
-            </Text>
+            <Text c="dimmed" size="sm">{uiText('pos.pumpSales.noPending')}</Text>
           </Center>
         )}
 
@@ -213,13 +211,13 @@ export function PumpSalesPopup({
                         onChange={toggleAllFiltered}
                       />
                     </Table.Th>
-                    <Table.Th>Attendant</Table.Th>
-                    <Table.Th>Qty (L)</Table.Th>
-                    <Table.Th>Amount</Table.Th>
-                    <Table.Th>Tx No.</Table.Th>
-                    <Table.Th>Product</Table.Th>
-                    <Table.Th>Time</Table.Th>
-                    <Table.Th>Status</Table.Th>
+                    <Table.Th>{uiText('settings.attendantsPanel.colAttendant')}</Table.Th>
+                    <Table.Th>{uiText('pos.pumpSales.colQty')}</Table.Th>
+                    <Table.Th>{uiText('common.amount')}</Table.Th>
+                    <Table.Th>{uiText('pos.pumpSales.colTxNo')}</Table.Th>
+                    <Table.Th>{uiText('common.product')}</Table.Th>
+                    <Table.Th>{uiText('common.time')}</Table.Th>
+                    <Table.Th>{uiText('settings.attendantsPanel.colStatus')}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -242,7 +240,7 @@ export function PumpSalesPopup({
                       </Table.Td>
                       <Table.Td>
                         <Text fw={600} size="sm">
-                          K {tx.amount.toFixed(2)}
+                          {stationCurrency.symbol} {tx.amount.toFixed(2)}
                         </Text>
                       </Table.Td>
                       <Table.Td>
@@ -250,7 +248,7 @@ export function PumpSalesPopup({
                           <Text size="sm" c="dimmed">
                             {tx.txNo}
                           </Text>
-                          <Tooltip label="Copy transaction number">
+                          <Tooltip label={uiText('pos.pumpSales.copyTxNo')}>
                             <CopyButton value={tx.txNo}>
                               {({ copied, copy }) => (
                                 <ActionIcon
@@ -301,7 +299,7 @@ export function PumpSalesPopup({
                 }}
               >
                 <Text size="sm" fw={600}>
-                  {selectedTransactionIds.size} selected • K {selectedAmount.toFixed(2)}
+                  {selectedTransactionIds.size}{' ' + uiText('ui.selected') + ' '}{stationCurrency.symbol} {selectedAmount.toFixed(2)}
                 </Text>
               </div>
             )}
@@ -315,9 +313,7 @@ export function PumpSalesPopup({
                 borderRadius: 6,
               }}
             >
-              <Text size="sm" c="dimmed" mb={4}>
-                Pending on Pump {pumpId}: <strong>K {totalAmount.toFixed(2)}</strong> ({transactions.length} transactions)
-              </Text>
+              <Text size="sm" c="dimmed" mb={4}>{uiText('ui.Pending_on_Pump') + ' '}{pumpId}: <strong>{stationCurrency.symbol} {totalAmount.toFixed(2)}</strong> ({transactions.length}{' ' + uiText('ui.transactions_2')}</Text>
             </div>
           </>
         )}
@@ -329,18 +325,14 @@ export function PumpSalesPopup({
             leftSection={<IconShoppingCart size={14} />}
             onClick={handleAddSelected}
             disabled={selectedTransactionIds.size === 0 || isLoading}
-          >
-            Add Selected
-          </Button>
+          >{uiText('pos.pumpSales.addSelected')}</Button>
 
           <Button
             variant="light"
             leftSection={<IconUsers size={14} />}
             onClick={handleAddAttendantSales}
             disabled={!selectedAttendant || isLoading}
-          >
-            Add Attendant Sales
-          </Button>
+          >{uiText('pos.pumpSales.addAttendant')}</Button>
 
           <Button
             variant="filled"
@@ -348,13 +340,9 @@ export function PumpSalesPopup({
             leftSection={<IconPlus size={14} />}
             onClick={handleAddAllSales}
             disabled={transactions.length === 0 || isLoading}
-          >
-            Add All Pump Sales
-          </Button>
+          >{uiText('pos.pumpSales.addAll')}</Button>
 
-          <Button variant="default" leftSection={<IconX size={14} />} onClick={onClose}>
-            Close
-          </Button>
+          <Button variant="default" leftSection={<IconX size={14} />} onClick={onClose}>{uiText('common.close')}</Button>
         </Group>
       </Stack>
     </Modal>

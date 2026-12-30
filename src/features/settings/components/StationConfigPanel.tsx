@@ -1,8 +1,10 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { Stack, TextInput, Button, Alert, Paper, Group, Text, ThemeIcon, SimpleGrid } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconInfoCircle, IconBuilding, IconId, IconDeviceFloppy, IconCheck } from '@tabler/icons-react';
 import { useStationConfig } from '@/hooks/useStationConfig';
 import { notifications } from '@mantine/notifications';
+import { RegionPanel } from './RegionPanel';
 
 interface StationConfigFormData {
   stationId: string;
@@ -10,6 +12,7 @@ interface StationConfigFormData {
 }
 
 export function StationConfigPanel() {
+  useUiLanguage();
   const { stationId, stationName, updateConfig } = useStationConfig();
 
   const form = useForm<StationConfigFormData>({
@@ -26,14 +29,16 @@ export function StationConfigPanel() {
   const handleSubmit = (values: StationConfigFormData) => {
     updateConfig(values);
     notifications.show({
-      title: 'Settings Saved',
-      message: 'Station configuration has been updated successfully.',
+      title: uiText('ui.Settings_Saved'),
+      message: uiText('ui.Station_configuration_has_been_updated_successfully'),
       color: 'green',
       icon: <IconCheck size={16} />,
     });
   };
 
   return (
+    <Stack gap="lg">
+    <RegionPanel />
     <form onSubmit={form.onSubmit(handleSubmit)}>
       <Stack gap="lg">
         <Alert
@@ -41,9 +46,7 @@ export function StationConfigPanel() {
           color="blue"
           variant="light"
           radius="md"
-        >
-          Configure your station identification. To change the server connection, use the Server Connection tab.
-        </Alert>
+        >{uiText('ui.Configure_your_station_identification_To_change_the_server_conne')}</Alert>
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
           <Paper p="md" radius="md" withBorder bg="var(--grey-50)">
@@ -52,13 +55,13 @@ export function StationConfigPanel() {
                 <ThemeIcon size={32} radius="md" color="blue" variant="light">
                   <IconId size={16} stroke={1.5} />
                 </ThemeIcon>
-                <Text fw={600} size="sm">Station Identification</Text>
+                <Text fw={600} size="sm">{uiText('ui.Station_Identification')}</Text>
               </Group>
 
               <TextInput
-                label="Station ID"
-                description="Unique identifier for your station"
-                placeholder="e.g., station-001"
+                label={uiText('settings.stationPanel.stationId')}
+                description={uiText('settings.stationPanel.stationIdDesc')}
+                placeholder={uiText('settings.stationPanel.stationIdPlaceholder')}
                 leftSection={<IconId size={16} />}
                 {...form.getInputProps('stationId')}
               />
@@ -71,13 +74,13 @@ export function StationConfigPanel() {
                 <ThemeIcon size={32} radius="md" color="green" variant="light">
                   <IconBuilding size={16} stroke={1.5} />
                 </ThemeIcon>
-                <Text fw={600} size="sm">Station Details</Text>
+                <Text fw={600} size="sm">{uiText('ui.Station_Details')}</Text>
               </Group>
 
               <TextInput
-                label="Station Name"
-                description="Display name for your station"
-                placeholder="e.g., Main Street Station"
+                label={uiText('settings.stationPanel.stationName')}
+                description={uiText('settings.stationPanel.stationNameDesc')}
+                placeholder={uiText('settings.stationPanel.stationNamePlaceholder')}
                 leftSection={<IconBuilding size={16} />}
                 {...form.getInputProps('stationName')}
               />
@@ -90,11 +93,10 @@ export function StationConfigPanel() {
             type="submit"
             leftSection={<IconDeviceFloppy size={16} />}
             color="brand"
-          >
-            Save Configuration
-          </Button>
+          >{uiText('settings.stationPanel.saveConfig')}</Button>
         </Group>
       </Stack>
     </form>
+    </Stack>
   );
 }

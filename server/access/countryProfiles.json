@@ -1,0 +1,56 @@
+{
+  "ZM": {
+    "name": "Zambia",
+    "currency": {"code":"ZMW","name":"Zambian Kwacha","symbol":"K","decimals":2},
+    "vatRate": 16,
+    "notes": [500,200,100,50,20,10]
+  },
+  "AO": {
+    "name": "Angola",
+    "currency": {"code":"AOA","name":"Angolan Kwanza","symbol":"Kz","decimals":2},
+    "vatRate": 14,
+    "notes": [5000,2000,1000,500,200]
+  },
+  "BW": {
+    "name": "Botswana",
+    "currency": {"code":"BWP","name":"Botswana Pula","symbol":"P","decimals":2},
+    "vatRate": 14,
+    "notes": [200,100,50,20,10]
+  },
+  "CD": {
+    "name": "Democratic Republic of the Congo",
+    "currency": {"code":"CDF","name":"Congolese Franc","symbol":"FC","decimals":2},
+    "vatRate": 16,
+    "notes": [20000,10000,5000,1000,500]
+  },
+  "MW": {
+    "name": "Malawi",
+    "currency": {"code":"MWK","name":"Malawian Kwacha","symbol":"MK","decimals":2},
+    "vatRate": 17.5,
+    "notes": [5000,2000,1000,500,200,100,50,20]
+  },
+  "MZ": {
+    "name": "Mozambique",
+    "currency": {"code":"MZN","name":"Mozambican Metical","symbol":"MT","decimals":2},
+    "vatRate": 16,
+    "notes": [1000,500,200,100,50,20]
+  },
+  "NA": {
+    "name": "Namibia",
+    "currency": {"code":"NAD","name":"Namibian Dollar","symbol":"N$","decimals":2},
+    "vatRate": 15,
+    "notes": [200,100,50,30,20,10]
+  },
+  "TZ": {
+    "name": "Tanzania (Mainland)",
+    "currency": {"code":"TZS","name":"Tanzanian Shilling","symbol":"TSh","decimals":2},
+    "vatRate": 18,
+    "notes": [10000,5000,2000,1000]
+  },
+  "ZW": {
+    "name": "Zimbabwe",
+    "currency": {"code":"ZWG","name":"Zimbabwe Gold","symbol":"ZiG","decimals":2},
+    "vatRate": 15.5,
+    "notes": [200,100,50,20,10]
+  }
+}

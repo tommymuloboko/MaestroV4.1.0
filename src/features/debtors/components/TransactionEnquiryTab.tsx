@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 /**
  * TransactionEnquiryTab - Account summary, aging, and transaction history.
  * Mirrors the Hipos "Transaction Enquiry" window.
@@ -32,7 +33,8 @@ function StatBox({ label, value, negative }: { label: string; value: number; neg
 }
 
 export function TransactionEnquiryTab({ debtor }: Props) {
-    const { data: transactions, isLoading: txLoading } = useDebtorTransactions(debtor.id);
+  useUiLanguage();
+    const { data: transactions, isLoading: txLoading, isError } = useDebtorTransactions(debtor.id);
     const { data: aging, isLoading: agingLoading } = useDebtorBalance(debtor.id);
 
     const totalDebits = (transactions ?? []).reduce((s, t) => s + t.debit, 0);
@@ -48,30 +50,30 @@ export function TransactionEnquiryTab({ debtor }: Props) {
             <Grid gutter="md" mb="lg">
                 <Grid.Col span={{ base: 12, md: 4 }}>
                     <Paper p="md" withBorder radius="md">
-                        <Text fw={600} mb="sm">Details</Text>
+                        <Text fw={600} mb="sm">{uiText('common.details')}</Text>
                         <Group gap="xl">
                             <div>
-                                <Text size="xs" c="dimmed">A/C Number</Text>
+                                <Text size="xs" c="dimmed">{uiText('debtors.enquiry.acNumber')}</Text>
                                 <Text fw={600}>{debtor.accountNumber}</Text>
                             </div>
                             <div>
-                                <Text size="xs" c="dimmed">Name</Text>
+                                <Text size="xs" c="dimmed">{uiText('settings.attendantsPanel.colName')}</Text>
                                 <Text fw={600}>{debtor.companyName}</Text>
                             </div>
                         </Group>
                         <Group gap="xl" mt="sm">
                             <div>
-                                <Text size="xs" c="dimmed">Deposit</Text>
+                                <Text size="xs" c="dimmed">{uiText('debtors.enquiry.deposit')}</Text>
                                 <Text>{formatCurrency(debtor.deposit)}</Text>
                             </div>
                             <div>
-                                <Text size="xs" c="dimmed">Credit Limit</Text>
+                                <Text size="xs" c="dimmed">{uiText('debtors.settingsTab.creditLimit')}</Text>
                                 <Text>{formatCurrency(debtor.creditLimit)}</Text>
                             </div>
                             <div>
-                                <Text size="xs" c="dimmed">A/C Type</Text>
+                                <Text size="xs" c="dimmed">{uiText('debtors.enquiry.acType')}</Text>
                                 <Badge variant="light" size="sm">
-                                    {debtor.accountType === 'balance_brought_forward' ? 'Balance Brought Forward' : 'Open Item'}
+                                    {debtor.accountType === 'balance_brought_forward' ? uiText('debtors.general.balanceBroughtForward') : uiText('debtors.general.openItem')}
                                 </Badge>
                             </div>
                         </Group>
@@ -80,28 +82,27 @@ export function TransactionEnquiryTab({ debtor }: Props) {
 
                 <Grid.Col span={{ base: 12, md: 4 }}>
                     <Paper p="md" withBorder radius="md">
-                        <Text fw={600} mb="sm">Current</Text>
-                        <StatBox label="Opening Balance" value={debtor.openingBalance} negative />
-                        <StatBox label="Debits" value={totalDebits} />
-                        <StatBox label="Credits" value={totalCredits} />
+                        <Text fw={600} mb="sm">{uiText('debtors.enquiry.current')}</Text>
+                        <StatBox label={uiText('debtors.enquiry.openingBalance')} value={debtor.openingBalance} negative />
+                        <StatBox label={uiText('ui.Fuel_sales_shown_below')} value={totalDebits} />
                         <Divider my="xs" />
-                        <StatBox label="Balance" value={debtor.currentBalance} negative />
+                        <StatBox label={uiText('common.balance')} value={debtor.currentBalance} negative />
                     </Paper>
                 </Grid.Col>
 
                 <Grid.Col span={{ base: 12, md: 4 }}>
                     <Paper p="md" withBorder radius="md">
-                        <Text fw={600} mb="sm">Balances (Aging)</Text>
+                        <Text fw={600} mb="sm">{uiText('debtors.enquiry.aging')}</Text>
                         {aging ? (
                             <>
-                                <StatBox label="Current" value={aging.currentAmount} negative />
-                                <StatBox label="30 Days" value={aging.days30} negative />
-                                <StatBox label="60 Days" value={aging.days60} negative />
-                                <StatBox label="90 Days" value={aging.days90} negative />
-                                <StatBox label="120+ Days" value={aging.days120Plus} negative />
+                                <StatBox label={uiText('debtors.enquiry.current')} value={aging.currentAmount} negative />
+                                <StatBox label={uiText('debtors.discount.days30')} value={aging.days30} negative />
+                                <StatBox label={uiText('debtors.enquiry.days60')} value={aging.days60} negative />
+                                <StatBox label={uiText('debtors.enquiry.days90')} value={aging.days90} negative />
+                                <StatBox label={uiText('debtors.enquiry.days120plus')} value={aging.days120Plus} negative />
                             </>
                         ) : (
-                            <Text size="sm" c="dimmed">No aging data</Text>
+                            <Text size="sm" c="dimmed">{uiText('debtors.enquiry.noAging')}</Text>
                         )}
                     </Paper>
                 </Grid.Col>
@@ -109,17 +110,18 @@ export function TransactionEnquiryTab({ debtor }: Props) {
 
             {/* ── Transaction History ── */}
             <Paper p="md" withBorder radius="md">
-                <Text fw={600} mb="md">Transaction History</Text>
+                <Text fw={600} mb="md">{uiText('ui.Fuel_transaction_history_latest_100')}</Text>
+                {isError && <Text role="alert" c="red">{uiText('ui.Unable_to_load_fuel_transactions')}</Text>}
                 <Table striped highlightOnHover>
                     <Table.Thead>
                         <Table.Tr>
-                            <Table.Th>Date</Table.Th>
-                            <Table.Th>Type</Table.Th>
-                            <Table.Th>Doc No</Table.Th>
-                            <Table.Th>Reference</Table.Th>
-                            <Table.Th>Description</Table.Th>
-                            <Table.Th ta="right">Debit</Table.Th>
-                            <Table.Th ta="right">Credit</Table.Th>
+                            <Table.Th>{uiText('common.date')}</Table.Th>
+                            <Table.Th>{uiText('common.type')}</Table.Th>
+                            <Table.Th>{uiText('debtors.enquiry.colDocNo')}</Table.Th>
+                            <Table.Th>{uiText('debtors.enquiry.colReference')}</Table.Th>
+                            <Table.Th>{uiText('common.description')}</Table.Th>
+                            <Table.Th ta="right">{uiText('debtors.enquiry.colDebit')}</Table.Th>
+                            <Table.Th ta="right">{uiText('debtors.enquiry.colCredit')}</Table.Th>
                         </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
@@ -149,15 +151,15 @@ export function TransactionEnquiryTab({ debtor }: Props) {
                     </Table.Tbody>
                     <Table.Tfoot>
                         <Table.Tr>
-                            <Table.Td colSpan={5}><Text fw={700}>Totals</Text></Table.Td>
+                            <Table.Td colSpan={5}><Text fw={700}>{uiText('debtors.enquiry.totals')}</Text></Table.Td>
                             <Table.Td ta="right"><Text fw={700} c="red">{formatCurrency(totalDebits)}</Text></Table.Td>
                             <Table.Td ta="right"><Text fw={700} c="green">{formatCurrency(totalCredits)}</Text></Table.Td>
                         </Table.Tr>
                     </Table.Tfoot>
                 </Table>
 
-                {(!transactions || transactions.length === 0) && (
-                    <Text size="sm" c="dimmed" ta="center" py="md">No transactions found</Text>
+                {!isError && (!transactions || transactions.length === 0) && (
+                    <Text size="sm" c="dimmed" ta="center" py="md">{uiText('ui.No_fuel_sales_returned')}</Text>
                 )}
             </Paper>
         </>

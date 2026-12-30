@@ -1,5 +1,12 @@
 {
   "nav": {
+    "support": "Soporte",
+    "documentDesign": "Diseño de documentos",
+    "operations": "Operaciones",
+    "stockProcurement": "Stock y compras",
+    "fuelManagement": "Gestión de combustible",
+    "financeReports": "Finanzas e informes",
+    "system": "Sistema",
     "menu": "Menú",
     "dashboard": "Panel",
     "pos": "Punto de venta",
@@ -13,7 +20,7 @@
     "tankMonitoring": "Monitoreo de tanques",
     "tankOverview": "Resumen de tanques",
     "fuelDeliveries": "Entregas de combustible",
-    "bySureWorkflow": "Flujo Maestro bySure",
+    "bySureWorkflow": "Registro de entregas",
     "stationShifts": "Turnos de estación",
     "creditCustomers": "Clientes de crédito",
     "expenses": "Gastos",
@@ -37,7 +44,6 @@
     "offlineSales": "Ventas sin Conexión",
     "exceptionReports": "Informes de Excepciones",
     "tankVsPumpVariance": "Variación Tanque vs Bomba",
-    "generalMaestroReports": "Informes Generales Maestro",
     "management": "Gestión",
     "attendants": "Asistentes",
     "rfidTags": "Etiquetas RFID",
@@ -720,9 +726,9 @@
     "colDepositedBy": "Depositado Por",
     "colAmount": "Monto",
     "colDenomination": "Denominación",
-    "colValue": "Valor (ZMW)",
+    "colValue": "Valor ({{currency}})",
     "colCountedQty": "Cantidad Contada",
-    "colTotal": "Total (ZMW)",
+    "colTotal": "Total ({{currency}})",
     "subtotalNotes": "Subtotal - Billetes",
     "grandTotal": "Total General (Efectivo Contado)",
     "varianceLabel": "Variación vs Efectivo Esperado",
@@ -748,7 +754,10 @@
     "salesBreakdown": "Desglose de Ventas del Turno",
     "backToCount": "Volver al Conteo",
     "confirmDeposit": "Confirmar y Registrar Depósito",
-    "cashCountTitle": "TABLA DE CONTEO DE EFECTIVO (ZMW)"
+    "countCaption": "Cuente el efectivo del turno, concílielo con el monto esperado y prepare el depósito bancario.",
+    "reconciliationSummary": "Resumen de conciliación",
+    "coins": "Monedas y otros importes",
+    "cashCountTitle": "Conteo de efectivo ({{currency}})"
   },
   "dashboard": {
     "title": "Panel",

@@ -1,0 +1,30 @@
+html[lang] {
+  --maestro-unicode: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}
+html[dir=rtl] body, html[dir=rtl] :is(button,input,select,textarea,h1,h2,h3,h4,h5,h6,.mantine-Text-root) {
+  font-family: var(--maestro-unicode);
+  letter-spacing: normal;
+}
+html[dir=rtl] :is(input[type=number],input[type=email],input[type=tel],input[type=date],input[type=time],code,.sr-code) {
+  direction:ltr;
+  unicode-bidi:isolate;
+}
+html[dir=rtl] :is(td,th) {unicode-bidi:isolate}
+html[dir=rtl] :is(.bo-list time,.bo-list span,.bo-panel td:not(:first-child),.cp-pump-meter,.sr-paper td:not(:first-child)) {direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] :is(.sr-paper,.sr-paper small) {letter-spacing:normal}
+html[dir=rtl] :is(.cp-sale .cp-scroll .cp-row,.cp-pay .cp-primary,.bo-pumps span) {unicode-bidi:isolate}
+.station-login .login-language {
+  position:absolute;inset-block-start:12px;inset-inline-end:16px;z-index:1;
+  border:1px solid #ddddea;color:#191d32;background:white;box-shadow:0 2px 8px #0001;
+  padding:6px 10px;border-radius:9px;font:500 14px var(--maestro-unicode);
+}
+@media(max-width:690px){.station-login:has(.login-language){padding-top:56px}}
+html[dir=rtl] .station-menu :is(.icon-tabler-chevron-right,.icon-tabler-chevron-left) {transform:scaleX(-1)}
+html[dir=rtl] .station-menu :is(button,a) {text-align:start}
+.translation-page {overflow:auto;min-height:0}
+.translation-grid {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start}
+.translation-grid>div:last-child {position:sticky;top:8px;overflow-wrap:anywhere}
+.translation-row {cursor:pointer;background:transparent;color:inherit;display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:start;padding:8px 10px;width:100%;border:0;border-bottom:1px solid var(--mantine-color-default-border);font:inherit;font-size:14px;overflow-wrap:anywhere}
+.translation-row small {display:block;opacity:.7}
+.translation-row:hover,.translation-row[aria-pressed=true] {background:var(--mantine-color-pink-light)}
+@media(max-width:800px){.translation-grid{grid-template-columns:1fr}.translation-grid>div:last-child{position:static;grid-row:1}}

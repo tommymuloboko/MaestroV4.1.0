@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {reportStart} from '../smartReportSearch';
 import { GradeDisclosure } from '../components/GradeTotals';
 import { ReportPeriod } from '../components/ReportPeriod';
@@ -26,6 +28,7 @@ function dateTime(value:string) {
 }
 
 export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}) {
+  useUiLanguage();
   const [params,setParams]=useSearchParams();
   const {stationName}=useStationConfig();
   const {user}=useAuth();
@@ -83,7 +86,7 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
   });
   if(totals) rows.push({name:'Total',count:totals.transaction_count,volume:totals.total_volume,
     amount:totals.total_amount,deduction:discount,balance:net});
-  const headers=['Fuel Grade','Transactions','Litres Sold','Revenue (ZMW)','Discounts','Net Sales (ZMW)'];
+  const headers=['Fuel Grade','Transactions','Litres Sold',`Revenue (${stationCurrency.code})`,'Discounts',`Net Sales (${stationCurrency.code})`];
   const sheet:Sheet={headers:['Station','Date',...headers,'Discount source'],
     rows:rows.map(r=>[stationName,scope,r.name,r.count,r.volume,r.amount,r.deduction,r.balance,source])};
   const refreshing=[summary,history,shifts,payments].some(q=>q.isFetching);
@@ -95,17 +98,17 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
   }
   return <div className="fuel-reports ds" id="report-content">
     <div className="fr-head no-print">
-      <div><h1>Reports</h1><span>Sales, fuel, pumps, tanks, attendants and operational reports</span></div>
-      <div className="fr-tools"><ReportActions title="Daily Sales Summary" file={'daily_sales_summary_'+day} sheet={sheet} disabled={!totals || invalid}/></div>
+      <div><h1>{uiText('nav.reports')}</h1><span>{uiText('ui.Sales_fuel_pumps_tanks_attendants_and_operational_reports')}</span></div>
+      <div className="fr-tools"><ReportActions title={uiText('nav.dailySalesSummary')} file={'daily_sales_summary_'+day} sheet={sheet} disabled={!totals || invalid}/></div>
     </div>
     <ReportPicker value="daily-sales-summary" onChange={onChange}/>
     <div className="fr-box ds-title">
-      <h2>Daily Sales Summary</h2>
+      <h2>{uiText('nav.dailySalesSummary')}</h2>
       <div className="fr-tools no-print">
         <ReportPeriod value={period} change={v=>{setPeriod(v);setParams({day:v.to});setEntered('');}}/>
-        <button onClick={refresh} disabled={refreshing}><IconRefresh size={20}/>{refreshing?'Refreshing…':'Refresh'}</button>
+        <button onClick={refresh} disabled={refreshing}><IconRefresh size={20}/>{refreshing?uiText('ui.Refreshing'):uiText('common.refresh')}</button>
       </div>
-      <div className="print-only">{stationName} · {scope} · Discounts - {source}</div>
+      <div className="print-only">{stationName} · {scope}{' ' + uiText('ui.Discounts') + ' '}{source}</div>
     </div>
     <div className="fr-stats">
       {stats.map(({label,icon:Icon,value,amount,prior})=>{
@@ -115,22 +118,22 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
         </div>;
       })}
     </div>
-    {!totals && <div className="no-print">{summary.isLoading?'Loading sales…':'Sales unavailable.'} <button onClick={()=>void summary.refetch()}>Refresh</button></div>}
+    {!totals && <div className="no-print">{summary.isLoading?uiText('ui.Loading_sales'):uiText('ui.Sales_unavailable_2')} <button onClick={()=>void summary.refetch()}>{uiText('common.refresh')}</button></div>}
     <div className="fr-charts no-print">
-      <section className="fr-box"><h2><IconChartBar/>Fuel Sales Trend (Litres)</h2>
-        {series.length?<div className="fr-plot"><SalesPlot height="100%" values={series.map(s=>[new Date(s.name+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}),s.volume])}/></div>:<p>{history.isLoading?'Loading…':'Trend unavailable'}</p>}
+      <section className="fr-box"><h2><IconChartBar/>{uiText('ui.Fuel_Sales_Trend_Litres')}</h2>
+        {series.length?<div className="fr-plot"><SalesPlot height="100%" values={series.map(s=>[new Date(s.name+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}),s.volume])}/></div>:<p>{history.isLoading?uiText('ui.Loading'):uiText('ui.Trend_unavailable')}</p>}
       </section>
-      <section className="fr-box"><h2><IconChartBar/>Sales by Fuel Grade</h2>
-        {grades.length?<SplitChart items={grades}/>:<p>{totals?'No sales in this range':'No grade data'}</p>}</section>
-      <section className="fr-box"><h2><IconChartBar/>Sales by Payment Type</h2>
-        <small>Declared payments · Shifts starting in this range</small>
-        {methods.length?<SplitChart items={methods} money/>:<p>{payments.isLoading?'Loading…':payments.isError || shifts.isError || !station?'Payments unavailable':'No declared payments'}</p>}
+      <section className="fr-box"><h2><IconChartBar/>{uiText('reports.dailySales.salesByFuelGrade')}</h2>
+        {grades.length?<SplitChart items={grades}/>:<p>{totals?uiText('ui.No_sales_in_this_range'):uiText('ui.No_grade_data')}</p>}</section>
+      <section className="fr-box"><h2><IconChartBar/>{uiText('ui.Sales_by_Payment_Type')}</h2>
+        <small>{uiText('ui.Declared_payments_Shifts_starting_in_this_range')}</small>
+        {methods.length?<SplitChart items={methods} money/>:<p>{payments.isLoading?uiText('ui.Loading'):payments.isError || shifts.isError || !station?uiText('ui.Payments_unavailable'):uiText('ui.No_declared_payments')}</p>}
       </section>
     </div>
 
     <div className="ds-base">
       <section className="fr-box">
-        <GradeDisclosure title="Sales Summary by Fuel Grade">
+        <GradeDisclosure title={uiText('ui.Sales_Summary_by_Fuel_Grade')}>
           <div className="fr-table"><table>
             <thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead>
             <tbody>{rows.map((r,i)=><tr key={i}>
@@ -140,18 +143,18 @@ export function DailySalesSummary({onChange}:{onChange:(value:ReportType)=>void}
             </tr>)}</tbody>
           </table></div>
         </GradeDisclosure>
-        {totals && reported==null && <label className="ds-discount no-print">Unreported discounts (ZMW)
-          <input type="number" min="0" max={revenue} step="0.01" value={entered} placeholder="Optional" onChange={e=>setEntered(e.target.value)}/>
-          {invalid?'Enter an amount between zero and revenue.':'For this report only. Enter 0 if none.'}</label>}
-        {!!discount && grades.length>1 && <small>Only the total discount is available.</small>}
+        {totals && reported==null && <label className="ds-discount no-print">{uiText('ui.Unreported_discounts')}{stationCurrency.code})
+          <input type="number" min="0" max={revenue} step="0.01" value={entered} placeholder={uiText('ui.Optional')} onChange={e=>setEntered(e.target.value)}/>
+          {invalid?uiText('ui.Enter_an_amount_between_zero_and_revenue'):uiText('ui.For_this_report_only_Enter_0_if_none')}</label>}
+        {!!discount && grades.length>1 && <small>{uiText('ui.Only_the_total_discount_is_available')}</small>}
       </section>
-      <section className="fr-box"><h2><IconStack/>Shift Information</h2>
-        {!records.length && <p>{shifts.isLoading?'Loading…':shifts.isError || !station?'Shifts unavailable':'No shifts started on this date.'}</p>}
+      <section className="fr-box"><h2><IconStack/>{uiText('ui.Shift_Information')}</h2>
+        {!records.length && <p>{shifts.isLoading?uiText('ui.Loading'):shifts.isError || !station?uiText('ui.Shifts_unavailable'):uiText('ui.No_shifts_started_on_this_date')}</p>}
         {records.map((s,i)=><div key={s.id} className="ds-shift">
-          <div><IconStack/>Shift <b>Shift {i+1} · {s.status}</b></div>
-          <div><IconClock/>Opened <b>{dateTime(s.start_datetime)}</b></div>
-          <div><IconClock/>Closed <b>{s.end_datetime?dateTime(s.end_datetime):s.status==='open'?'- (Open)':'-'}</b></div>
-          <div><IconUser/>Opened by <b>{s.created_by===user?.id?user?.name||user?.username:s.created_by||'-'}</b></div>
+          <div><IconStack/>{uiText('ui.Shift') + ' '}<b>{uiText('ui.Shift') + ' '}{i+1} · {s.status}</b></div>
+          <div><IconClock/>{uiText('ui.Opened') + ' '}<b>{dateTime(s.start_datetime)}</b></div>
+          <div><IconClock/>{uiText('forecourt.unitMaster.statusClosed') + ' '}<b>{s.end_datetime?dateTime(s.end_datetime):s.status==='open'?uiText('ui.Open_2'):'-'}</b></div>
+          <div><IconUser/>{uiText('ui.Opened_by') + ' '}<b>{s.created_by===user?.id?user?.name||user?.username:s.created_by||'-'}</b></div>
         </div>)}
       </section>
     </div>

@@ -20,10 +20,10 @@ export function normalizePumpStatus(value: unknown): PumpStatus | undefined {
   if (typeof value !== 'string') return undefined;
   const status = value.toLowerCase();
   if (/offline|disconnected/.test(status)) return 'offline';
-  if (/finished|closed|ready/.test(status)) return 'idle';
   if (/error|fault|alarm/.test(status)) return 'error';
-  if (/filling|fueling|dispensing/.test(status)) return 'fueling';
-  if (/calling|nozzle/.test(status)) return 'calling';
+  if (/finished|closed|ready|endoftransaction|nozzle[ _-]?(down|returned|docked)/.test(status)) return 'idle';
+  if (/filling|fuelling|fueling|dispensing|transactionstarted/.test(status)) return 'fueling';
+  if (/calling|nozzle|lifted/.test(status)) return 'calling';
   if (/authorized/.test(status)) return 'authorized';
   if (/idle/.test(status)) return 'idle';
   return undefined;
@@ -41,9 +41,23 @@ export function normalizePump(payload: unknown): Pump {
 
   const now = new Date().toISOString();
   // PumpOfflineStatus packets carry State "Finished" from the last sale; the packet type wins.
-  const status = pump.Type === 'PumpOfflineStatus' ? 'offline'
-    : normalizePumpStatus(pump._resolvedStatus ?? data._resolvedStatus ?? data.State ?? data.Status ?? pump.status ?? pump.state)
+  const rawStatus=pump._resolvedStatus ?? data._resolvedStatus ?? data.State ?? data.Status ?? pump.status ?? pump.state;
+  const reported = pump.Type === 'PumpOfflineStatus' ? 'offline'
+    : pump.Type === 'PumpFaultStatus' ? 'error'
+    : normalizePumpStatus(rawStatus)
     ?? normalizePumpStatus(pump.Type);
+  // PTS keeps reporting PumpIdleStatus while a lifted nozzle waits for authorisation.
+  const up=data.NozzleUp??data.nozzleUp??pump.nozzleLifted;
+  const down=data.NozzleDown??data.nozzleDown??data.NozzleReturned??data.nozzleReturned;
+  const lifted=typeof up==='boolean'?up:number(up)!==undefined?Number(up)>0:
+    up==='false'||down===true||number(down)===1?false:up==='true'?true:undefined;
+  const finished=pump.Type==='PumpEndOfTransactionStatus'||pump.deliveryFinished===true||/endoftransaction/i.test(String(rawStatus));
+  const status=reported==='idle'&&lifted&&!finished?'calling':reported;
+  const nozzle=number(data.Nozzle??data.nozzle??pump.nozzleNumber)||
+    (status==='idle'&&!lifted?number(data.LastNozzle):undefined);
+  const auth=data.Authorized??data.IsAuthorized??data.authorized;
+  const opening=record(data.currentTransaction)??data;
+  const atStart=data.TransactionStarted===true||pump.Type==='PumpTransactionStarted';
   const nozzles: Pump['nozzles'] = [];
   if (Array.isArray(data.nozzles)) {
     for (const entry of data.nozzles) {
@@ -89,9 +103,18 @@ export function normalizePump(payload: unknown): Pump {
     name: text(pump.name, `Pump ${pumpNumber}`),
     status: status ?? 'offline',
     statusUnknown: !status,
+    nozzleLifted:lifted??(/closed|nozzle[ _-]?(down|returned|docked)/i.test(String(rawStatus??pump.Type))?false:undefined),
+    nozzleNumber:nozzle&&nozzle>0?nozzle:lifted?number(up):undefined,
+    deliveryFinished:finished,
+    authorized:typeof auth==='boolean'?auth:number(auth)===1?true:number(auth)===0?false:undefined,
+    initialVolume:number(opening.InitialVolume??opening.StartVolume??pump.initialVolume??(atStart?opening.Volume??opening.volume:undefined)),
+    initialAmount:number(opening.InitialAmount??opening.StartAmount??pump.initialAmount??(atStart?opening.Amount??opening.amount:undefined)),
+    meterIncomplete:pump.meterIncomplete===true||(status==='fueling'&&
+      (number(opening.Volume??opening.volume)===undefined||number(opening.Amount??opening.amount)===undefined)),
     offlineSince: status==='offline'?text(data.OfflineSince??pump.offlineSince,''):undefined,
     nozzles,
     lastUpdated: text(pump.lastUpdate ?? pump.lastUpdated ?? data.LastDateTime, now),
+    sampledAt: Date.now(),
   };
   const transaction = record(data.currentTransaction??pump.currentTransaction);
   if (transaction) {
@@ -104,12 +127,13 @@ export function normalizePump(payload: unknown): Pump {
       fuelType: text(transaction.fuelType, 'Unknown'),
       startTime: text(transaction.startTime, ''),
     };
-  } else if (status === 'fueling' && number(data.Volume) !== undefined) {
+  } else if ((status === 'fueling'||finished||(/closed|nozzle[ _-]?(down|returned|docked)/i.test(String(rawStatus??pump.Type))&&
+      number(data.LastVolume)===undefined)) && number(data.Volume??data.volume) !== undefined) {
     result.currentTransaction = {
-      volume: number(data.Volume) ?? 0,
-      amount: number(data.Amount) ?? 0,
-      fuelType: text(data.FuelGradeName, 'Unknown'),
-      startTime: text(data.DateTimeStart, ''),
+      volume: number(data.Volume??data.volume) ?? 0,
+      amount: number(data.Amount??data.amount) ?? 0,
+      fuelType: text(data.FuelGradeName??data.fuelType, 'Unknown'),
+      startTime: text(data.DateTimeStart??data.startTime, ''),
     };
   } else if (status!=='fueling' && (number(data.LastVolume) ?? 0) > 0) {
     result.currentTransaction = {
@@ -121,6 +145,9 @@ export function normalizePump(payload: unknown): Pump {
   }
   if(status==='fueling' && result.currentTransaction){
     const live=transaction??data;
+    result.currentTransaction.flowRate=number(live.flowRate??live.FlowRate??data.FlowRate);
+    const suspended=live.suspended??live.IsSuspended??data.IsSuspended;
+    result.currentTransaction.suspended=suspended===true||suspended==='true'||number(suspended)===1;
     result.currentTransaction.nozzle=number(live.nozzle??live.Nozzle??data.Nozzle);
     result.currentTransaction.price=number(live.price??live.Price??data.Price);
     result.currentTransaction.targetVolume=number(live.targetVolume??live.PresetVolume??live.TargetVolume??data.PresetVolume??data.TargetVolume);
@@ -140,6 +167,50 @@ export function normalizePump(payload: unknown): Pump {
     result.currentTransaction.vehicle=text(live.vehicle??live.VehicleNumber,'');
   }
   return result;
+}
+
+// Totals and roster entries can be interleaved with status packets. They carry
+// no new pump state. Keep the original sample time so silence still times out.
+export function reconcilePumpReadings(previous:Pump[]|undefined,updates:Pump[],source:'stream'|'snapshot'='stream'):Pump[]{
+  if(!previous?.length)return updates;
+  const prior=new Map(previous.map(p=>[p.number,p]));
+  return updates.map(update=>{
+    const last=prior.get(update.number);
+    const next=source==='stream'?{...update,fromStatusStream:true}:update;
+    if(!last)return next;
+    if(next.statusUnknown&&next.nozzleLifted===undefined&&(!last.statusUnknown||last.nozzleLifted===false)){
+      return {...last,configurationConfirmed:next.configurationConfirmed,
+        configurationInferred:next.configurationInferred??last.configurationInferred};
+    }
+    const docked=next.status==='idle'||(next.statusUnknown&&next.nozzleLifted===false);
+    const currentTransaction=next.currentTransaction??(docked?last.currentTransaction:undefined);
+    // The legacy HTTP endpoint stamps its cache with the request time. A replay
+    // must not clear a stream outage until there is new controller evidence.
+    if(source==='snapshot'&&last.fromStatusStream&&last.status===next.status&&
+      last.statusUnknown===next.statusUnknown&&last.nozzleLifted===next.nozzleLifted&&
+      last.nozzleNumber===next.nozzleNumber&&last.deliveryFinished===next.deliveryFinished&&
+      last.authorized===next.authorized&&last.currentTransaction?.volume===currentTransaction?.volume&&
+      last.currentTransaction?.amount===currentTransaction?.amount&&
+      last.currentTransaction?.transactionNumber===currentTransaction?.transactionNumber&&
+      last.currentTransaction?.startTime===currentTransaction?.startTime){
+      return {...next,currentTransaction,fromStatusStream:true,sampledAt:last.sampledAt};
+    }
+    return {...next,currentTransaction,fromStatusStream:next.fromStatusStream??last.fromStatusStream};
+  });
+}
+
+// Compact WebSocket events omit unchanged hardware fields. Never carry the
+// previous sale's counters into the next delivery or a lift flag into idle.
+export function mergePumpStatus(previous:Pump,event:Record<string,unknown>):Pump{
+  const next=normalizePump({...event,number:previous.number});
+  if(next.statusUnknown&&next.nozzleLifted===undefined)return previous;
+  const start=next.status==='fueling'&&previous.status!=='fueling';
+  return {...previous,...next,
+    fromStatusStream:true,
+    name:text(event.name,previous.name),
+    nozzles:next.nozzles.length?next.nozzles:previous.nozzles,
+    currentTransaction:next.currentTransaction??(start?undefined:previous.currentTransaction),
+  };
 }
 
 function pumpRoster(payload:unknown):unknown[]|undefined {

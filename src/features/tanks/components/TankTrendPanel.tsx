@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { Loader, Center, Text, Box } from '@mantine/core';
 import type { Tank, TankTrendPoint } from '@/types/tanks';
@@ -9,6 +10,7 @@ interface TankTrendPanelProps {
 }
 
 export function TankTrendPanel({ tankId }: TankTrendPanelProps) {
+  useUiLanguage();
   const [tank, setTank] = useState<Tank | null>(null);
   const [readings, setReadings] = useState<TankTrendPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -52,17 +54,13 @@ export function TankTrendPanel({ tankId }: TankTrendPanelProps) {
 
   if (!tank) {
     return (
-      <Text size="sm" c="dimmed" ta="center" py="md">
-        Tank not found
-      </Text>
+      <Text size="sm" c="dimmed" ta="center" py="md">{uiText('tank.notFound')}</Text>
     );
   }
 
   if (readings.length === 0) {
     return (
-      <Text size="sm" c="dimmed" ta="center" py="md">
-        No trend data
-      </Text>
+      <Text size="sm" c="dimmed" ta="center" py="md">{uiText('ui.No_trend_data')}</Text>
     );
   }
 

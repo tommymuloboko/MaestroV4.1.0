@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { IconUsers, IconGasStation, IconCoins, IconDroplet, IconTrophy, IconChartBar } from '@tabler/icons-react';
@@ -41,23 +43,24 @@ function Trophy({rank}:{rank:number}) {
 
 const decimal=(n:number)=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 function Details({rows,total,actions}:{actions:ReactNode;rows:AttendantGroup[];total:number}) {
+  useUiLanguage();
   const [all,setAll]=useState(false);
   const shown=all?rows:rows.slice(0,5);
   const pct=(v:number)=>(total?100*v/total:0).toFixed(1)+'%';
   const sum=(value:(a:AttendantGroup)=>number)=>shown.reduce((n,r)=>n+value(r),0);
   const sales=sum(r=>r.total_amount);
   return <section className="ap-panel ap-details">
-    <header><h3><IconUsers/>Attendant Performance - Detailed</h3>
+    <header><h3><IconUsers/>{uiText('ui.Attendant_Performance_Detailed')}</h3>
       <div>{actions}
-      {rows.length>5 && <button onClick={()=>setAll(!all)}>{all?'Top 5':'View all'}</button>}
+      {rows.length>5 && <button onClick={()=>setAll(!all)}>{all?uiText('ui.Top_5'):uiText('ui.View_all')}</button>}
       </div>
     </header>
     <div><table>
-      <thead><tr>{['#','Attendant','Tag','Txns','Sales (K)','Volume (L)','Petrol (L)','Diesel (L)','% of Total'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+      <thead><tr>{['#','Attendant','Tag','Txns',`Sales (${stationCurrency.symbol})`,'Volume (L)','Petrol (L)','Diesel (L)','% of Total'].map(t=><th key={t}>{t}</th>)}</tr></thead>
       <tbody>{shown.map((r,i)=><tr key={i}><td>{isRanked(r)?i+1:'-'}</td><td>{label(r)}</td><td>{r.tag?<span className="ap-tag">{r.tag}</span>:'-'}</td><td>{r.transaction_count}</td>
         <td>{decimal(r.total_amount)}</td><td>{decimal(r.total_volume)}</td><td>{decimal(r.petrol.volume)}</td>
         <td>{decimal(r.diesel.volume)}</td><td><span className="ap-percent">{pct(r.total_amount)}</span></td></tr>)}</tbody>
-      <tfoot><tr><td colSpan={3}>{all||rows.length<=5?'Total':'Total (Top 5)'}</td>
+      <tfoot><tr><td colSpan={3}>{all||rows.length<=5?uiText('common.total'):uiText('ui.Total_Top_5')}</td>
         <td>{sum(r=>r.transaction_count)}</td><td>{formatMoney(sales)}</td><td>{decimal(sum(r=>r.total_volume))}</td>
         <td>{decimal(sum(r=>r.petrol.volume))}</td><td>{decimal(sum(r=>r.diesel.volume))}</td><td>{pct(sales)}</td></tr></tfoot>
     </table></div>
@@ -65,6 +68,7 @@ function Details({rows,total,actions}:{actions:ReactNode;rows:AttendantGroup[];t
 }
 
 export function PerformanceDashboard({rows,totals,actions}:Props) {
+  useUiLanguage();
   const ranked = useMemo(()=>rows.filter(isRanked),[rows]);
   const top = ranked.slice(0,3);
   const cards = [
@@ -76,7 +80,8 @@ export function PerformanceDashboard({rows,totals,actions}:Props) {
   const shares = ranked.slice(0,5).map(a=>({name:label(a),value:a.total_amount}));
   const leaders = new Set(ranked.slice(0,5));
   const rest = rows.filter(a=>!leaders.has(a));
-  if(rest.length) shares.push({name:'Others ('+rest.length+')',value:rest.reduce((s,a)=>s+a.total_amount,0)});
+  if(rest.length===1) shares.push({name:label(rest[0]),value:rest[0].total_amount});
+  else if(rest.length>1) shares.push({name:'Others ('+rest.length+')',value:rest.reduce((s,a)=>s+a.total_amount,0)});
   let offset=0;
   const stops=shares.map(({value},i)=>{
     const start=offset;
@@ -90,17 +95,17 @@ export function PerformanceDashboard({rows,totals,actions}:Props) {
     </div>
     {!!rows.length && <div className="ap-leaders">
       <section className="ap-panel ap-stage">
-        <h3><IconTrophy color="#ed9200"/>Top 3 Attendants</h3>
-        {!top.length && <p>No identified attendants in this period.</p>}
+        <h3><IconTrophy color="#ed9200"/>{uiText('ui.Top_3_Attendants')}</h3>
+        {!top.length && <p>{uiText('ui.No_identified_attendants_in_this_period')}</p>}
         <div className="ap-podium">{top.map((a,i)=><div key={i} data-place={i+1}>
           <Trophy rank={i+1}/>
           <div className="ap-plaque" title={label(a)}><strong>{label(a)}</strong>{formatMoney(a.total_amount)}</div>
         </div>)}</div>
       </section>
 
-      <section className="ap-panel"><h3><IconChartBar/>Sales by Attendant</h3>
+      <section className="ap-panel"><h3><IconChartBar/>{uiText('ui.Sales_by_Attendant')}</h3>
         <div className="ap-share">
-          <div className="ap-ring" style={{background:totals.totalSales>0?'conic-gradient('+stops.join(',')+')':'#ddd'}}><div>{formatMoney(totals.totalSales)}<small>Total Sales</small></div></div>
+          <div className="ap-ring" style={{background:totals.totalSales>0?'conic-gradient('+stops.join(',')+')':'#ddd'}}><div>{formatMoney(totals.totalSales)}<small>{uiText('monitoring.totalSales')}</small></div></div>
           <div>{shares.map(({name,value},i)=><div className="ap-key" key={i}><i style={{background:colors[i]}}/><span title={name}>{name}</span><span>{(totals.totalSales?100*value/totals.totalSales:0).toFixed(1)}%</span><b>{formatMoney(value)}</b></div>)}</div>
         </div>
       </section>

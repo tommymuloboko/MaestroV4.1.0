@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLivePumps,usePumpConfiguration } from '@/hooks/useLivePumps';
@@ -44,6 +45,7 @@ const statusLabel: Record<PumpStatus, string> = {
 };
 
 export function PumpsConfigPanel() {
+  useUiLanguage();
   const {station,key,ids,hasSavedIds}=usePumpConfiguration();
   const client=useQueryClient();
   const [error,setError]=useState('');
@@ -55,9 +57,7 @@ export function PumpsConfigPanel() {
     setError('');
   }
   return <Stack>
-    <Alert color="blue" title="PTS-2 pump configuration">
-      Pumps are detected automatically from the PTS-2 controller. Optional: to show only specific pumps on this device, enter their numbers or load a PumpsConfiguration JSON export. Clear the saved list to go back to automatic detection.
-      <form onSubmit={event=>{
+    <Alert color="blue" title={uiText('ui.PTS_2_pump_configuration')}>{uiText('ui.Pumps_are_detected_automatically_from_the_PTS_2_controller_Optio')}<form onSubmit={event=>{
         event.preventDefault();
         const value=String(new FormData(event.currentTarget).get('ids')??'').trim();
         const numbers=value.split(/[,\s]+/).map(Number);
@@ -68,12 +68,12 @@ export function PumpsConfigPanel() {
         try{save(numbers);}catch{setError('Could not save pump configuration.');}
       }}>
         <Group mt="sm">
-          <label>PTS-2 pump numbers <input name="ids" key={ids?.join(',')??'empty'} required defaultValue={ids?.join(', ')} placeholder="Comma-separated IDs"/></label>
-          <button type="submit" disabled={!station}>Save pump numbers</button>
+          <label>{uiText('ui.PTS_2_pump_numbers') + ' '}<input name="ids" key={ids?.join(',')??'empty'} required defaultValue={ids?.join(', ')} placeholder={uiText('ui.Comma_separated_IDs')}/></label>
+          <button type="submit" disabled={!station}>{uiText('ui.Save_pump_numbers')}</button>
         </Group>
       </form>
       <Group mt="sm">
-        <input aria-label="PTS-2 pump configuration JSON" type="file" disabled={!station} accept=".json" onChange={async e=>{
+        <input aria-label={uiText('ui.PTS_2_pump_configuration_JSON')} type="file" disabled={!station} accept=".json" onChange={async e=>{
           const file=e.target.files?.[0];
           e.target.value='';
           if(!file)return;
@@ -83,7 +83,7 @@ export function PumpsConfigPanel() {
             save(numbers);
           }catch{setError('Could not load the file. Select a PTS-2 PumpsConfiguration export containing pump IDs.');}
         }}/>
-        {ids&&<><Text size="sm">Fallback IDs · {ids.join(', ')}</Text>{hasSavedIds&&<button onClick={()=>save(null)}>Clear saved list</button>}</>}
+        {ids&&<><Text size="sm">{uiText('ui.Fallback_IDs') + ' '}{ids.join(', ')}</Text>{hasSavedIds&&<button onClick={()=>save(null)}>{uiText('ui.Clear_saved_list')}</button>}</>}
       </Group>
       {error&&<Text c="red">{error}</Text>}
     </Alert>
@@ -92,6 +92,7 @@ export function PumpsConfigPanel() {
 }
 
 function PumpReadings(){
+  useUiLanguage();
   const { data: pumps, isLoading, error } = useLivePumps();
 
   if (isLoading) {
@@ -104,17 +105,13 @@ function PumpReadings(){
 
   if (error) {
     return (
-      <Alert icon={<IconAlertTriangle size={18} />} color="red" variant="light" radius="md">
-        Failed to load pump configuration. Please check your server connection.
-      </Alert>
+      <Alert icon={<IconAlertTriangle size={18} />} color="red" variant="light" radius="md">{uiText('ui.Failed_to_load_pump_configuration_Please_check_your_server_conne')}</Alert>
     );
   }
 
   if (!pumps || pumps.length === 0) {
     return (
-      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">
-        No pumps found. Pumps will appear here once the PTS controller is connected.
-      </Alert>
+      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">{uiText('ui.No_pumps_found_Pumps_will_appear_here_once_the_PTS_controller_is')}</Alert>
     );
   }
 
@@ -126,7 +123,7 @@ function PumpReadings(){
         variant="light"
         radius="md"
       >
-        {pumps.every(p=>p.configurationConfirmed)?'Configured pumps · '+pumps.length:'Status readings only. Pump offline alerts are paused until the configuration is available.'}
+        {pumps.every(p=>p.configurationConfirmed)?'Configured pumps · '+pumps.length:uiText('ui.Status_readings_only_Pump_offline_alerts_are_paused_until_the_co')}
       </Alert>
 
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
@@ -149,11 +146,11 @@ function PumpReadings(){
                     </ThemeIcon>
                     <div>
                       <Text fw={600} size="sm" lineClamp={1}>{pump.name}</Text>
-                      <Text size="xs" c="dimmed">Pump #{pump.number}</Text>
+                      <Text size="xs" c="dimmed">{uiText('shifts.form.pumpNumber')}{pump.number}</Text>
                     </div>
                   </Group>
                   <Badge color={statusColor[pump.status]} variant="light" size="sm">
-                    {pump.statusUnknown?'Unknown':statusLabel[pump.status]}
+                    {pump.statusUnknown?uiText('common.unknown'):statusLabel[pump.status]}
                   </Badge>
                 </Group>
 
@@ -161,35 +158,35 @@ function PumpReadings(){
                 <Table withRowBorders={false} verticalSpacing={2} fz="xs">
                   <Table.Tbody>
                     <Table.Tr>
-                      <Table.Td c="dimmed" style={{ width: '50%' }}>Pump ID</Table.Td>
+                      <Table.Td c="dimmed" style={{ width: '50%' }}>{uiText('ui.Pump_ID')}</Table.Td>
                       <Table.Td fw={500}>{pump.id}</Table.Td>
                     </Table.Tr>
                     <Table.Tr>
-                      <Table.Td c="dimmed">PTS Pump #</Table.Td>
+                      <Table.Td c="dimmed">{uiText('ui.PTS_Pump')}</Table.Td>
                       <Table.Td fw={500}>{pump.number}</Table.Td>
                     </Table.Tr>
                     <Table.Tr>
-                      <Table.Td c="dimmed">Nozzles</Table.Td>
+                      <Table.Td c="dimmed">{uiText('ui.Nozzles')}</Table.Td>
                       <Table.Td fw={500}>{pump.nozzles.length}</Table.Td>
                     </Table.Tr>
                     <Table.Tr>
-                      <Table.Td c="dimmed">Active</Table.Td>
+                      <Table.Td c="dimmed">{uiText('settings.attendantsPanel.tagActive')}</Table.Td>
                       <Table.Td>
                         {isOnline ? (
                           <Group gap={4}>
                             <IconCircleCheck size={14} color="var(--mantine-color-green-6)" />
-                            <Text size="xs" fw={500} c="green">Yes</Text>
+                            <Text size="xs" fw={500} c="green">{uiText('common.yes')}</Text>
                           </Group>
                         ) : (
                           <Group gap={4}>
                             <IconCircleX size={14} color="var(--mantine-color-gray-5)" />
-                            <Text size="xs" fw={500} c="dimmed">Offline</Text>
+                            <Text size="xs" fw={500} c="dimmed">{uiText('pumps.status.offline')}</Text>
                           </Group>
                         )}
                       </Table.Td>
                     </Table.Tr>
                     <Table.Tr>
-                      <Table.Td c="dimmed">Last Updated</Table.Td>
+                      <Table.Td c="dimmed">{uiText('settings.fuelPrice.colLastUpdated')}</Table.Td>
                       <Table.Td fw={500}>
                         {pump.lastUpdated
                           ? new Date(pump.lastUpdated).toLocaleTimeString()
@@ -202,7 +199,7 @@ function PumpReadings(){
                 {/* Nozzles breakdown */}
                 {pump.nozzles.length > 0 && (
                   <div>
-                    <Text size="xs" c="dimmed" fw={500} mb={4}>Nozzles</Text>
+                    <Text size="xs" c="dimmed" fw={500} mb={4}>{uiText('ui.Nozzles')}</Text>
                     <Group gap={4} wrap="wrap">
                       {pump.nozzles.map((nozzle) => (
                         <Badge key={nozzle.id} variant="outline" size="xs" color="blue">

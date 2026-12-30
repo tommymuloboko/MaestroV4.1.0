@@ -1,4 +1,5 @@
-﻿import type {Sheet} from './fuelData';
+﻿import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
+import type {Sheet} from './fuelData';
 import type {FinanceReport} from './financeLibrary';
 import type {FuelInvoice} from '../fuelPos/types';
 import type {Inventory} from '../inventory/inventoryData';
@@ -45,7 +46,7 @@ export function salesFinance(fuel:PtsSummaryResponse,stock:Inventory,from:string
   const revenue=Number(fuel.totals.total_amount);
   const combined=total([revenue,shop]);
   const note='PTS fuel amounts and shop sales recorded in Inventory on this device. No additional discount or tax deductions.';
-  if(!profit)return {headers:['Source','Sales (ZMW)'],rows:[['Fuel',revenue],['Shop',shop],['Total',combined]],note};
+  if(!profit)return {headers:['Source',`Sales (${stationCurrency.code})`],rows:[['Fuel',revenue],['Shop',shop],['Total',combined]],note};
   const grades=fuel.by_fuel_grade;
   const complete=grades.every(g=>!Number(g.volume)||(!!costs[g.fuel_grade]&&Number.isFinite(Number(costs[g.fuel_grade]))&&Number(costs[g.fuel_grade])>=0));
   const fuelCost=complete&&cents(total(grades.map(g=>Number(g.amount))))===cents(revenue)?
@@ -55,7 +56,7 @@ export function salesFinance(fuel:PtsSummaryResponse,stock:Inventory,from:string
     const gross=cost==null?null:total([amount,-cost]);
     return [name,amount,cost,gross,gross===null||!amount?null:Math.round(gross*10000/amount)/100];
   }
-  return {headers:['Source','Revenue (ZMW)','Cost of goods (ZMW)','Gross profit (ZMW)','Margin (%)'],
+  return {headers:['Source',`Revenue (${stationCurrency.code})`,`Cost of goods (${stationCurrency.code})`,`Gross profit (${stationCurrency.code})`,'Margin (%)'],
     rows:[row('Fuel',revenue,fuelCost),row('Shop',shop,shopCost),row('Total',combined,fuelCost===null||shopCost===null?null:total([fuelCost,shopCost]))],
     note:note+' Fuel costs use entered unit costs. Incomplete costs or unmatched fuel totals leave profit blank.'};
 }
@@ -92,7 +93,7 @@ export function registerSheet(slug:FinanceReport['slug'],entries:Entry[],from:st
         if(balance>0)rows.push([name,balance]);
       }
       if(rows.length)rows.push(['Total',total(rows.map(r=>Number(r[1])))]);
-      return {headers:['Customer','Outstanding (ZMW)'],rows,note:'Positive balances from registered invoices less receipts and credit notes.'};
+      return {headers:['Customer',`Outstanding (${stationCurrency.code})`],rows,note:'Positive balances from registered invoices less receipts and credit notes.'};
     }
     case 'customer-statement':{
       const headers=['Date','Type','Reference','Debit','Credit','Balance'];

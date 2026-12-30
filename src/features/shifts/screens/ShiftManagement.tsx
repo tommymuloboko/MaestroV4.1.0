@@ -1,3 +1,7 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {useShiftOpeners} from '../model/useShiftOpeners';
+import {Opening,type Openings} from '../../calibration/Opening'
+import {shiftLabels} from '../model/shiftLabels';
 import {GridActions} from '@/components/common/GridActions';
 import {useRfidTags} from '@/features/rfidTags/api/rfidTags.hooks';
 import {identifySales,saleTeam} from '../model/saleAttendants';
@@ -26,14 +30,14 @@ import './shift-management.css';
 
 const fmt=(n:number)=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const stamp=(time:string|null)=>time?new Date(time).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h12'}):'–';
-const message=(e:unknown)=>notifications.show({color:'red',message:e instanceof Error?e.message:'Unable to complete action'});
+const message=(e:unknown)=>notifications.show({color:'red',message:e instanceof Error?e.message:uiText('ui.Unable_to_complete_action')});
 const colors=['#e4005a','#7137da','#788ca6','#009988','#ec8523','#3381dc'];
 function FuelNozzle(){
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
     <path d="M3 18 13 8l4 4-10 10H3zM12 9l3-3 7-2M17 12l2-3-2-3M9 13l-6 1-1 3 2 2m9-3 2 3 3-3-1-4"/>
   </svg>;
 }
-const columns=['#','Started','Ended','Status','Duration','Attendant'];
+const columns=['Shift ID','Started','Ended','Status','Duration','Attendant','Opened by'];
 function elapsed(row:StationShiftDto,now:number){
   const minutes=Math.max(0,Math.floor(((row.end_datetime?Date.parse(row.end_datetime):now)-Date.parse(row.start_datetime))/60000));
   return Math.floor(minutes/60)+'h '+minutes%60+'m';
@@ -50,6 +54,7 @@ function exportCsv(rows:string[][]){
 }
 
 export function StationShiftsScreen(){
+  useUiLanguage();
   const {can}=useAccess();
   const user=getStoredUser();
   const station=user?.stationId||getStoredStationId()||'';
@@ -108,10 +113,12 @@ export function StationShiftsScreen(){
   const team=(id:string)=>teams[ids.indexOf(id)];
   const attendants=new Set(active.flatMap(s=>team(s.id)?.data?.map(a=>a.attendant_id||a.full_name)??[]));
   const ready=!!station&&!!list.data;
-  const rows=visible.map((s,i)=>{
+  const label=shiftLabels(shifts);
+  const openedBy=useShiftOpeners(visible);
+  const rows=visible.map(s=>{
     const people=team(s.id);
     const names=[...new Set(people?.data?.map(a=>a.full_name).filter(Boolean))].join(', ');
-    return [String(start+i+1),stamp(s.start_datetime),stamp(s.end_datetime),s.status.toUpperCase(),elapsed(s,now),names||(people?.isLoading?'…':people?.isError?'Unavailable':'–')];
+    return [label(s.id),stamp(s.start_datetime),stamp(s.end_datetime),s.status.toUpperCase(),elapsed(s,now),names||(people?.isLoading?'…':people?.isError?'Unavailable':'–'),openedBy(s)];
   });
   const totals=new Map<string,number>();
   const gradeAmount=new Map<string,number>();
@@ -143,7 +150,8 @@ export function StationShiftsScreen(){
     {icon:IconClock,label:'Current Shift Duration',value:current?elapsed(current,now):'–'},
     {icon:IconUsers,label:'Active Attendants',value:active.some(s=>!team(s.id)?.data)?'–':attendants.size},
   ];
-  async function startShift(){
+  const [opening,showOpening]=useState(false)
+  async function startShift(readings:Openings){
     if(!user?.companyId||!station||starting||current)return;
     setStarting(true);
     try{
@@ -151,68 +159,72 @@ export function StationShiftsScreen(){
       const meters=await api.get<unknown>('/pts/pumps',{signal:AbortSignal.timeout(10000)})
         .then(electronicMeters).catch(()=>undefined);
       const opened=await open.mutateAsync({company_id:user.companyId,station_id:station});
+      showOpening(false)
       try{
         if(!meters?.values.size)throw Error('No idle pump readings available.');
-        await api.post('/handover/opening',{id:opened.id,totals:Object.fromEntries(meters.values)});
+        await api.post('/handover/opening',{id:opened.id,readings,totals:Object.fromEntries(meters.values)});
       }catch{
-        notifications.show({color:'orange',message:'Shift is open. Electronic opening readings could not be confirmed. Check the controller before trading.'});
+        notifications.show({color:'orange',message:uiText('ui.Shift_is_open_Opening_readings_could_not_be_confirmed_Check_tank')});
       }
       await list.refetch();
       setFirstRow(0);
-      notifications.show({color:'green',message:'Shift opened'});
+      notifications.show({color:'green',message:uiText('ui.Shift_opened')});
     }catch(e){message(e)}finally{setStarting(false)}
   }
   return <section className="sm-page" id="shift-management">
+    {opening&&<Opening close={()=>showOpening(false)} start={startShift} busy={starting}/>}
     <ShiftViews/>
     <div className="sm-heading" ref={heading}>
-      <div className="sm-title"><span><IconCalendarEvent/></span><div><h1>Station Shifts</h1>Create, monitor and close station shifts</div></div>
+      <div className="sm-title"><span><IconCalendarEvent/></span><div><h1>{uiText('nav.stationShifts')}</h1>{uiText('ui.Create_monitor_and_close_station_shifts')}</div></div>
       <div className="sm-tools no-print">
-        {current&&<button onClick={()=>navigate(paths.shiftXRead(current.id))}>X-Read</button>}
-        {can('shifts.reconcile')&&<button onClick={()=>setLedgerOpen(true)}>Reconciliation</button>}
-        <GridActions title="Station Shifts" file="station-shifts" scope={'Rows '+(start+1)+' to '+(start+rows.length)+' of '+shifts.length}
+        {current&&<button onClick={()=>navigate(paths.shiftXRead(current.id))}>{uiText('stationShifts.xRead')}</button>}
+        {can('shifts.reconcile')&&<button onClick={()=>setLedgerOpen(true)}>{uiText('ui.Reconciliation')}</button>}
+        <GridActions title={uiText('nav.stationShifts')} file="station-shifts" scope={'Rows '+(start+1)+' to '+(start+rows.length)+' of '+shifts.length}
           disabled={!rows.length||visible.some(s=>team(s.id)?.isLoading)} csv={()=>exportCsv(rows)}
           data={{headers:columns,rows,name:'Shift history',sections:current&&!missing?[{
             name:'Open shift since '+stamp(current.start_datetime),headers:['Fuel grade','Litres', 'Sales ('+defaultCurrency.code+')'],
             rows:[...fuels.map(f=>[f.name,f.value,gradeAmount.get(f.name)??0]),['Grand total',litres,amount]]
           }]:[]}}/>
-        {current?can('shifts.close')&&<button className="sm-end" onClick={()=>setEnding(current.id)}><IconPlus/>End Shift</button>:
-          can('shifts.open')&&<button className="sm-end" disabled={!ready||starting||open.isPending} onClick={startShift}><IconPlus/>Open Shift</button>}
+        {current?can('shifts.close')&&<button className="sm-end" onClick={()=>setEnding(current.id)}><IconPlus/>{uiText('shifts.endShift')}</button>:
+          can('shifts.open')&&<button className="sm-end" disabled={!ready||starting||open.isPending} onClick={()=>showOpening(true)}><IconPlus/>{uiText('stationShifts.openShift')}</button>}
       </div>
     </div>
     <div className="sm-panel">
       <div ref={summary}>
       <div className="sm-kpis">{metrics.map(({icon:Icon,label,value})=><article key={label}><span><Icon/></span><div>{label}<strong>{ready?value:'–'}</strong></div></article>)}</div>
       <div className="sm-middle">
-        <div className="sm-sales"><div><IconDatabase/>Total Sales (Shift)</div><strong>{missing?'–':defaultCurrency.code+' '+fmt(amount)}</strong><i/></div>
+        <div className="sm-sales"><div><IconDatabase/>{uiText('ui.Total_Sales_Shift')}</div><strong>{missing?'–':defaultCurrency.code+' '+fmt(amount)}</strong><i/></div>
         <div className="sm-breakdown">
-          <div className="sm-products"><b><IconGasStation/>Fuel Sold (Litres)</b>
+          <div className="sm-products"><b><IconGasStation/>{uiText('ui.Fuel_Sold_Litres')}</b>
             <div>{fuels.map(f=><article key={f.name} style={{'--grade':f.color} as React.CSSProperties}>
               <b><FuelNozzle/>{f.name}</b><strong>{missing?'–':fmt(f.value)+' L'}</strong>
               <div><span><i style={{width:f.share+'%'}}/></span>{missing?'–':f.share.toFixed(1)+'%'}</div>
             </article>)}</div>
           </div>
           <div className="sm-ring" style={{background:litres?'conic-gradient('+fuels.filter(f=>f.share>0).map(f=>f.arc).join(',')+')':'#e7ebf3'}}>
-            <div><b>{missing?'–':fmt(litres)+' L'}</b>Total Litres</div>
+            <div><b>{missing?'–':fmt(litres)+' L'}</b>{uiText('pos.quickClearPopup.totalLitres')}</div>
           </div>
           <div className="sm-legend">{fuels.map(f=><div key={f.name}><i style={{background:f.color}}/>{f.name}<b>{missing?'–':fmt(f.value)+' L ('+f.share.toFixed(1)+'%)'}</b></div>)}</div>
         </div>
       </div>
-      {current&&sales.isError&&<div role="alert">Sales update unavailable. <button onClick={()=>sales.refetch()}>Retry</button></div>}
+      {current&&sales.isSuccess&&sales.data.transactions.length===0&&<div role="status">{uiText('ui.No_pump_sales_reported_since_this_shift_opened_at') + ' '}{stamp(current.start_datetime)}. <button type="button" disabled={sales.isFetching} onClick={()=>sales.refetch()}>{uiText('ui.Refresh_sales')}</button>
+      </div>}
+      {current&&sales.isError&&<div role="alert">{uiText('ui.Sales_update_unavailable') + ' '}<button onClick={()=>sales.refetch()}>{uiText('common.retry')}</button></div>}
       </div>
       <div className="sm-grid" ref={grid}><table><thead><tr>{[...columns,'Actions'].map((title,i)=>{
         const Icon=[null,IconCalendarEvent,IconCalendarEvent,IconClock,IconClock,IconUser][i];
         return <th key={title}>{Icon&&<Icon/>}{title}</th>
       })}</tr></thead><tbody>
         {visible.map((s,i)=><tr key={s.id} onClick={()=>navigate(paths.stationShiftDetails(s.id))}>
-          {rows[i].map((v,k)=><td key={k}>{k===3?<span className={'sm-status '+s.status}>{v}</span>:<>{k===4?<IconClock/>:null}{k===5?<span className="sm-names" title={v}><IconUser/>{v}</span>:v}</>}</td>)}
-          <td onClick={e=>e.stopPropagation()}><button onClick={()=>navigate(paths.stationShiftDetails(s.id))}><IconFileDescription/>Details</button>
-            {s.status==='open'?can('shifts.close')&&<button onClick={()=>setEnding(s.id)}><IconFlag/>End Shift</button>:can('reports.print')&&can('shifts.reconcile')&&<button disabled={printingZ} title={s.status==='reconciled'?'Print reconciled Z-Read':'Print pending Z-Read'} onClick={()=>void printZ(s.id)}><IconPrinter/>Z-Read</button>}
+          {rows[i].map((v,k)=><td key={k}>{k===3?<span className={'sm-status '+s.status}>{v}</span>:<>{k===4?<IconClock/>:null}{k>=5?<span className="sm-names" title={v}><IconUser/>{v}</span>:v}</>}</td>)}
+          <td onClick={e=>e.stopPropagation()}><button onClick={()=>navigate(paths.stationShiftDetails(s.id))}><IconFileDescription/>{uiText('common.details')}</button>
+            {s.status==='open'?can('shifts.close')&&<button onClick={()=>setEnding(s.id)}><IconFlag/>{uiText('shifts.endShift')}</button>:can('reports.print')&&can('shifts.reconcile')&&<button disabled={printingZ} title={s.status==='reconciled'?uiText('ui.Print_reconciled_Z_Read'):uiText('ui.Print_pending_Z_Read')} onClick={()=>void printZ(s.id)}><IconPrinter/>{uiText('ui.Z_Read')}</button>}
           </td>
         </tr>)}
-        {!visible.length&&<tr><td colSpan={7}>{!station?'Select a station':list.isLoading?'Loading shifts…':list.isError?'Unable to load station shifts':'No shifts recorded yet'}</td></tr>}
+        {!visible.length&&<tr><td colSpan={8}>{!station?uiText('ui.Select_a_station_2'):list.isLoading?uiText('ui.Loading_shifts'):list.isError?uiText('ui.Unable_to_load_station_shifts'):uiText('ui.No_shifts_recorded_yet')}</td></tr>}
       </tbody></table></div>
-      {list.isError&&<button onClick={()=>list.refetch()}>Retry shift list</button>}
-      {shifts.length>pageSize&&<div className="sm-pages no-print"><button disabled={!start} onClick={()=>setFirstRow(start-pageSize)}>Previous</button>{start+1}–{start+visible.length} of {shifts.length} · Exports use this page<button disabled={start+pageSize>=shifts.length} onClick={()=>setFirstRow(start+pageSize)}>Next</button></div>}
+      {list.isError&&<button onClick={()=>list.refetch()}>{uiText('ui.Retry_shift_list')}</button>}
+      {shifts.length>pageSize&&<div className="sm-pages no-print"><button disabled={!start} onClick={()=>setFirstRow(start-pageSize)}>{uiText('ui.Previous')}</button>{start+1}–{start+visible.length}{' ' + uiText('shifts.attendantBalancing.of') + ' '}{shifts.length}{' ' + uiText('ui.Exports_use_this_page')}<button disabled={start+pageSize>=shifts.length} onClick={()=>setFirstRow(start+pageSize)}>{uiText('ui.Next_2')}</button></div>}
     </div>
     <div className="sm-art no-print" aria-hidden="true"/>
     {can('shifts.reconcile')&&ledgerOpen&&<ShiftHistory shifts={shifts} onClose={()=>setLedgerOpen(false)}/>}

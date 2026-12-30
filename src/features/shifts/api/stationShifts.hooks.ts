@@ -19,7 +19,7 @@ import {
   storedShiftSales,
   submitCashup,
   updateCashup,
-  getShiftCashups,
+  getShiftCashupView,
   getShiftSummary,
   type CashupSubmitPayload,
   type AttendantAssignment,
@@ -72,6 +72,15 @@ export async function readSales(id:string, opened?:string): Promise<Awaited<Retu
     try {
       const result=await getPtsLiveTransactions({from:controllerTime(new Date(opened)),to:controllerTime(new Date())});
       if(!result.success || !Array.isArray(result.transactions) || result.count!==result.transactions.length) throw Error('Incomplete pump report');
+      if(!result.transactions.length){
+        try{
+          const saved=await storedShiftSales(id,opened);
+          if(saved)return {...saved,liveReport:false,stored:true};
+        }catch(error){
+          if(error instanceof ApiError && error.statusCode===401)throw error;
+          // The controller returned a valid empty report. Saved records are optional.
+        }
+      }
       const pumps=new Map<number,PumpTotalDto>();
       for(const t of result.transactions){
         if(![t.pump,t.amount,t.volume].every(v=>v!=null&&Number.isFinite(Number(v)))) throw Error('Invalid pump report');
@@ -114,7 +123,7 @@ export function useShiftPtsSales(shiftId: string | undefined, opened?:string) {
 export function useShiftCashups(shiftId: string | undefined) {
   return useQuery({
     queryKey: stationShiftKeys.cashups(shiftId ?? ''),
-    queryFn: () => getShiftCashups(shiftId!),
+    queryFn: () => getShiftCashupView(shiftId!),
     enabled: !!shiftId,
   });
 }
@@ -135,6 +144,7 @@ export function useOpenShift() {
     mutationFn: (body: { company_id: string; station_id: string }) => openShift(body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: stationShiftKeys.lists() });
+      void qc.invalidateQueries({ queryKey: ['dashboard','summary'] });
     },
   });
 }
@@ -145,6 +155,7 @@ export function useCloseShift() {
     mutationFn: (id: string) => closeShift(id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: stationShiftKeys.lists() });
+      void qc.invalidateQueries({ queryKey: ['dashboard','summary'] });
     },
   });
 }

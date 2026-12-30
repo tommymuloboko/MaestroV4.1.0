@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 /**
  * GeneralTab - Debtor account info, contacts, and addresses.
  * Mirrors the Hipos "General" tab in Debtors Maintenance.
@@ -26,22 +27,24 @@ function ContactFields({
     onChange: (c: ContactDetails) => void;
     readOnly?: boolean;
 }) {
+  useUiLanguage();
     const set = (field: keyof ContactDetails, value: string) =>
         onChange({ ...contact, [field]: value });
 
     return (
         <div>
             <Text fw={600} size="sm" mb="xs">{label}</Text>
-            <TextInput label="Name" size="sm" mb={6} value={contact.name} onChange={(e) => set('name', e.currentTarget.value)} readOnly={readOnly} />
-            <TextInput label="Telephone" size="sm" mb={6} value={contact.telephone} onChange={(e) => set('telephone', e.currentTarget.value)} readOnly={readOnly} />
-            <TextInput label="Fax" size="sm" mb={6} value={contact.fax} onChange={(e) => set('fax', e.currentTarget.value)} readOnly={readOnly} />
-            <TextInput label="Cell" size="sm" mb={6} value={contact.cell} onChange={(e) => set('cell', e.currentTarget.value)} readOnly={readOnly} />
-            <TextInput label="E-Mail" size="sm" value={contact.email} onChange={(e) => set('email', e.currentTarget.value)} readOnly={readOnly} />
+            <TextInput label={uiText('settings.attendantsPanel.colName')} size="sm" mb={6} value={contact.name} onChange={(e) => set('name', e.currentTarget.value)} readOnly={readOnly} />
+            <TextInput label={uiText('debtors.general.telephone')} size="sm" mb={6} value={contact.telephone} onChange={(e) => set('telephone', e.currentTarget.value)} readOnly={readOnly} />
+            <TextInput label={uiText('debtors.general.fax')} size="sm" mb={6} value={contact.fax} onChange={(e) => set('fax', e.currentTarget.value)} readOnly={readOnly} />
+            <TextInput label={uiText('debtors.general.cell')} size="sm" mb={6} value={contact.cell} onChange={(e) => set('cell', e.currentTarget.value)} readOnly={readOnly} />
+            <TextInput label={uiText('debtors.general.email')} size="sm" value={contact.email} onChange={(e) => set('email', e.currentTarget.value)} readOnly={readOnly} />
         </div>
     );
 }
 
 export function GeneralTab({ debtor, onChange, readOnly }: Props) {
+  useUiLanguage();
     const copyAddress = (direction: 'postal_to_physical' | 'physical_to_postal') => {
         if (direction === 'postal_to_physical') {
             onChange({ physicalAddress: debtor.postalAddress });
@@ -56,7 +59,7 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
             <Grid gutter="md" mb="md">
                 <Grid.Col span={{ base: 12, sm: 4 }}>
                     <TextInput
-                        label="Account Number"
+                        label={uiText('debtors.general.accountNumber')}
                         value={debtor.accountNumber}
                         onChange={(e) => onChange({ accountNumber: e.currentTarget.value })}
                         readOnly={readOnly}
@@ -64,7 +67,7 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, sm: 8 }}>
                     <TextInput
-                        label="Surname / Company Name"
+                        label={uiText('debtors.general.companyName')}
                         value={debtor.companyName}
                         onChange={(e) => onChange({ companyName: e.currentTarget.value })}
                         readOnly={readOnly}
@@ -75,7 +78,7 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
             <Grid gutter="md" mb="md">
                 <Grid.Col span={{ base: 12, sm: 4 }}>
                     <TextInput
-                        label="Title and Initials"
+                        label={uiText('debtors.general.titleInitials')}
                         value={debtor.titleInitials}
                         onChange={(e) => onChange({ titleInitials: e.currentTarget.value })}
                         readOnly={readOnly}
@@ -83,7 +86,7 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, sm: 4 }}>
                     <Select
-                        label="Account Type"
+                        label={uiText('debtors.general.accountType')}
                         data={[
                             { value: 'balance_brought_forward', label: 'Balance Brought Forward' },
                             { value: 'open_item', label: 'Open Item' },
@@ -98,7 +101,7 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
             <Grid gutter="md" mb="lg">
                 <Grid.Col span={{ base: 12, sm: 6 }}>
                     <TextInput
-                        label="VAT Reg #"
+                        label={uiText('debtors.general.vatReg')}
                         value={debtor.vatRegNo}
                         onChange={(e) => onChange({ vatRegNo: e.currentTarget.value })}
                         readOnly={readOnly}
@@ -106,7 +109,7 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, sm: 6 }}>
                     <TextInput
-                        label="Company Reg #"
+                        label={uiText('debtors.general.companyReg')}
                         value={debtor.companyRegNo}
                         onChange={(e) => onChange({ companyRegNo: e.currentTarget.value })}
                         readOnly={readOnly}
@@ -120,7 +123,7 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
             <Grid gutter="xl" mb="lg">
                 <Grid.Col span={{ base: 12, md: 6 }}>
                     <ContactFields
-                        label="Contact Details 1"
+                        label={uiText('debtors.general.contact1')}
                         contact={debtor.contact1}
                         onChange={(c) => onChange({ contact1: c })}
                         readOnly={readOnly}
@@ -128,7 +131,7 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, md: 6 }}>
                     <ContactFields
-                        label="Contact Details 2"
+                        label={uiText('debtors.general.contact2')}
                         contact={debtor.contact2}
                         onChange={(c) => onChange({ contact2: c })}
                         readOnly={readOnly}
@@ -142,14 +145,12 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
             <Grid gutter="xl">
                 <Grid.Col span={{ base: 12, md: 6 }}>
                     <Group justify="space-between" mb="xs">
-                        <Text fw={600} size="sm">Postal Address</Text>
+                        <Text fw={600} size="sm">{uiText('debtors.general.postalAddress')}</Text>
                         {!readOnly && (
                             <Button
                                 size="xs" variant="subtle" leftSection={<IconCopy size={14} />}
                                 onClick={() => copyAddress('postal_to_physical')}
-                            >
-                                Copy →
-                            </Button>
+                            >{uiText('debtors.general.copyRight')}</Button>
                         )}
                     </Group>
                     <TextInput
@@ -160,14 +161,12 @@ export function GeneralTab({ debtor, onChange, readOnly }: Props) {
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, md: 6 }}>
                     <Group justify="space-between" mb="xs">
-                        <Text fw={600} size="sm">Physical Address</Text>
+                        <Text fw={600} size="sm">{uiText('debtors.general.physicalAddress')}</Text>
                         {!readOnly && (
                             <Button
                                 size="xs" variant="subtle" leftSection={<IconCopy size={14} />}
                                 onClick={() => copyAddress('physical_to_postal')}
-                            >
-                                ← Copy
-                            </Button>
+                            >{uiText('debtors.general.copyLeft')}</Button>
                         )}
                     </Group>
                     <TextInput

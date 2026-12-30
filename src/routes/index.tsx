@@ -1,3 +1,4 @@
+import {calibrationReports} from '@/features/reports/reportGroups'
 import { fraudLibrary } from '@/features/reports/fraudLibrary';
 import { financeLibrary } from '@/features/reports/financeLibrary';
 import { shopLibrary } from '@/features/reports/shopLibrary';
@@ -7,7 +8,7 @@ import { pumpLibrary } from '@/features/reports/pumpLibrary';
 import { shiftLibrary } from '@/features/reports/shiftLibrary';
 import { ReportsOverview } from '@/features/reports/screens/ReportsOverview';
 import { fuelLibrary } from '@/features/reports/fuelLibrary';
-import { createHashRouter, Navigate } from 'react-router-dom';
+import { createHashRouter, Navigate, useLocation } from 'react-router-dom';
 import { paths } from './paths';
 import { RequireAuth } from './guards/RequireAuth';
 import { AppProvidersOutlet } from './AppProvidersOutlet';
@@ -36,6 +37,7 @@ const StationShiftDetailsScreen = lazyScreen(() => import('@/features/shifts/scr
 const StationShiftsScreen = lazyScreen(() => import('@/features/shifts/screens/ShiftManagement'), 'StationShiftsScreen');
 const PumpsScreen = lazyScreen(() => import('@/features/pumps/screens/PumpsScreen'), 'PumpsScreen');
 const PumpTransactionsScreen = lazyScreen(() => import('@/features/pumps/screens/PumpTransactionsScreen'), 'PumpTransactionsScreen');
+const CalibrationScreen = lazyScreen(() => import('@/features/calibration/CalibrationScreen'), 'CalibrationScreen');
 const TanksScreen = lazyScreen(() => import('@/features/tanks/screens/TanksScreen'), 'TanksScreen');
 const TankDetailsScreen = lazyScreen(() => import('@/features/tanks/screens/TankDetailsScreen'), 'TankDetailsScreen');
 const FuelPricesScreen = lazyScreen(() => import('@/features/forecourt/screens/FuelPricesScreen'), 'FuelPricesScreen');
@@ -45,11 +47,19 @@ const UnitMasterScreen = lazyScreen(() => import('@/features/forecourt/screens/U
 const AttendantsScreen = lazyScreen(() => import('@/features/attendants/screens/AttendantsScreen'), 'AttendantsScreen');
 const ReportsScreen = lazyScreen(() => import('@/features/reports/screens/ReportsScreen'), 'ReportsScreen');
 const SecurityScreen = lazyScreen(() => import('@/features/security/screens/SecurityScreen'), 'SecurityScreen');
+const NozzlesScreen = lazyScreen(() => import('@/features/security/screens/NozzlesScreen'), 'NozzlesScreen');
 const AdminFunctionsScreen = lazyScreen(() => import('@/features/admin/screens/AdminFunctionsScreen'), 'AdminFunctionsScreen');
-const GeneralMaestroReportScreen = lazyScreen(() => import('@/features/reports/screens/GeneralMaestroReportScreen'), 'GeneralMaestroReportScreen');
 const SettingsScreen = lazyScreen(() => import('@/features/settings/screens/SettingsScreen'), 'SettingsScreen');
+const SupportScreen = lazyScreen(() => import('@/features/support/SupportScreen'), 'SupportScreen');
+const TranslationScreen = lazyScreen(() => import('@/features/settings/screens/TranslationScreen'), 'TranslationScreen');
+const DataBackupScreen = lazyScreen(() => import('@/features/settings/screens/DataBackupScreen'), 'DataBackupScreen');
+const DocumentDesignScreen = lazyScreen(() => import('@/features/settings/screens/DocumentDesignScreen'), 'DocumentDesignScreen');
 const RfidTagsScreen = lazyScreen(() => import('@/features/rfidTags/screens/RfidTagsScreen'), 'RfidTagsScreen');
-const RfidTransactionsScreen = lazyScreen(() => import('@/features/rfidTags/screens/RfidTransactionsScreen'), 'RfidTransactionsScreen');
+const AttendantTransactionsScreen = lazyScreen(() => import('@/features/reports/screens/AttendantTransactionsScreen'), 'AttendantTransactionsScreen');
+function LegacyAttendantTransactions(){
+  const {search}=useLocation()
+  return <Navigate replace to={{pathname:paths.reportAttendantTransactions,search}}/>
+}
 const AdvancedShiftScreen = lazyScreen(() => import('@/features/advancedShift/screens/AdvancedShiftScreen'), 'AdvancedShiftScreen');
 const AdvancedShiftDetailsScreen = lazyScreen(() => import('@/features/advancedShift/screens/AdvancedShiftDetailsScreen'), 'AdvancedShiftDetailsScreen');
 const BankingScreen = lazyScreen(() => import('@/features/banking/screens/BankingScreen'), 'BankingScreen');
@@ -67,9 +77,12 @@ const FuelPosReportsScreen = lazyScreen(() => import('@/features/fuelPos/screens
 const MonitorOtpOrdersScreen = lazyScreen(() => import('@/features/fuelPos/screens/MonitorOtpOrdersScreen'), 'MonitorOtpOrdersScreen');
 const PosTerminalScreen = lazyScreen(() => import('@/features/fuelPos/screens/PosTerminalScreen'), 'PosTerminalScreen');
 const FuelDeliveryReportScreen = lazyScreen(() => import('@/features/reports/screens/FuelDeliveryReportScreen'), 'FuelDeliveryReportScreen');
+const Stockroom = lazyScreen(() => import('@/features/inventory/screens/Stockroom'), 'Stockroom');
 const InventoryScreen = lazyScreen(() => import('@/features/inventory/screens/InventoryScreen'), 'InventoryScreen');
 const FuelDeliveriesScreen = lazyScreen(() => import('@/features/fuelDeliveries/screens/FuelDeliveriesScreen'), 'FuelDeliveriesScreen');
 const ExpensesScreen = lazyScreen(() => import('@/features/accounts/screens/ExpensesScreen'), 'ExpensesScreen');
+const CustomersScreen = lazyScreen(() => import('@/features/customers/CustomersScreen'), 'CustomersScreen');
+const AccountingScreen = lazyScreen(() => import('@/features/accounts/screens/AccountingScreen'), 'AccountingScreen');
 const DebtorsScreen = lazyScreen(() => import('@/features/debtors/screens/DebtorsScreen'), 'DebtorsScreen');
 
 export const router = createHashRouter([
@@ -109,12 +122,17 @@ export const router = createHashRouter([
           },
           {
             path: paths.inventory,
-            element: <InventoryScreen />,
+            element: <Stockroom />,
+          },
+          {path:'/inventory/device',element:<InventoryScreen />},
+          {path:'/inventory/:page',element:<Stockroom />,
           },
           {
             path: paths.fuelDeliveries,
             element: <FuelDeliveriesScreen />,
           },
+          {path:'/customers/:page?', element:<CustomersScreen/>},
+          {path:'/accounts', element:<Navigate replace to={paths.fuelPosAccounts}/>},
           {
             path: paths.accountExpenses,
             element: <ExpensesScreen />,
@@ -124,9 +142,13 @@ export const router = createHashRouter([
             element: <DebtorsScreen />,
           },
           {
+            path: 'tank-stock/:page', element:<CalibrationScreen />,
+          },
+          {
             path: 'monitoring',
             children: [
-              { index: true, element: <Navigate to={paths.monitoringPumps} replace /> },
+              { index: true, element: <Navigate to={paths.nozzleMonitoring} replace /> },
+              { path: 'nozzles', element: <NozzlesScreen /> },
               { path: 'pumps', element: <PumpsScreen /> },
               { path: 'tanks', element: <TanksScreen /> },
               { path: 'pumps/:id/transactions', element: <PumpTransactionsScreen /> },
@@ -192,7 +214,7 @@ export const router = createHashRouter([
             children: [
               { index: true, element: <RfidTagsScreen /> },
               { path: 'rfid-tags', element: <RfidTagsScreen /> },
-              { path: 'rfid-transactions', element: <RfidTransactionsScreen /> },
+              { path: 'rfid-transactions', element: <LegacyAttendantTransactions /> },
             ],
           },
           { path: 'smart-questions', element: <SmartQuestions /> },
@@ -208,6 +230,7 @@ export const router = createHashRouter([
               { path: 'daily-sales-summary', element: <ReportsScreen /> },
               { path: 'daily-sales', element: <ReportsScreen /> },
               { path: 'attendant-performance', element: <ReportsScreen /> },
+              { path: 'attendant-transactions', element: <AttendantTransactionsScreen /> },
               { path: 'pump-totals', element: <ReportsScreen /> },
               { path: 'tank-inventory', element: <ReportsScreen /> },
               { path: 'fuel-delivery', element: <FuelDeliveryReportScreen /> },
@@ -219,6 +242,7 @@ export const router = createHashRouter([
               ...financeLibrary.map(report => ({path:report.slug,element:<FinanceReportScreen key={report.slug} report={report}/>})),
               ...shopLibrary.map(report => ({path:report.slug,element:<ShopReportScreen key={report.slug} report={report}/>})),
               ...paymentLibrary.map(report => ({path:report.slug,element:<PaymentReportScreen key={report.slug} report={report}/>})),
+              ...calibrationReports.map((report,i)=>({path:report.slug,element:<CalibrationScreen reportIndex={i}/>})),
               ...tankLibrary.map(report => ({path:report.slug,element:<TankReportScreen key={report.slug} report={report}/>})),
               ...pumpLibrary.map(report => ({path:report.slug,element:report.slug==='live-transactions'?<LiveTransactionsScreen/>:<PumpReportScreen key={report.slug} report={report}/>})),
               ...shiftLibrary.map(report => ({
@@ -235,14 +259,10 @@ export const router = createHashRouter([
             ],
           },
           {
-            path: paths.generalMaestroReport,
-            element: <GeneralMaestroReportScreen />,
-          },
-          {
             path: 'fuel-pos',
             children: [
               { index: true, element: <FuelPosAccountsScreen /> },
-              { path: 'accounts', element: <FuelPosAccountsScreen /> },
+              { path: 'accounts', element: <AccountingScreen /> },
               { path: 'fleet', element: <FuelPosFleetScreen /> },
               { path: 'transactions', element: <FuelPosTransactionsScreen /> },
               { path: 'statements', element: <FuelPosStatementsScreen /> },
@@ -256,13 +276,16 @@ export const router = createHashRouter([
             path: paths.security,
             element: <SecurityScreen />,
           },
+          { path: '/security/nozzles', element: <Navigate to={paths.nozzleMonitoring} replace /> },
           {
             path: paths.adminFunctions,
             element: <AdminFunctionsScreen />,
           },
-          {
-            path: 'settings/:section', element:<AccessScreen/>,
-          },
+          { path: paths.documentDesign, element: <DocumentDesignScreen/> },
+          { path: paths.translations, element: <TranslationScreen/> },
+          { path: paths.dataBackup, element: <DataBackupScreen/> },
+          { path: paths.support, element: <SupportScreen/> },
+          { path: 'settings/:section', element:<AccessScreen/> },
           { path:'me/:section', element:<PersonalScreen/> },
           {
             path: paths.settings,

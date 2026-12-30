@@ -1,14 +1,18 @@
+﻿import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
+import {useShiftLabels} from '../model/useShiftLabels';
 import {saleTeam} from '../model/saleAttendants';
+import {IconArrowLeft,IconArrowRight,IconCheck,IconGasStation,IconRefresh} from '@tabler/icons-react';
+import {PumpReadings,ShiftReview,ShiftSummary,TankDips} from './EndShiftSteps';
 import './end-shift.css';
 import {pumpKey} from '../model/shiftOperations';
 import {useZRead} from '../model/zRead';
 import {paths} from '@/routes/paths';
-﻿import {electronicMeters,latestGauge} from '../model/closingReadings';
+import {electronicMeters,latestGauge} from '../model/closingReadings';
 import {useState} from 'react';
 import {stationShiftKeys,useShiftPtsSales} from '../api/stationShifts.hooks';
 import {getStationShifts,type StationShiftDto} from '../api/stationShifts.api';
 import {ApiError} from '@/lib/api/errors';
-import {Alert,Badge,Button,Group,Modal,NumberInput,Paper,SimpleGrid,Stack,Text,Textarea,TextInput} from '@mantine/core';
+import {Alert,Badge,Button,Group,Modal,NumberInput,Paper,SimpleGrid,Stack,Text,TextInput} from '@mantine/core';
 import {notifications} from '@mantine/notifications';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useNavigate,useParams} from 'react-router-dom';
@@ -20,9 +24,20 @@ import {api} from '@/lib/api/client';
 import {getStoredStationId,getStoredUser} from '@/lib/storage/secureStore';
 import {formatMoney} from '@/lib/utils/money';
 
-type Tank={id:string;number:number;capacity:number;grade:string;curve:number[][];opening:number;stock:number};
-type Reading={manualDip?:number;manualLitres?:number;dip?:number;water?:number;source:string;remarks:string;time:string};
-type Snapshot={
+import {lookup,closing,type Calibrated} from '../../calibration/engine'
+export type Tank=Calibrated & {openingVersion?:number;id:string;number:number;capacity:number;grade:string;curve:number[][];opening:number;stock:number};
+export type Reading={initial?:number;atgLitres?:number;manualDip?:number;manualLitres?:number;dip?:number;water?:number;source:string;remarks:string;time:string};
+export function CustomerSettlements({snapshot}:{snapshot:Snapshot}){
+  useUiLanguage();
+  if(!snapshot.customerSettlements)return null;
+  return <Paper withBorder p="sm" mt="sm">
+    <Text fw={700}>{uiText('ui.Customer_settlements')}</Text>
+    <Group gap="md">{Object.entries(snapshot.customerSettlements).map(([label,n])=><Text size="sm" key={label}>{label} · {formatMoney(n/100)}</Text>)}</Group>
+    <Text size="xs">{uiText('ui.Account_payments_and_prepaid_deposits_are_separate_from_sales')}</Text>
+  </Paper>
+}
+export type Snapshot={
+  customerSettlements?:Record<string,number>;
   shift:{id:string;start_datetime:string;cashier:string};version:string;reader:string;
   attendants:{full_name:string;pump_id:number}[];unpaid?:number;held?:number;carts?:number;pending:number;transactions:number;total:number;
   tanks:Tank[];pumps:{id:string;number:number;opening:number|null;total?:number;source?:string}[];
@@ -34,37 +49,9 @@ const station=()=>getStoredUser()?.stationId||getStoredStationId();
 const stamp=(time:string)=>new Date(time).toLocaleString();
 const message=(e:unknown)=>e instanceof Error?e.message:'Station unavailable';
 const number=(v:string|number)=>v===''?undefined:Number(v);
-function difference(manual?:number,atg?:number){
-  if(manual==null||atg==null)return '—';
-  const delta=Number((manual-atg).toFixed(3));
-  return (delta>0?'+':'')+delta;
-}
-function volume(t:Tank,dip?:number){
-  if(dip==null||!t.curve||dip<t.curve[0][0])return;
-  const i=t.curve.findIndex(([x])=>x>=dip);
-  if(i<0)return;
-  if(!i)return t.curve[0][1];
-  const [x,y]=t.curve[i-1], [end,v]=t.curve[i];
-  return Math.round((y+(dip-x)*(v-y)/(end-x))*1000)/1000;
-}
-
-function Chart({tank,reload}:{tank:Tank;reload:()=>void}){
-  const [curve,setCurve]=useState(tank.curve?.map(pair=>pair.join(',')).join('\n')??'');
-  const [initial,setInitial]=useState<number|undefined>(tank.opening??undefined);
-  return <details><summary>Configure calibration</summary>
-    <Textarea label="Certified chart · one mm,litres pair per line" value={curve} onChange={e=>setCurve(e.target.value)}/>
-    <NumberInput label="Initial opening dip (mm)" min={0} value={initial??''} onChange={v=>setInitial(number(v))}/>
-    <Button mt="xs" onClick={async()=>{
-      try{
-        const points=curve.trim().split('\n').map(line=>line.split(',').map(n=>n.trim()?Number(n):NaN));
-        await api.post('/handover/chart',{id:tank.id,curve:points,initial});
-        reload();
-      }catch(e){notifications.show({color:'red',message:message(e)})}
-    }}>Save chart</Button>
-  </details>;
-}
-
 function ShiftPreview({id,onClose}:{id?:string;onClose:()=>void}){
+  useUiLanguage();
+  const label=useShiftLabels();
   const navigate=useNavigate();
   const stationId=station()??'';
   const {data,error,isLoading}=useQuery({
@@ -82,17 +69,15 @@ function ShiftPreview({id,onClose}:{id?:string;onClose:()=>void}){
   const shift=data?.shift;
   const team=useShiftPtsSales(shift?.id,shift?.start_datetime);
   return <>
-    <Alert color="orange" title="Automatic handover unavailable">
-      This station does not offer automatic handover. Use the original cash-up screen to close the shift without opening the next one automatically.
-    </Alert>
-    {isLoading&&<Text>Checking the active shift…</Text>}
-    {error&&<Text>Shift details unavailable · {message(error)}</Text>}
+    <Alert color="orange" title={uiText('ui.Automatic_handover_unavailable')}>{uiText('ui.This_station_does_not_offer_automatic_handover_Use_the_original')}</Alert>
+    {isLoading&&<Text>{uiText('ui.Checking_the_active_shift')}</Text>}
+    {error&&<Text>{uiText('ui.Shift_details_unavailable') + ' '}{message(error)}</Text>}
     {data?.problem&&<Text>{data.problem}</Text>}
     {shift&&<Paper withBorder p="md">
-      <Group justify="space-between"><Text fw={700}>Opened {stamp(shift.start_datetime)}</Text><Badge>Read only</Badge></Group>
-      <Text size="xs">{shift.id}</Text>
-      <Button onClick={()=>{onClose();navigate(paths.shiftCashup(shift.id))}}>Open original cash-up</Button>
-      <Text>Attendants · {team.isError?'Unavailable':team.isLoading?'Loading…':[...new Set(saleTeam(team.data?.transactions??[],shift.id).map(a=>a.full_name))].join(', ')||'None identified'}</Text>
+      <Group justify="space-between"><Text fw={700}>{uiText('ui.Opened') + ' '}{stamp(shift.start_datetime)}</Text><Badge>{uiText('ui.Read_only')}</Badge></Group>
+      <Text size="xs">{label(shift.id)}</Text>
+      <Button onClick={()=>{onClose();navigate(paths.shiftCashup(shift.id))}}>{uiText('ui.Open_original_cash_up')}</Button>
+      <Text>{uiText('ui.Attendants_2') + ' '}{team.isError?uiText('ui.Unavailable'):team.isLoading?uiText('ui.Loading'):[...new Set(saleTeam(team.data?.transactions??[],shift.id).map(a=>a.full_name))].join(', ')||uiText('ui.None_identified')}</Text>
     </Paper>}
   </>;
 }
@@ -109,6 +94,8 @@ async function readTank(tank:number,opened:string){
 }
 
 export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
+  useUiLanguage();
+  const label=useShiftLabels();
   const {can}=useAccess();
   const {printZ}=useZRead();
   const pumps=useLivePumps();
@@ -144,13 +131,16 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
   const readings:Record<string,Reading>={};
   for(const t of s?.tanks??[]){
     const atg=automatic.data?.readings[t.id],input=manual[t.id];
-    if(atg)readings[t.id]={...atg,manualDip:input?.dip,remarks:input?.remarks??''};
+    if(atg)readings[t.id]={...atg,initial:input?.initial,manualDip:input?.dip,remarks:input?.remarks??''};
     else if(input)readings[t.id]=input;
   }
   function refresh(){
-    setStep(0);setIssue('');
+    setIssue('');
+    void pumps.refetch();
     void refetch().then(result=>{
-      if(result.data?.version===s?.version&&s)void automatic.refetch();
+      if(s&&result.data?.shift.id===s.shift.id)void shiftSales.refetch();
+      if(!s||result.data?.version!==s.version){setStep(0);return}
+      void automatic.refetch();
     });
   }
   function edit(t:Tank,change:Partial<Reading>){
@@ -193,11 +183,11 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
       try{
         localStorage.setItem(pumpKey(station()||'',s.shift.id,s.shift.start_datetime),
           JSON.stringify(live.status.map(({number,status})=>({number,status}))));
-      }catch{notifications.show({message:'Shift closed. Pump connection status could not be stored.'})}
+      }catch{notifications.show({message:uiText('ui.Shift_closed_Pump_connection_status_could_not_be_stored')})}
       if(can('reports.print')){
         void printZ({id:s.shift.id,start_datetime:s.shift.start_datetime,end_datetime:opened?.start_datetime??new Date().toISOString(),reconciliation:null,
           snapshot:{...s,pumps:s.pumps.map(p=>({...p,total:totals[p.id]})),
-            tanks:s.tanks.map(t=>({...t,...readings[t.id],litres:volume(t,readings[t.id].dip!)}))}},true);
+            tanks:s.tanks.map(t=>({...t,...readings[t.id],...closing(t,readings[t.id])}))}},true);
       }
       if(opened){
         const key=[...stationShiftKeys.lists(),opened.station_id,'management'];
@@ -208,7 +198,7 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
             : row),
         ]);
       }
-      notifications.show({color:'green',title:'Shift closed',message:opened
+      notifications.show({color:'green',title:uiText('ui.Shift_closed_2'),message:opened
         ? 'Next shift opened automatically at '+stamp(opened.start_datetime)+'.'
         : 'New shift '+result.next+' is open.'});
       void qc.invalidateQueries();
@@ -217,30 +207,28 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
     }catch(e){setIssue(message(e));setStep(1)}finally{setBusy(false)}
   }
   const pumpOK=!!s?.pumps.length&&s.pumps.every(p=>Number.isFinite(totals[p.id])&&totals[p.id]!>=(p.opening??0));
-  function tankOK(t:Tank){
+  function tankIssue(t:Tank){
     const r=readings[t.id];
-    if(!s||!r||!t.grade||!t.capacity||t.stock==null||r.dip==null||r.water==null)return false;
+    if(!s||!t.grade||!t.capacity)return 'Check the product and tank capacity.';
+    if(!t.version)return 'Activate a strapping table for this tank.';
+    if(t.stock==null&&lookup(t,r?.initial)==null)return 'Enter the opening dip from the strapping table.';
+    if(manual[t.id]?.dip==null||!r||r.dip==null)return 'Enter the closing dip in mm.';
+    if(r.water==null)return 'Enter the water height in mm.';
+    if(r.dip<0||r.water<0||r.water>r.dip)return 'Water height must be between zero and the product height.';
     const at=Date.parse(r.time);
-    return at>=Date.parse(s.shift.start_datetime)&&at<=Date.now()&&(r.source!=='ATG'||Date.now()-at<=900000)
-      &&(r.manualDip==null||r.manualDip>=0&&volume(t,r.manualDip)!=null)
-      &&r.dip>=0&&volume(t,r.dip)!=null&&r.water>=0&&r.water<=r.dip;
+    if(!(at>=Date.parse(s.shift.start_datetime)&&at<=Date.now())||(r.source==='ATG'&&Date.now()-at>900000))
+      return 'Check the reading time and refresh the gauge.';
+    try{closing(t,r)}catch(e){return message(e)}
   }
-  const tank=s?.tanks[step-2];
-  const r=tank?readings[tank.id]:undefined;
-  const atg=tank?automatic.data?.readings[tank.id]:undefined;
-  const dip=tank?manual[tank.id]?.dip:undefined;
-  const manualStock=tank?volume(tank,dip):undefined;
-  const atgStock=tank?volume(tank,atg?.dip):undefined;
-  const reviewAt=2+(s?.tanks.length??0);
-  const review=step===reviewAt;
+  const review=step===3;
   const blocked=!s||!!error||isFetching||automatic.isFetching||!!active.length||!!s.unpaid||!!s.carts||!!s.held||!!s.pending||
     !s.pumps.length||!s.tanks.length||!!bound&&s.shift.id!==bound;
-  const ready=!blocked&&pumpOK&&s.tanks.every(tankOK);
-  const valid=!blocked&&(step===0||step===1&&pumpOK||!!tank&&tankOK(tank)||review&&ready);
-  const stage=step<2?step:review?3:2;
-  const names=['Shift summary','Pump readings','Tank readings','Review & close'];
+  const missing=s?.tanks.find(t=>tankIssue(t));
+  const ready=!blocked&&pumpOK&&!missing;
+  const valid=!blocked&&(step===0||step===1&&pumpOK||step>=2&&ready);
+  const names=['Shift Summary','Pump Readings','Tank Readings','Review & Close'];
   function move(next:number){
-    if(busy)return;
+    if(busy||next>step+1||(next>step&&!valid))return;
     setIssue('');
     setBound(bound??s?.shift.id);
     setStep(next);
@@ -250,103 +238,59 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
     if(review){void confirm();return}
     move(step+1);
   }
-  const missing=s?.tanks.findIndex(t=>!tankOK(t))??-1;
-  const nextLabel=step===0?'Next: Pump readings':step===1?'Next: Tank readings':
-    review?'Confirm & open next shift':step+1===reviewAt?'Next: Review closure':'Next: Tank '+s?.tanks[step-1]?.number;
-  return <Modal opened onClose={()=>{if(!busy)onClose()}} closeOnClickOutside={false} centered size="xl"
-    title={<Text fw={800} size="lg">End Shift</Text>}>
-    <Stack gap={8}>
-      <SimpleGrid cols={4} spacing="xs" aria-label="Shift closing progress">
-        {names.map((name,i)=><Text key={name} size="sm" fw={700} py={6} ta="center"
-          aria-current={stage===i?'step':undefined}
-          style={{borderBottom:'3px solid currentColor',color:stage===i?'#c50048':stage>i?'#087873':'#69738a'}}>
-          {i+1}. {name}
-        </Text>)}
-      </SimpleGrid>
+  const nextLabel=review?uiLabel('Confirm & Open Next Shift'):uiLabel('Next')+': '+uiLabel(names[step+1]);
+  const checking=isFetching||automatic.isFetching;
+  const sales=shiftSales.isError?undefined:shiftSales.data?.transactions;
+  const attendants=shiftSales.isError?uiLabel('Unavailable'):shiftSales.isLoading?uiLabel('Loading…'):
+    [...new Set(saleTeam(sales??[],s?.shift.id??'').map(a=>a.full_name))].join(', ')||uiLabel('None identified');
+  return <Modal opened onClose={()=>{if(!busy)onClose()}} closeOnClickOutside={false} centered
+    size={step===2?'clamp(1140px, 76vw, 1320px)':1020}
+    yOffset={12} xOffset={12} padding={0} radius="lg" closeButtonProps={{'aria-label':'Dismiss End Shift',disabled:busy}}
+    classNames={{content:step===2?'es-shell es-tank-step':'es-shell',header:'es-header',body:'es-body'}}
+    title={<span className="es-title"><IconGasStation/><span>{uiText('shifts.endShift')}<small>{uiText('ui.Close_the_current_shift_capture_readings_and_reconcile_sales')}</small></span></span>}>
+    <nav className="es-steps" aria-label={uiText('ui.Shift_closing_progress')}>
+      {names.map((name,i)=><button type="button" key={name} aria-current={step===i?'step':undefined}
+        disabled={busy||i===step||i>step+1||(i>step&&!valid)} onClick={()=>move(i)}>
+        {i+1}. {uiLabel(name)}
+      </button>)}
+    </nav>
+    <div className="es-main" key={step}>
       {ApiError.isNotFound(error)?<ShiftPreview id={bound} onClose={onClose}/>:error&&<Alert color="red">{message(error)}</Alert>}
-      {isFetching&&<Text>Checking shift and transactions…</Text>}
-      {s&&bound&&bound!==s.shift.id?<Alert color="orange">The active shift changed. Reopen End Shift.</Alert>:s&&<>
-        {step===0&&<>
-          <Paper withBorder p="md">
-            <Group justify="space-between"><Text fw={700}>Opened {stamp(s.shift.start_datetime)}</Text>
-            {!!s.unpaid&&<Badge color="red">{s.unpaid} unpaid</Badge>}<Badge color={s.pending?'red':'teal'}>{s.pending} pending</Badge></Group>
-            <Text size="xs">{s.shift.id}</Text>
-            <Text>Cashier · {s.shift.cashier||'Unassigned'} · Reading by {s.reader}</Text>
-            <Text>Attendants · {shiftSales.isError?'Unavailable':shiftSales.isLoading?'Loading...':[...new Set(saleTeam(shiftSales.data?.transactions??[],s.shift.id).map(a=>a.full_name))].join(', ')||'None identified'}</Text>
-            <Text fw={600}>{s.transactions} PTS transactions · {formatMoney(s.total)}</Text>
-          </Paper>
-          <Text size="sm">Check pump totals and tank readings before closing. The next shift opens only after you confirm.</Text>
-        </>}
-        {!!active.length&&<Alert color="orange">Active pumps · {active.map(p=>p.number).join(', ')}</Alert>}
-        {!!s.unpaid&&<Alert color="red">Shift change blocked. Settle all {s.unpaid} unpaid fuel tickets in Cashier POS, then refresh.</Alert>}
-        {!!s.carts&&<Alert color="orange">Open cashier carts ({s.carts}). Complete or clear each cart before ending the shift.</Alert>}
-        {!!s.held&&<Alert color="orange">Held sales ({s.held}). Use Recall Sale in Cashier POS and complete or void each sale before ending the shift.</Alert>}
-        {s.pending>0&&<Alert color="orange">Finish incomplete transactions and refresh.</Alert>}
-        {(!s.tanks.length||!s.pumps.length)&&<Alert color="red">Configure operational pumps and tanks first.</Alert>}
-        {automatic.isFetching&&<Text>Reading electronic totalizers and tank gauges…</Text>}
-        {step===1&&<>
-          <Text fw={700}>Closing totalizers</Text>
-          <SimpleGrid cols={{base:1,sm:3}}>{s.pumps.map(p=>
-            <TextInput key={p.id} readOnly label={'Pump '+p.number+' (L)'}
-              description={'Electronic · Opening '+(p.opening??'—')}
-              value={totals[p.id]??'Unavailable'}
-              error={totals[p.id]==null?'Refresh controller readings':totals[p.id]!<(p.opening??0)?'Below opening':undefined}/>
-          )}</SimpleGrid>
-        </>}
-        {tank&&<>
-
-          <Paper key={tank.id} withBorder p="sm"><Stack gap={6}>
-            <Group justify="space-between"><Text fw={700}>Tank {tank.number} · {tank.grade} · {tank.capacity} L</Text>
-            <Button variant="light" disabled={busy} onClick={()=>gauge(tank)}>Read ATG</Button></Group>
-            <Text size="sm">Reading {step-1} of {s.tanks.length} · Opening · {tank.opening??'—'} mm / {tank.stock??'—'} L</Text>
-            {tank.stock==null&&<Alert color="orange">Calibration chart and initial opening dip required.</Alert>}
-            {(can('settings.stations')||can('pumps.configure'))&&<Chart tank={tank} reload={refresh}/>}
-            <SimpleGrid cols={3} spacing="sm" verticalSpacing="xs">
-              <TextInput label="ATG dip (mm)" readOnly value={atg?.dip??'Unavailable'}/>
-              <NumberInput disabled={busy} label="Manual closing dip (mm)" placeholder={atg?'Optional':'Required'} hideControls
-                value={dip??''} min={0} onChange={v=>edit(tank,{dip:number(v)})} error={dip!=null&&manualStock==null?'Outside chart':undefined}/>
-              <TextInput label="Difference (mm)" readOnly value={difference(dip,atg?.dip)}/>
-              <TextInput label="ATG stock (L)" readOnly value={atgStock??'—'}/>
-              <TextInput label="Manual stock (L)" readOnly value={manualStock??'—'}/>
-              <TextInput label="Difference (L)" readOnly value={difference(manualStock,atgStock)}/>
-            </SimpleGrid>
-            <Text size="xs" c="dimmed">Difference = manual − ATG. {atg?'ATG sets closing stock.':'No ATG data. Manual dip and water are required.'}</Text>
-            <SimpleGrid cols={2} spacing="sm">
-            {atg?<TextInput label="ATG water (mm)" readOnly value={atg.water??'—'}/>:
-              <NumberInput disabled={busy} label="Manual water (mm)" min={0} value={r?.water??''} onChange={v=>edit(tank,{water:number(v)})} error={r?.water!=null&&r.water>(r.dip??Infinity)?'Above dip':undefined}/>}
-            <TextInput label="Remarks" disabled={busy} maxLength={500} value={r?.remarks??''} onChange={e=>edit(tank,{remarks:e.target.value})}/>
-            </SimpleGrid>
-            {r&&r.source==='Manual'&&<TextInput type="datetime-local" step={1} label="Reading time" value={filterStamp(new Date(r.time))} onChange={e=>{const time=new Date(e.target.value);if(Number.isFinite(+time))edit(tank,{time:time.toISOString()})}}/>}
-            {r&&<Text size="xs">{r.source} · {stamp(r.time)} · {s.reader}</Text>}
-          </Stack></Paper>
-
-
-          {!tankOK(tank)&&<Text size="sm" c="orange">Check calibration, dip, water and reading time. Refresh any ATG reading older than 15 minutes.</Text>}
-        </>}
+      {checking&&<Text role="status" size="sm">{isFetching?uiText('ui.Checking_shift_and_transactions'):uiText('ui.Reading_electronic_totalizers_and_tank_gauges')}</Text>}
+      {issue&&<Alert color="red">{issue}</Alert>}
+      {s&&bound&&bound!==s.shift.id?<Alert color="orange">{uiText('ui.The_active_shift_changed_Reopen_End_Shift')}</Alert>:s&&<>
+        {!!active.length&&<Alert color="orange">{uiText('ui.Active_pumps') + ' '}{active.map(p=>p.number).join(', ')}</Alert>}
+        {!!s.unpaid&&<Alert color="red">{uiText('ui.Shift_change_blocked_Settle_all') + ' '}{s.unpaid}{' ' + uiText('ui.unpaid_fuel_tickets_in_Cashier_POS_then_refresh')}</Alert>}
+        {!!s.carts&&<Alert color="orange">{uiText('ui.Open_cashier_carts')}{s.carts}{uiText('ui.Complete_or_clear_each_cart_before_ending_the_shift')}</Alert>}
+        {!!s.held&&<Alert color="orange">{uiText('ui.Held_sales')}{s.held}{uiText('ui.Use_Recall_Sale_in_Cashier_POS_and_complete_or_void_each_sale_b')}</Alert>}
+        {s.pending>0&&<Alert color="orange">{uiText('ui.Finish_incomplete_transactions_and_refresh')}</Alert>}
+        {(!s.tanks.length||!s.pumps.length)&&<Alert color="red">{uiText('ui.Configure_operational_pumps_and_tanks_first')}</Alert>}
+        {step===0&&<ShiftSummary snapshot={s} label={label(s.shift.id)} attendants={attendants}/>}
+        {step===1&&<PumpReadings pumps={s.pumps} totals={totals}/>}
+        {step===2&&<TankDips tanks={s.tanks} readings={readings} manual={manual} atg={automatic.data?.readings??{}}
+          busy={busy||checking} edit={edit} gauge={gauge}
+          problem={missing?'Tank '+missing.number+' · '+tankIssue(missing):undefined}
+          openCharts={can('tanks.charts')?()=>{onClose();navigate('/tank-stock/charts')}:undefined}/>}
         {review&&<>
-          <Group justify="space-between"><Text fw={700}>{s.shift.id} · {s.transactions} transactions</Text><Text fw={700}>{formatMoney(s.total)}</Text></Group>
-          <SimpleGrid cols={2} spacing="sm">
-            <Paper withBorder p="sm"><Text fw={700}>Pump closing totals</Text>{s.pumps.map(p=>
-              <Text size="sm" key={p.id}>Pump {p.number} · {totals[p.id]??'—'} L · Electronic</Text>)}</Paper>
-            <Paper withBorder p="sm"><Text fw={700}>Tank closing stock</Text>{s.tanks.map(t=>
-              <Text size="sm" key={t.id}>Tank {t.number} · {volume(t,readings[t.id]?.dip)??'—'} L · {readings[t.id]?.source}
-                {readings[t.id]?.manualDip!=null&&<span> · Manual − ATG {difference(readings[t.id].manualDip,readings[t.id].dip)} mm</span>}</Text>)}</Paper>
-          </SimpleGrid>
-          {!pumpOK?<Button variant="light" onClick={()=>move(1)}>Correct pump readings</Button>:
-            missing>=0&&<Button variant="light" onClick={()=>move(missing+2)}>Correct tank {s.tanks[missing].number}</Button>}
-          <Alert>Closing starts the next shift immediately with you as cashier, these opening readings and automatic attendant tracking.
-            {continueCashup?' You will then continue to attendant cash-up.':' A reconciler can complete cash-up in Shift Management.'}</Alert>
+          {!pumpOK?<Button variant="light" onClick={()=>move(1)}>{uiText('ui.Correct_pump_readings')}</Button>:
+            missing&&<Button variant="light" onClick={()=>move(2)}>{uiText('ui.Correct_tank') + ' '}{missing.number}</Button>}
+          <ShiftReview snapshot={s} label={label(s.shift.id)} totals={totals} readings={readings} manual={manual}
+            sales={sales} continueCashup={continueCashup}/>
+          <CustomerSettlements snapshot={s}/>
         </>}
       </>}
-      {issue&&<Alert color="red">{issue}</Alert>}
-      <Group justify="space-between">
-        <Group gap="xs">
-          <Button variant="default" disabled={busy} onClick={()=>step?move(step-1):onClose()}>{step?'Back':'Cancel'}</Button>
-          <Button variant="subtle" disabled={busy||isFetching||automatic.isFetching} onClick={refresh}>Refresh checks</Button>
-        </Group>
-        <Button color="#c50048" loading={busy&&review} disabled={busy||!valid} onClick={advance}>{nextLabel}</Button>
-      </Group>
-    </Stack>
+    </div>
+    <footer className="es-footer">
+      <button type="button" className="es-back" disabled={busy} onClick={()=>step?move(step-1):onClose()}>
+        {step?<><IconArrowLeft/>{uiText('common.back')}</>:uiText('common.cancel')}
+      </button>
+      <button type="button" className="es-refresh" disabled={busy||checking} onClick={refresh}>
+        <IconRefresh/>{checking?uiText('ui.Checking_2'):uiText('ui.Refresh_Checks')}
+      </button>
+      <button type="button" className="es-next" disabled={busy||!valid} onClick={advance}>
+        {review&&<IconCheck/>}{busy&&review?uiText('ui.Closing_shift'):nextLabel}{!review&&<IconArrowRight/>}
+      </button>
+    </footer>
   </Modal>;
 }
 export function EndShiftPage(){
@@ -358,6 +302,7 @@ export function useHandovers(enabled=true){
   return useQuery({enabled,queryKey:['handover-history',station(),getStoredUser()?.id],queryFn:()=>api.get<{items:Item[]}>('/handover/history'),retry:false,refetchInterval:30000});
 }
 function Reconcile({item}:{item:Item}){
+  useUiLanguage();
   const qc=useQueryClient();
   const [values,setValues]=useState<Record<string,number|undefined>>({});
   const [notes,setNotes]=useState('');
@@ -370,35 +315,38 @@ function Reconcile({item}:{item:Item}){
     try{
       await api.post('/handover/reconcile',{id:item.id,...values,notes});
       await qc.invalidateQueries();
-      notifications.show({message:'Reconciled. Available in Banking.',color:'green'});
+      notifications.show({message:uiText('ui.Reconciled_Available_in_Banking'),color:'green'});
     }catch(e){notifications.show({message:message(e),color:'red'})}finally{setBusy(false)}
   }
   const complete=fields.every(key=>values[key]!=null);
   const declaration=<Stack gap="sm">
     <SimpleGrid cols={{base:2,md:4}}>{fields.map(key=><NumberInput key={key} label={key.toUpperCase()} min={0} decimalScale={2} value={values[key]??''} onChange={v=>setValues({...values,[key]:number(v)})}/>)}</SimpleGrid>
-    {complete&&<Text>Expected cash {formatMoney(expected)} · Variance {formatMoney(variance)}</Text>}
-    <TextInput label="Variance explanation" required={complete&&!!variance} maxLength={500} value={notes} onChange={e=>setNotes(e.target.value)}/>
+    {complete&&<Text>{uiText('ui.Expected_cash') + ' '}{formatMoney(expected)}{' ' + uiText('ui.Variance_2') + ' '}{formatMoney(variance)}</Text>}
+    <TextInput label={uiText('ui.Variance_explanation')} required={complete&&!!variance} maxLength={500} value={notes} onChange={e=>setNotes(e.target.value)}/>
   </Stack>;
-  const confirm=<Button loading={busy} disabled={expected<0||!complete||!!variance&&!notes.trim()} onClick={submit}>Confirm reconciliation</Button>;
+  const confirm=<Button loading={busy} disabled={expected<0||!complete||!!variance&&!notes.trim()} onClick={submit}>{uiText('ui.Confirm_reconciliation')}</Button>;
   return <Stack mt="sm">{declaration}{confirm}</Stack>;
 }
 export function Ledger({id}:{id?:string}){
+  useUiLanguage();
+  const label=useShiftLabels();
   const navigate=useNavigate();
   const {can}=useAccess();
   const {data,error}=useHandovers();
-  if(ApiError.isNotFound(error))return <Alert color="orange">Automatic handover history requires a station server update.</Alert>;
-  if(error)return <Alert color="orange">{message(error)} · Handover history unavailable</Alert>;
-  if(!data)return <Text>Loading handovers…</Text>;
+  if(ApiError.isNotFound(error))return <Alert color="orange">{uiText('ui.Automatic_handover_history_requires_a_station_server_update')}</Alert>;
+  if(error)return <Alert color="orange">{message(error)}{' ' + uiText('ui.Handover_history_unavailable')}</Alert>;
+  if(!data)return <Text>{uiText('ui.Loading_handovers')}</Text>;
   const items=data.items.filter(item=>!id||id===item.id);
   if(!items.length)return null;
-  return <Stack mb="md" mt="md"><Text fw={700}>Shift reconciliation</Text>{items.map(item=>{
+  return <Stack mb="md" mt="md"><Text fw={700}>{uiText('ui.Shift_reconciliation')}</Text>{items.map(item=>{
     const s=item.snapshot,r=item.reconciliation;
     return <Paper key={item.id} withBorder p="sm"><details open={!!id}>
-      <summary style={{cursor:'pointer'}}>{r?'Reconciled':'Review & reconcile'} · {stamp(item.end_datetime)} · {s.reader} · {formatMoney(s.total)} · {item.id.slice(0,8)}</summary>
-      <Text mt="sm">Opened {stamp(item.start_datetime)} · {s.transactions} sales</Text>
-      {s.pumps.map(p=><Text key={p.id}>Pump {p.number} · {p.opening??'—'} → {p.total} L {p.source}</Text>)}
-      {s.tanks.map(t=><Text key={t.id}>Tank {t.number} · {t.grade} · {t.capacity} L · {t.opening} → {t.dip} mm · {t.stock} → {t.litres} L · Water {t.water} mm · {t.source} {stamp(t.time)} · {t.remarks}</Text>)}
-      {r?<Text>Reconciled by {r.by} · Cash {formatMoney(r.cash)} · Variance {formatMoney(r.variance)} · {r.notes}</Text>:can('shifts.view')?<Button mt="sm" onClick={()=>navigate(paths.stationShiftDetails(item.id))}>Start reconciliation</Button>:<Reconcile item={item}/>}
+      <summary style={{cursor:'pointer'}}>{r?uiText('ui.Reconciled'):uiText('ui.Review_reconcile')} · {stamp(item.end_datetime)} · {s.reader} · {formatMoney(s.total)} · {label(item.id)}</summary>
+      <Text mt="sm">{uiText('ui.Opened') + ' '}{stamp(item.start_datetime)} · {s.transactions}{' ' + uiText('ui.sales_2')}</Text>
+      <CustomerSettlements snapshot={s}/>
+      {s.pumps.map(p=><Text key={p.id}>{uiText('common.pump') + ' '}{p.number} · {p.opening??'—'} → {p.total} L {p.source}</Text>)}
+      {s.tanks.map(t=><Text key={t.id}>{uiText('common.tank') + ' '}{t.number} · {t.grade} · {t.capacity} L · {t.opening} → {t.manualDip??t.dip}{' ' + uiText('ui.mm_2') + ' '}{t.stock} → {t.litres}{' ' + uiText('ui.L_Water') + ' '}{t.water}{' ' + uiText('ui.mm_2') + ' '}{t.source} {stamp(t.time)} · {t.remarks}</Text>)}
+      {r?<Text>{uiText('ui.Reconciled_by') + ' '}{r.by}{' ' + uiText('ui.Cash') + ' '}{formatMoney(r.cash)}{' ' + uiText('ui.Variance_2') + ' '}{formatMoney(r.variance)} · {r.notes}</Text>:can('shifts.view')?<Button mt="sm" onClick={()=>navigate(paths.stationShiftDetails(item.id))}>{uiText('ui.Start_reconciliation')}</Button>:<Reconcile item={item}/>}
     </details></Paper>;
   })}</Stack>;
 }

@@ -3,6 +3,8 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { env } from '@/config/env';
+import { getStoredStationId, getStoredUser } from '@/lib/storage/secureStore';
 import {
   getEnrollmentReader,
   registerEnrollmentReader,
@@ -18,6 +20,11 @@ import {
   getEnrollmentAttendants,
 } from './enrollment.api';
 
+function stationScope() {
+  const user = getStoredUser();
+  return [env.apiUrl, user?.companyId, user?.stationId || getStoredStationId()];
+}
+
 export const enrollmentKeys = {
   all: ['enrollment'] as const,
   reader: () => [...enrollmentKeys.all, 'reader'] as const,
@@ -30,7 +37,7 @@ export const enrollmentKeys = {
 
 export function useEnrollmentReader() {
   return useQuery({
-    queryKey: enrollmentKeys.reader(),
+    queryKey: [...enrollmentKeys.reader(), ...stationScope()],
     queryFn: getEnrollmentReader,
     refetchInterval: 10_000, // poll connection status
   });
@@ -38,7 +45,7 @@ export function useEnrollmentReader() {
 
 export function useScannedTags() {
   return useQuery({
-    queryKey: enrollmentKeys.scanned(),
+    queryKey: [...enrollmentKeys.scanned(), ...stationScope()],
     queryFn: () => getScannedTags(100),
     refetchInterval: 3_000, // fast poll to catch new scans
   });
@@ -46,7 +53,7 @@ export function useScannedTags() {
 
 export function usePendingTags() {
   return useQuery({
-    queryKey: enrollmentKeys.pending(),
+    queryKey: [...enrollmentKeys.pending(), ...stationScope()],
     queryFn: getPendingTags,
     refetchInterval: 2_000, // fast poll to catch new scans
   });
@@ -54,8 +61,9 @@ export function usePendingTags() {
 
 export function useEnrollmentAttendants() {
   return useQuery({
-    queryKey: enrollmentKeys.attendants(),
+    queryKey: [...enrollmentKeys.attendants(), ...stationScope()],
     queryFn: getEnrollmentAttendants,
+    refetchInterval: 15_000,
   });
 }
 

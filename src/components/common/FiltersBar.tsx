@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { Group, TextInput, Select, Button } from '@mantine/core';
 import { IconSearch, IconX } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
@@ -30,6 +31,7 @@ export function FiltersBar({
   onClear,
   actions,
 }: FiltersBarProps) {
+  useUiLanguage();
   const hasActiveFilters =
     (searchValue && searchValue.length > 0) ||
     filters.some((f) => f.value !== null);
@@ -65,9 +67,7 @@ export function FiltersBar({
           size="sm"
           leftSection={<IconX size={14} />}
           onClick={onClear}
-        >
-          Clear
-        </Button>
+        >{uiText('ui.Clear')}</Button>
       )}
 
       {actions && <Group ml="auto">{actions}</Group>}

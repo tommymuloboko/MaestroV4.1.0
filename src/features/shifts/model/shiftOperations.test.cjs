@@ -10,7 +10,7 @@ function load(name, imports = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const out = {};
-  new Function('exports', 'require', outputText)(out, id => imports[id]);
+  new Function('exports', 'require', outputText)(out, id => id === '@/config/stationDefaults' ? {defaultCurrency: require('../../../../server/access/countryProfiles.json').ZM.currency} : imports[id]);
   return out;
 }
 
@@ -72,16 +72,77 @@ test('open and closed shifts use one sales source and reject mismatched records'
     '@/lib/api/endpoints':{endpoints:{stationShifts:{get:id=>'/shifts/'+id}}}
   });
   let fallback=0;
+  let liveRows=[sale,sale];
   const {readSales}=load('../api/stationShifts.hooks.ts',{
     '@/lib/api/errors':{ApiError:Error},
-    '@/features/reports/api/ptsLiveReports.api':{getPtsLiveTransactions:async()=>({success:true,transactions:[sale,sale],count:2})},
+    '@/features/reports/api/ptsLiveReports.api':{getPtsLiveTransactions:async()=>({success:true,transactions:liveRows,count:liveRows.length})},
     './stationShifts.api':{storedShiftSales,getShiftPtsSales:async()=>{fallback++;return {transactions:[],pump_totals:[]}}}
   });
   const live=await readSales('a',start);
   assert.deepEqual(live.pump_totals,[{pump:1,txn_count:2,total_amount:24,total_volume:6}]);
   assert.equal((await readSales('a')).stored,true);
   assert.equal(fallback,0);
+  liveRows=[];
+  data.shift={id:'a',status:'open',start_datetime:start};
+  assert.equal((await readSales('a',start)).stored,true);
+  assert.equal((await readSales('a',end)).transactions.length,0);
+  data.shift={id:'a',end_datetime:end};
   data.records=[{...sale,shift_id:'b'}];
   assert.equal((await readSales('a')).transactions.length,0);
   assert.equal(fallback,1);
+});
+
+test('cash-up display uses matching summary totals only for the missing debtor column',async()=>{
+  const totals={total_card:'2.50',total_cash:'7',total_debtor:'0',total_mobile:'0',
+    pts_grand_total:'10',declared_grand_total:'9.50',grand_variance:'-0.50'};
+  const summary={success:true,shift:{id:'a'},cashup_per_pump:[{pump_id:1}],grand_totals:totals};
+  const failure=Object.assign(Error('column d.company_name does not exist'),{statusCode:500});
+  let calls=0;
+  const {getShiftCashupView}=load('../api/stationShifts.api.ts',{
+    '@/lib/api/client':{api:{get:async path=>{
+      if(path==='records')throw failure;
+      calls++;return summary;
+    }}},
+    '@/lib/api/endpoints':{endpoints:{stationShifts:{getCashups:()=>'records',summary:()=>'summary'}}}
+  });
+  const result=await getShiftCashupView('a');
+  assert.equal(result.source,'summary');
+  assert.equal(result.cashups.length,1);
+  assert.deepEqual(result.totals,{total_card:2.5,total_cash:7,total_debtor:0,total_mobile:0,total_pts:10,total_declared:9.5,total_variance:-0.5});
+  await assert.rejects(getShiftCashupView('b'),/Unexpected shift/);
+  totals.total_cash=null;
+  await assert.rejects(getShiftCashupView('a'),/Invalid shift/);
+  failure.statusCode=403;
+  await assert.rejects(getShiftCashupView('a'),e=>e===failure);
+  assert.equal(calls,3);
+});
+
+test('shift IDs start at 001 and follow opening time regardless of list order or pagination',()=>{
+  const {shiftLabels}=load('shiftLabels.ts');
+  const shifts=Array.from({length:1000},(_,i)=>({id:'s'+i,start_datetime:new Date(i*60000).toISOString()})).reverse();
+  const label=shiftLabels(shifts);
+  assert.deepEqual(['s0','s1','s9','s99','s999'].map(label),['001','002','010','100','1000']);
+  assert.equal(shifts[0].id,'s999');
+  assert.equal(shiftLabels(shifts.slice(1))('s1'),'002');
+  assert.equal(label('demo-1'),'DEMO-1');
+  assert.equal(label('unlisted'),'unlisted');
+});
+
+test('opener follows the confirmed opening, never the next signed-in user',t=>{
+  const {rememberOpener,openerName}=load('shiftOpener.ts');
+  const saved=new Map();
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)
+  }});
+  t.after(()=>{if(original)Object.defineProperty(globalThis,'localStorage',original);else delete globalThis.localStorage});
+  const shift={id:'one',station_id:'A',company_id:'C',start_datetime:start,created_by:null};
+  const user={id:'u',name:'Test Manager',username:'manager',stationId:'A',companyId:'C'};
+  const next={...user,id:'v',name:'Next User'};
+  assert.equal(openerName('server',shift,user),undefined);
+  rememberOpener('server',shift,user);
+  assert.equal(openerName('server',shift,next),'Test Manager');
+  assert.equal(openerName('other',shift,next),undefined);
+  assert.equal(openerName('server',{...shift,created_by:'v'},next),'Next User');
+  assert.equal(openerName('server',{...shift,created_by:'unknown'},next),undefined);
 });

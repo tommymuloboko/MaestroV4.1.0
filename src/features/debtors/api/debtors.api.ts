@@ -34,6 +34,9 @@ interface DebtorDto {
     credit_limit: number;
     current_balance: number;
     term_days: number;
+    opening_balance?: number;
+    statement_type?: Debtor['statementType'];
+    last_transaction_at?: string | null;
     status: 'active' | 'suspended' | 'closed';
     created_at: string;
 }
@@ -72,6 +75,32 @@ function mapTermsOut(t: string): number {
     return 30;
 }
 
+// Older station servers expose the running balance and payment terms only.
+// The opening snapshot and statement preference must never replace those values.
+type Preferences = Pick<Debtor,'openingBalance' | 'statementType'>;
+const preferenceKey = (d: DebtorDto) => ['maestro.legacy-debtor', d.company_id, d.station_id, d.id].join(':');
+function preferences(d: DebtorDto): Preferences {
+    let saved: Partial<Preferences> = {};
+    if (d.statement_type == null || d.opening_balance == null) {
+        try { saved = JSON.parse(localStorage.getItem(preferenceKey(d)) || '{}') || {}; }
+        catch { /* Use station defaults if this device has no readable preferences. */ }
+    }
+    const cycle = d.statement_type ?? saved.statementType;
+    return {
+        statementType: cycle === 'weekly' || cycle === 'on_request' ? cycle : 'monthly',
+        openingBalance: Number(d.opening_balance ?? saved.openingBalance) || 0,
+    };
+}
+
+function savedDebtor(row: DebtorDto, settings: Partial<Preferences>, warnings: string[] = []) {
+    if (row.opening_balance == null || row.statement_type == null) {
+        const fallback = { ...preferences(row), ...settings };
+        try { localStorage.setItem(preferenceKey(row), JSON.stringify(fallback)); }
+        catch { warnings.push('This device could not save the billing preferences.'); }
+    }
+    return { debtor: dtoToDebtor(row), warnings };
+}
+
 function dtoToDebtor(d: DebtorDto): Debtor {
     return {
         id: d.id,
@@ -90,14 +119,14 @@ function dtoToDebtor(d: DebtorDto): Debtor {
         mainAccountNo: '',
         mainAccountName: '',
         debtorCategory: '',
-        creditLimit: d.credit_limit ?? 0,
+        creditLimit: Number(d.credit_limit ?? 0),
         termsOfPayment: mapTermDays(d.term_days ?? 30),
         chargeInterest: false,
         enterOrderNumber: false,
         enterOdometer: false,
         enterRegionCode: false,
         printBalance: 'system_default',
-        statementType: 'monthly',
+        ...preferences(d),
         sendViaPrint: true,
         sendViaEmail: false,
         accountStatus: mapStatusIn(d.status),
@@ -105,8 +134,8 @@ function dtoToDebtor(d: DebtorDto): Debtor {
         settlementTerms: 'Cash',
         tradeDiscountCategory: '',
         tradeDiscountPct: 0,
-        openingBalance: 0,
-        currentBalance: d.current_balance ?? 0,
+        currentBalance: Number(d.current_balance ?? 0),
+        lastTransactionAt: d.last_transaction_at,
         deposit: 0,
         createdAt: d.created_at,
         updatedAt: d.created_at,
@@ -116,10 +145,21 @@ function dtoToDebtor(d: DebtorDto): Debtor {
 // ─── Debtors CRUD ────────────────────────────────────────────
 
 export async function getDebtors(): Promise<Debtor[]> {
-    const res = await api.get<DebtorsListResponse>(endpoints.debtors.list, {
-        params: { limit: 200, offset: 0 },
-    });
-    return (res.debtors ?? []).map(dtoToDebtor);
+    const station_id = getStoredUser()?.stationId || getStoredStationId();
+    const rows = new Map<string, Debtor>();
+    const limit = 200;
+    for (let offset = 0; ; offset += limit) {
+        const res = await api.get<DebtorsListResponse>(endpoints.debtors.list, {
+            params: { station_id, limit, offset },
+        });
+        const batch = res.debtors ?? [];
+        const before = rows.size;
+        for (const row of batch) {
+            if (!station_id || !row.station_id || row.station_id === station_id) rows.set(row.id, dtoToDebtor(row));
+        }
+        if (batch.length < limit || rows.size === before) break;
+    }
+    return [...rows.values()];
 }
 
 export async function getDebtor(id: string): Promise<Debtor | undefined> {
@@ -131,10 +171,13 @@ export async function getDebtor(id: string): Promise<Debtor | undefined> {
     }
 }
 
-export async function createDebtor(data: Partial<Debtor>): Promise<Debtor> {
+export async function createDebtor(data: Partial<Debtor>) {
     const user = getStoredUser();
     const station_id = data.stationId || user?.stationId || getStoredStationId() || '';
     const company_id = user?.companyId || '';
+    const status = mapStatusOut(data.accountStatus ?? 'enabled');
+    const opening = data.openingBalance ?? 0;
+    const statementType = data.statementType ?? 'monthly';
 
     const res = await api.post<DebtorSingleResponse>(endpoints.debtors.create, {
         company_id,
@@ -147,26 +190,48 @@ export async function createDebtor(data: Partial<Debtor>): Promise<Debtor> {
         address: data.physicalAddress || undefined,
         credit_limit: data.creditLimit ?? 0,
         term_days: mapTermsOut(data.termsOfPayment ?? 'Cash'),
+        opening_balance: opening,
+        statement_type: statementType,
+        status,
     });
-    return dtoToDebtor(res.debtor);
+    let row = res.debtor;
+    const warnings: string[] = [];
+    // Only complete missing fields on a newly created account. Never replay an
+    // adjustment on edit or retry it after a lost response.
+    if (row.status !== status) {
+        try { row = (await api.put<DebtorSingleResponse>(endpoints.debtors.update(row.id), { status })).debtor; }
+        catch { /* The account already exists. Check what the server confirmed below. */ }
+        if (row.status !== status) warnings.push('Check the account status. The requested change was not confirmed.');
+    }
+    if (opening > 0 && Number(row.current_balance) === 0 && row.opening_balance == null) {
+        try {
+            const result = await api.post<DebtorSingleResponse>(endpoints.debtors.adjustBalance(row.id), {
+                amount: opening, type: 'correction', description: 'Opening balance',
+            });
+            row = result.debtor;
+        } catch { /* Do not retry a balance posting after an ambiguous response. */ }
+    }
+    const confirmed = Number(row.current_balance) === opening;
+    if (!confirmed) warnings.push('Verify the balance with the station before posting any adjustment.');
+    return savedDebtor(row, { statementType, openingBalance: confirmed ? opening : 0 }, warnings);
 }
 
-export async function updateDebtor(id: string, data: Partial<Debtor>): Promise<Debtor> {
+export async function updateDebtor(id: string, data: Partial<Debtor>) {
     const payload: Record<string, unknown> = {};
 
     if (data.companyName !== undefined) payload.customer_name = data.companyName;
     if (data.accountNumber !== undefined) payload.account_no = data.accountNumber;
     if (data.contact1?.name !== undefined) payload.contact_name = data.contact1.name;
-    if (data.contact1?.cell || data.contact1?.telephone)
-        payload.phone = data.contact1?.cell || data.contact1?.telephone;
+    if (data.contact1) payload.phone = data.contact1.cell || data.contact1.telephone || '';
     if (data.contact1?.email !== undefined) payload.email = data.contact1.email;
     if (data.physicalAddress !== undefined) payload.address = data.physicalAddress;
     if (data.creditLimit !== undefined) payload.credit_limit = data.creditLimit;
     if (data.termsOfPayment !== undefined) payload.term_days = mapTermsOut(data.termsOfPayment);
     if (data.accountStatus !== undefined) payload.status = mapStatusOut(data.accountStatus);
+    if (data.statementType !== undefined) payload.statement_type = data.statementType;
 
     const res = await api.put<DebtorSingleResponse>(endpoints.debtors.update(id), payload);
-    return dtoToDebtor(res.debtor);
+    return savedDebtor(res.debtor, data.statementType ? {statementType: data.statementType} : {});
 }
 
 export async function deleteDebtor(id: string): Promise<void> {
@@ -282,9 +347,14 @@ export async function deleteDriver(id: string): Promise<void> {
 
 // ─── Transactions & Balance ──────────────────────────────────
 
-export async function getDebtorTransactions(_debtorId: string): Promise<DebtorTransaction[]> {
-    // TODO: Wire to backend when debtor_transactions endpoint is available
-    return [];
+export async function getDebtorTransactions(debtorId: string): Promise<DebtorTransaction[]> {
+    const sales = await getDebtorFuelTransactions({ debtor_id: debtorId, limit: 100 });
+    return sales.filter(s => s.debtor_id === debtorId).map(s => ({
+        id: s.id, debtorId, date: s.transaction_time, type: 'fuel_sale',
+        docNo: s.pts_transaction_id, reference: s.number_plate || s.driver_name,
+        description: s.fuel_grade + ' · Pump ' + s.pump_id,
+        debit: Number(s.amount), credit: 0, createdAt: s.created_at,
+    }));
 }
 
 // ─── Detailed Fuel Transactions (new system) ─────────────────
@@ -371,7 +441,7 @@ export async function submitEnhancedCashup(
     return res;
 }
 
-export async function getDebtorBalance(_debtorId: string): Promise<DebtorAging | null> {
+export async function getDebtorBalance(): Promise<DebtorAging | null> {
     // TODO: Wire to backend when aging endpoint is available
     return null;
 }

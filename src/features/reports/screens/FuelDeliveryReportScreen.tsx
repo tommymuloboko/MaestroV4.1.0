@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { Center, Loader, Text, Stack } from '@mantine/core';
 import { IconTruckDelivery } from '@tabler/icons-react';
@@ -7,6 +8,7 @@ import { getApiService } from '@/lib/api/apiAdapter';
 import type { Tank } from '@/types/tanks';
 
 export function FuelDeliveryReportScreen() {
+  useUiLanguage();
   const [tanks, setTanks] = useState<Tank[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +41,9 @@ export function FuelDeliveryReportScreen() {
 
   return (
     <Screen
-      title="Fuel Delivery Report"
+      title={uiText('reports.fuelDelivery.title')}
       actions={
-        <Text size="xs" c="dimmed">
-          Auto-detected from PTS tank measurements
-        </Text>
+        <Text size="xs" c="dimmed">{uiText('reports.fuelDelivery.autoDetected')}</Text>
       }
     >
       {isLoading && (
@@ -65,7 +65,7 @@ export function FuelDeliveryReportScreen() {
         <Center h={200}>
           <Stack align="center" gap="xs">
             <IconTruckDelivery size={36} color="#cbd5e1" />
-            <Text c="dimmed" size="sm">No tanks configured</Text>
+            <Text c="dimmed" size="sm">{uiText('tanks.noTanks')}</Text>
           </Stack>
         </Center>
       )}

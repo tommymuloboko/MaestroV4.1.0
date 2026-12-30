@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Paper, Group, Text, Badge, Box, SimpleGrid, Loader, Center, Button } from '@mantine/core';
@@ -136,6 +137,7 @@ function AtgTankVisual({
   isOffline: boolean;
   status: TankStatus;
 }) {
+  useUiLanguage();
   const pct = Math.round(clamp(fillPercent, 0, 100));
   const hasWater = waterMm > 0;
 
@@ -345,7 +347,7 @@ function AtgTankVisual({
 
       {/* Small caption row */}
       <Group justify="space-between" mt={10}>
-        <Text size="xs" c="dimmed">Product</Text>
+        <Text size="xs" c="dimmed">{uiText('common.product')}</Text>
         <Text size="xs" c="dimmed">{capacityLiters > 0 ? `${pct}% full` : '-'}</Text>
       </Group>
     </Box>
@@ -353,6 +355,7 @@ function AtgTankVisual({
 }
 
 export function TankCard({ tank, showDetailsButton = true, showTrend = true }: TankCardProps) {
+  useUiLanguage();
   const navigate = useNavigate();
   const [trendData, setTrendData] = useState<TankTrendPoint[]>([]);
   const [isLoadingTrend, setIsLoadingTrend] = useState(true);
@@ -398,6 +401,7 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
   const fillPercent = clamp(currentLevel, 0, 100);
   const waterWarning = waterHeight > 0;
   const isOffline = tank.status === 'offline';
+  const missing = isOffline || tank.status === 'sensor_fault';
   const deliveries = Array.isArray(tank.deliveries) ? tank.deliveries : [];
 
   const latestDelivery = deliveries.length > 0
@@ -413,8 +417,7 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
             <Text fw={700} size="lg">{tank.name}</Text>
             <Text c="dimmed" size="sm">- {tank.fuelType}</Text>
           </Group>
-          <Text size="xs" c="dimmed" mt={2} ff="monospace">
-            ATG: {tank.atgSource}
+          <Text size="xs" c="dimmed" mt={2} ff="monospace">{uiText('ui.ATG_2') + ' '}{tank.atgSource}
           </Text>
         </div>
 
@@ -434,9 +437,7 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
             variant="light"
             color="gray"
             onClick={() => navigate(`/monitoring/tanks/${tank.id}`)}
-          >
-            Details
-          </Button>
+          >{uiText('common.details')}</Button>
         )}
       </Group>
       </Group>
@@ -458,14 +459,12 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
         <Box style={{ flex: 1, minWidth: 220 }}>
           <SimpleGrid cols={2} spacing="xs" mb="sm">
             <Paper p="xs" withBorder radius="sm">
-              <Text size="xs" c="dimmed">Volume</Text>
-              <Text fw={700} size="md">{formatNum(currentVolume)}</Text>
-              <Text size="xs" c="dimmed">L</Text>
+              <Text size="xs" c="dimmed">{uiText('ui.Product_Height')}</Text>
+              <Text fw={700} size="md">{missing ? '-' : formatNum(productHeight) + ' mm'}</Text>
             </Paper>
             <Paper p="xs" withBorder radius="sm">
-              <Text size="xs" c="dimmed">Ullage</Text>
-              <Text fw={700} size="md">{formatNum(ullage)}</Text>
-              <Text size="xs" c="dimmed">L</Text>
+              <Text size="xs" c="dimmed">{uiText('ui.Product_Volume')}</Text>
+              <Text fw={700} size="md">{missing ? '-' : formatNum(currentVolume) + ' L'}</Text>
             </Paper>
           </SimpleGrid>
 
@@ -473,14 +472,14 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
             <div>
               <Group gap={4} align="center">
                 <IconDroplet size={14} color="#999" />
-                <Text size="xs" c="dimmed">Capacity</Text>
+                <Text size="xs" c="dimmed">{uiText('pos.fleet.colCapacity')}</Text>
               </Group>
               <Text fw={700}>{formatNum(capacity)} L</Text>
             </div>
             <div>
               <Group gap={4} align="center">
                 <IconTemperature size={14} color="#999" />
-                <Text size="xs" c="dimmed">Temperature</Text>
+                <Text size="xs" c="dimmed">{uiText('ui.Temperature')}</Text>
               </Group>
               <Text fw={700}>{temperature.toFixed(1)} °C</Text>
             </div>
@@ -488,11 +487,11 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
 
           <Group gap="lg">
             <div>
-              <Text size="xs" c="dimmed">Product Height</Text>
-              <Text fw={700}>{formatNum(productHeight)} mm</Text>
+              <Text size="xs" c="dimmed">{uiText('reports.tankInventory.ullage')}</Text>
+              <Text fw={700}>{formatNum(ullage)} L</Text>
             </div>
             <div>
-              <Text size="xs" c="dimmed">Water Height</Text>
+              <Text size="xs" c="dimmed">{uiText('ui.Water_Height')}</Text>
               <Text fw={700} c={waterWarning ? 'orange' : undefined}>
                 {formatNum(waterHeight)} mm
               </Text>
@@ -508,7 +507,7 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
         </Center>
       ) : trendData.length > 0 && (
         <Box mt="md">
-          <Text size="xs" c="dimmed" mb={4}>24h Volume Trend</Text>
+          <Text size="xs" c="dimmed" mb={4}>{uiText('ui.24h_Volume_Trend')}</Text>
           <TankTrendChart
             data={trendData}
             deliveries={deliveries}
@@ -524,7 +523,7 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
         <Paper p="xs" withBorder radius="sm" mt="sm" bg="gray.0">
           <Group gap={6} align="center" mb={2}>
             <IconTruckDelivery size={14} color="#f97316" />
-            <Text size="xs" fw={600}>Latest Delivery</Text>
+            <Text size="xs" fw={600}>{uiText('ui.Latest_Delivery')}</Text>
           </Group>
           <Text size="sm" fw={700}>
             +{formatNum(latestDelivery.volumeDelivered)} L
@@ -535,8 +534,7 @@ export function TankCard({ tank, showDetailsButton = true, showTrend = true }: T
         </Paper>
       )}
 
-      <Text size="xs" c="dimmed" ta="right" mt="md">
-        Last updated: {formatDate(tank.lastUpdated)}
+      <Text size="xs" c="dimmed" ta="right" mt="md">{uiText('ui.Last_updated_2') + ' '}{formatDate(tank.lastUpdated)}
       </Text>
     </Paper>
   );

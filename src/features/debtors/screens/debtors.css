@@ -1,0 +1,123 @@
+.ld-page .fh-split[data-open=true] { grid-template-columns: minmax(0,1fr) clamp(357px,33%,505px) }
+.ld-page .fh-heading { margin-bottom: clamp(8px,1.7dvh,20px) }
+.ld-page .fh-heading h1 span { display: inline-block; font-size: .82em; font-weight: 720; letter-spacing: -.032em }
+.ld-page .fh-metrics { grid-template-columns: 1.02fr .91fr .91fr 1.25fr }
+.ld-page .fh-metrics>div { min-height: clamp(65px,9.6dvh,102px) }
+.ld-page .fh-metrics [data-tone=pink] { background: #ffeaf3; color: #da0052 }
+.ld-page .fh-metrics [data-tone=orange] svg { border: 3px solid; border-radius: 50%; padding: 2px }
+.ld-page .fh-tools { margin-block: clamp(12px,2.85dvh,32px) clamp(10px,2.15dvh,26px) }
+.ld-page .fh-search { max-width: min(36cqw,395px); font-size: .9em }
+.ld-page .fh-filter[data-filtered=true] { position: relative }
+.ld-page .fh-filter[data-filtered=true]::after {
+  content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--pink);
+}
+.ld-register {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.ld-scroll { overflow: auto; min-height: 0; scrollbar-width: thin }
+.ld-page .ld-scroll table { font-size: clamp(12px,1.55cqw,16px) }
+.ld-page .ld-scroll th { height: clamp(33px,4.45dvh,46px); padding: .42em .65em }
+.ld-page .ld-scroll td {
+  padding: 2px .65em;
+  height: clamp(30px,4.22dvh,46px);
+  font-weight: 560;
+}
+.ld-page .ld-scroll :is(th,td):first-child { width: 11.5%; padding-left: 1.45em }
+.ld-page .ld-scroll td:nth-child(2) { width: 27%; font-weight: 640 }
+.ld-page .ld-scroll :is(td,th):nth-child(n+3) { text-align: center; white-space: nowrap }
+.ld-page .ld-scroll td.fh-balance { font-weight: 740 }
+.ld-page .ld-scroll td:last-child { padding-right: 1.1em }
+.ld-page .ld-scroll tbody tr:last-child td { border-bottom: 1px solid var(--line) }
+.ld-page .ld-account {
+  display: inline;
+  height: auto;
+  background: transparent;
+  font-weight: 740;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ld-page .ld-account:hover { text-decoration: underline }
+.ld-page .fh-pill { font-size: 1em; font-weight: 650; min-width: 6.1em; justify-content: center; padding: .22em .5em }
+.ld-page .fh-pill .fh-dot { width: .7em; height: .7em }
+.ld-page .fh-actions { justify-content: center }
+.ld-page .fh-actions button { height: clamp(24px,3.05dvh,34px); width: 2.62em }
+.ld-page .fh-actions button:last-child { width: 2em; border-color: transparent; box-shadow: none; background: none }
+.ld-page .fh-actions button:last-child:hover:enabled { background: var(--hover) }
+.ld-page .fh-paging { padding: clamp(10px,1.82dvh,19px) .55em; margin-inline: .85em; gap: .85em }
+.ld-page .fh-form { --inset: clamp(14px,1.72cqw,26px); --control: clamp(30px,3.8dvh,40px) }
+.ld-page .fh-form h2 { font-size: 1.56em }
+.ld-page .fh-form header { gap: 1em; padding: 1.28em 1.15em 2.1em }
+.ld-page .fh-form section {
+  flex: none;
+  padding-block: clamp(14px,2.25dvh,27px);
+  gap: clamp(9px,1.42dvh,18px) 1.5em;
+}
+.ld-page .fh-form h3 { font-size: 1.25em }
+.ld-page .fh-form label { font-size: .95em }
+.ld-page .fh-form label input:first-child { padding-left: .85em }
+.ld-page .fh-form input[readonly] { background: var(--light); color: var(--muted) }
+.ld-page .fh-form footer .fh-primary { min-width: 59%; padding-inline: .7em }
+.ld-page .fh-form footer button { font-size: 1.02em }
+.ld-related { border: 0; padding: 0; margin: 0; min-width: 0 }
+@media (max-height: 835px) {
+  .ld-page .fh-form section { padding-block: 12px; row-gap: 9px }
+  .ld-page .fh-form header { padding-block: 1em 1.55em }
+  .ld-page .fh-tools { margin-block: 16px 12px }
+}
+@media (max-height: 740px) {
+  .ld-page .fh-form section { padding-block: 10px; row-gap: 7px }
+  .ld-page .fh-form header { padding-block: .8em 1.28em }
+  .ld-page .fh-list { padding-top: 6px }
+  .ld-page .fh-heading { padding-block: .15em; margin-bottom: 9px }
+  .ld-page .fh-tools { margin-block: 11px }
+  .ld-page .fh-paging { padding-block: 8px }
+}
+@media (max-width: 1180px) {
+  .ld-page .fh-split[data-open=true] { grid-template-columns: minmax(0,1fr) }
+  .ld-page .fh-form { width: min(100%,540px); justify-self: center }
+}
+@container register (max-width: 790px) {
+  .ld-page .ld-scroll :is(th,td) { padding-inline: .4em }
+  .ld-page .ld-scroll :is(th,td):first-child { padding-left: .85em }
+  .ld-page .fh-actions button { width: 2.2em }
+  .ld-page .ld-scroll td:last-child { padding-right: .55em }
+  .ld-page .fh-search { font-size: 12px }
+}
+@container register (max-width: 610px) {
+  .ld-page .fh-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .ld-page .fh-metrics > div { min-height: 55px }
+  .ld-page .fh-heading { padding-inline: 0 }
+  .ld-page .fh-heading h1 { font-size: 21px }
+  .ld-page .fh-heading h1 span { font-size: .8em }
+  .ld-page .fh-search { max-width: none }
+  .ld-page .fh-search input { padding-right: .25em }
+  .ld-page .fh-tools { margin-block: 10px }
+  .ld-page .ld-scroll tbody tr {
+    grid-template-columns: minmax(0,1fr) auto auto;
+    grid-template-areas: "number type actions" "name name actions" "balance balance dated";
+  }
+  .ld-page .ld-scroll td:nth-child(n) { height: auto; padding: 0; width: auto; text-align: left; border: 0 }
+  .ld-page .ld-scroll td:nth-child(4) { grid-area: balance }
+  .ld-page .ld-scroll td:nth-child(5) { grid-area: dated; text-align: right }
+  .ld-page .ld-scroll td:nth-child(6) { grid-area: actions; justify-self: end }
+  .ld-page .ld-scroll td:nth-child(4)::before { content: 'Balance '; color: var(--muted); font-weight: 500 }
+  .ld-page .ld-scroll td:nth-child(n+5)::before { content: none }
+  .ld-page .fh-actions button { height: 32px; width: 32px }
+  .ld-page .fh-paging { padding: .65em; margin: 0; gap: 5px; font-size: 12px; margin-top: auto }
+  .ld-page .fh-paging select { width: 4.7em }
+  .ld-page .fh-paging label { gap: 4px }
+  .ld-page .fh-paging button { width: 27px; height: 30px }
+}

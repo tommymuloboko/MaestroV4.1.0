@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 /**
  * Debtor Fuel Transactions List Component
  * Shows detailed transaction history with filtering and management
@@ -49,6 +50,7 @@ export function DebtorTransactionsList({
     debtorId, 
     limit = 50 
 }: DebtorTransactionsListProps) {
+  useUiLanguage();
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const [debouncedSearch] = useDebouncedValue(search, 300);
@@ -79,15 +81,15 @@ export function DebtorTransactionsList({
         try {
             await deleteTransaction.mutateAsync(transaction.id);
             notifications.show({
-                title: 'Transaction Deleted',
-                message: 'Debtor transaction has been deleted and balance adjusted',
+                title: uiText('ui.Transaction_Deleted'),
+                message: uiText('ui.Debtor_transaction_has_been_deleted_and_balance_adjusted'),
                 color: 'green',
                 icon: <IconCheck size={16} />,
             });
         } catch (error) {
             notifications.show({
-                title: 'Error',
-                message: error instanceof Error ? error.message : 'Failed to delete transaction',
+                title: uiText('attendants.missingContextTitle'),
+                message: error instanceof Error ? error.message : uiText('ui.Failed_to_delete_transaction'),
                 color: 'red',
                 icon: <IconX size={16} />,
             });
@@ -107,12 +109,9 @@ export function DebtorTransactionsList({
             <Stack gap="md">
                 {/* Header */}
                 <Group justify="space-between">
-                    <Text size="lg" fw={600}>
-                        Debtor Fuel Transactions
-                        {filteredTransactions.length > 0 && (
+                    <Text size="lg" fw={600}>{uiText('debtors.transactions.title')}{filteredTransactions.length > 0 && (
                             <Badge ml="sm" size="sm">
-                                {filteredTransactions.length} transactions
-                            </Badge>
+                                {filteredTransactions.length}{' ' + uiText('ui.transactions')}</Badge>
                         )}
                     </Text>
                 </Group>
@@ -120,7 +119,7 @@ export function DebtorTransactionsList({
                 {/* Filters */}
                 <Group>
                     <TextInput
-                        placeholder="Search transactions..."
+                        placeholder={uiText('debtors.transactions.searchPlaceholder')}
                         leftSection={<IconSearch size={16} />}
                         value={search}
                         onChange={(e) => setSearch(e.currentTarget.value)}
@@ -129,7 +128,7 @@ export function DebtorTransactionsList({
                     
                     {!debtorId && (
                         <Select
-                            placeholder="Filter by debtor"
+                            placeholder={uiText('debtors.transactions.filterDebtor')}
                             data={[
                                 { value: '', label: 'All debtors' },
                                 ...debtors.map(debtor => ({
@@ -145,7 +144,7 @@ export function DebtorTransactionsList({
 
                     <DatePickerInput
                         type="range"
-                        placeholder="Filter by date range"
+                        placeholder={uiText('debtors.transactions.filterDate')}
                         value={dateRange}
                         onChange={setDateRange}
                         clearable
@@ -158,25 +157,25 @@ export function DebtorTransactionsList({
                     
                     {filteredTransactions.length === 0 ? (
                         <Alert icon={<IconAlertCircle size={16} />}>
-                            {isLoading ? 'Loading transactions...' : 
+                            {isLoading ? uiText('debtors.transactions.loading') : 
                              search || selectedDebtor || dateRange[0] ? 
-                             'No transactions found matching your filters.' : 
-                             'No debtor transactions found.'}
+                             uiText('debtors.transactions.noResults') : 
+                             uiText('debtors.transactions.noTransactions')}
                         </Alert>
                     ) : (
                         <Table striped highlightOnHover>
                             <Table.Thead>
                                 <Table.Tr>
-                                    <Table.Th>Date & Time</Table.Th>
-                                    <Table.Th>PTS Transaction</Table.Th>
-                                    <Table.Th>Debtor</Table.Th>
-                                    <Table.Th>Driver</Table.Th>
-                                    <Table.Th>Vehicle</Table.Th>
-                                    <Table.Th>Pump</Table.Th>
-                                    <Table.Th>Fuel</Table.Th>
-                                    <Table.Th style={{ textAlign: 'right' }}>Volume</Table.Th>
-                                    <Table.Th style={{ textAlign: 'right' }}>Amount</Table.Th>
-                                    <Table.Th>Actions</Table.Th>
+                                    <Table.Th>{uiText('debtors.transactions.colDate')}</Table.Th>
+                                    <Table.Th>{uiText('shifts.cashUpModal.ptsTransaction')}</Table.Th>
+                                    <Table.Th>{uiText('debtors.transactions.colDebtor')}</Table.Th>
+                                    <Table.Th>{uiText('debtors.transactions.colDriver')}</Table.Th>
+                                    <Table.Th>{uiText('debtors.drivers.colVehicle')}</Table.Th>
+                                    <Table.Th>{uiText('common.pump')}</Table.Th>
+                                    <Table.Th>{uiText('common.fuel')}</Table.Th>
+                                    <Table.Th style={{ textAlign: 'right' }}>{uiText('common.volume')}</Table.Th>
+                                    <Table.Th style={{ textAlign: 'right' }}>{uiText('common.amount')}</Table.Th>
+                                    <Table.Th>{uiText('settings.attendantsPanel.colActions')}</Table.Th>
                                 </Table.Tr>
                             </Table.Thead>
                             <Table.Tbody>
@@ -217,8 +216,7 @@ export function DebtorTransactionsList({
                                             )}
                                         </Table.Td>
                                         <Table.Td>
-                                            <Badge size="sm" variant="light">
-                                                Pump {transaction.pump_id}
+                                            <Badge size="sm" variant="light">{uiText('common.pump') + ' '}{transaction.pump_id}
                                             </Badge>
                                         </Table.Td>
                                         <Table.Td>
@@ -283,54 +281,54 @@ export function DebtorTransactionsList({
             <Modal
                 opened={showDetails}
                 onClose={() => setShowDetails(false)}
-                title="Transaction Details"
+                title={uiText('debtors.transactions.detailTitle')}
                 size="md"
             >
                 {selectedTransaction && (
                     <Stack gap="md">
                         <Group justify="space-between">
-                            <Text c="dimmed">PTS Transaction ID</Text>
+                            <Text c="dimmed">{uiText('debtors.transactions.ptsId')}</Text>
                             <Text fw={600}>{selectedTransaction.pts_transaction_id}</Text>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Date & Time</Text>
+                            <Text c="dimmed">{uiText('debtors.transactions.colDate')}</Text>
                             <Text fw={500}>
                                 {format(parseISO(selectedTransaction.transaction_time), 'dd/MM/yyyy HH:mm:ss')}
                             </Text>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Debtor Account</Text>
+                            <Text c="dimmed">{uiText('shifts.cashUpModal.debtorAccount')}</Text>
                             <Stack gap={0} align="flex-end">
                                 <Text fw={500}>{selectedTransaction.customer_name}</Text>
                                 <Text size="sm" c="dimmed">{selectedTransaction.account_no}</Text>
                             </Stack>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Driver</Text>
+                            <Text c="dimmed">{uiText('debtors.transactions.colDriver')}</Text>
                             <Text fw={500}>{selectedTransaction.driver_name}</Text>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Vehicle</Text>
-                            <Text fw={500}>{selectedTransaction.number_plate || 'Not specified'}</Text>
+                            <Text c="dimmed">{uiText('debtors.drivers.colVehicle')}</Text>
+                            <Text fw={500}>{selectedTransaction.number_plate || uiText('ui.Not_specified')}</Text>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Pump</Text>
-                            <Badge>Pump {selectedTransaction.pump_id}</Badge>
+                            <Text c="dimmed">{uiText('common.pump')}</Text>
+                            <Badge>{uiText('common.pump') + ' '}{selectedTransaction.pump_id}</Badge>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Fuel Grade</Text>
+                            <Text c="dimmed">{uiText('settings.fuelPrice.colGrade')}</Text>
                             <Text fw={500}>{selectedTransaction.fuel_grade}</Text>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Volume</Text>
-                            <Text fw={600}>{selectedTransaction.volume.toFixed(3)} Litres</Text>
+                            <Text c="dimmed">{uiText('common.volume')}</Text>
+                            <Text fw={600}>{selectedTransaction.volume.toFixed(3)}{' ' + uiText('common.litres')}</Text>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Price per Litre</Text>
+                            <Text c="dimmed">{uiText('settings.fuelPrice.pricePerLitre')}</Text>
                             <Text fw={500}>R{selectedTransaction.price_per_litre.toFixed(2)}</Text>
                         </Group>
                         <Group justify="space-between">
-                            <Text c="dimmed">Total Amount</Text>
+                            <Text c="dimmed">{uiText('reports.debtorsTransactions.totalAmount')}</Text>
                             <Text fw={700} size="lg">R{selectedTransaction.amount.toFixed(2)}</Text>
                         </Group>
                     </Stack>

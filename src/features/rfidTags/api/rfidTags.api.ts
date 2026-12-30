@@ -8,7 +8,9 @@ import { endpoints } from '@/lib/api/endpoints';
 // ─── Types ──────────────────────────────────────────────────────
 
 export interface RfidTagDto {
-  id: number;
+  id: number | string;
+  company_id?: string;
+  station_id?: string;
   tag_number: string;
   label: string | null;
   is_active: boolean;

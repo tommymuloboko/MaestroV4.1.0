@@ -12,6 +12,10 @@ const { outputText } = ts.transpileModule(source, {
 const exportsObject = {};
 vm.runInNewContext(outputText, { exports: exportsObject });
 const { normalizePump, normalizePumpsResponse, normalizePumpStatus, normalizePumpTransactions } = exportsObject;
+const display = {};
+vm.runInNewContext(ts.transpileModule(readFileSync(path.join(__dirname,'pumpDisplay.ts'),'utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,{exports:display});
 
 const packet = {
   pump: 2,
@@ -53,6 +57,36 @@ test('single pump envelopes and normalized pumps use the same converter', () => 
   assert.equal(normalizePump({ pump: packet }).number, 2);
 });
 
+test('docking, totals, a direct idle and a confirmed offline reading have separate meanings',()=>{
+  const {reconcilePumpReadings}=exportsObject;
+  const last=normalizePump(packet);
+  for(const signal of [{NozzleUp:0},{NozzleDown:1},{NozzleReturned:true},{nozzleLifted:false}]){
+    const [down]=reconcilePumpReadings([last],[normalizePump({number:2,...signal})]);
+    assert.equal(display.pumpPhase(down),'Closed');
+    assert.equal(down.currentTransaction.amount,250);
+  }
+  const [idle]=reconcilePumpReadings([last],[normalizePump({Type:'PumpIdleStatus',Data:{Pump:2}})]);
+  assert.equal(display.pumpPhase(idle),'Ready');
+  idle.sampledAt=1000;
+  const [after]=reconcilePumpReadings([idle],[normalizePump({Type:'PumpTotals',Data:{Pump:2,Volume:123456}})]);
+  assert.equal(display.pumpPhase(after),'Ready');
+  assert.equal(after.sampledAt,1000);
+  assert.equal(after.currentTransaction.volume,12.5);
+  const [offline]=reconcilePumpReadings([after],[normalizePump({Type:'PumpOfflineStatus',Data:{Pump:2,State:'Finished',NozzleUp:0}})]);
+  assert.equal(display.pumpPhase(offline),'Offline');
+});
+
+test('replayed snapshots never count as fresh broadcasts, real changes and live repeats do',()=>{
+  const {reconcilePumpReadings}=exportsObject;
+  const at=(sampledAt,volume=12.5)=>({...normalizePump({...packet,Data:{...packet.Data,Volume:volume}}),sampledAt});
+  const streamed=reconcilePumpReadings([at(0)],[at(1000)]);
+  const cached=reconcilePumpReadings(streamed,[at(6000)],'snapshot');
+  assert.equal(cached[0].sampledAt,1000);
+  assert.equal(reconcilePumpReadings(cached,[at(9000)])[0].sampledAt,9000);
+  assert.equal(reconcilePumpReadings(cached,[at(9500,13)],'snapshot')[0].sampledAt,9500);
+  assert.equal(reconcilePumpReadings([at(0)],[at(4500)],'snapshot')[0].sampledAt,4500);
+});
+
 test('resolved status takes precedence and calling remains distinct', () => {
   assert.equal(normalizePump({ ...packet, _resolvedStatus: 'calling' }).status, 'calling');
   assert.equal(normalizePumpStatus('PumpNozzleUpStatus'), 'calling');
@@ -66,6 +100,69 @@ test('idle packets show last transaction rather than active values', () => {
   const pump = normalizePump({ ...packet, Type: 'PumpIdleStatus' });
   assert.equal(pump.currentTransaction.volume, 4);
   assert.equal(pump.currentTransaction.amount, 80);
+});
+
+test('PTS nozzle lift, dispensing, suspension, finish and dock are distinct from unpaid tickets',()=>{
+  const view=(Type,fields)=>display.pumpDisplay(normalizePump({Type,Data:{...packet.Data,...fields}}));
+  const lifted=view('PumpIdleStatus',{NozzleUp:1});
+  assert.equal(lifted.phase,'Lifted');
+  assert.equal(lifted.nozzle,1);
+  assert.equal(lifted.reading.volume,0);
+  assert.equal(lifted.reading.amount,0);
+  assert.equal(view('PumpFillingStatus',{Volume:0,Amount:0,FlowRate:0}).phase,'Lifted');
+  const flowing=view('PumpFillingStatus',{Transaction:12,FlowRate:27});
+  assert.equal(flowing.phase,'Fueling');
+  assert.equal(flowing.reading.amount,250);
+  assert.notEqual(flowing.sale,view('PumpFillingStatus',{Transaction:13}).sale);
+  assert.equal(view('PumpFillingStatus',{IsSuspended:true}).phase,'Paused');
+  assert.equal(view('PumpFillingStatus',{FlowRate:0}).phase,'Paused');
+  const end=view('PumpEndOfTransactionStatus',{Volume:13.01,Amount:260.2});
+  assert.equal(end.phase,'Finished');
+  assert.equal(end.reading.volume,13.01);
+  const docked=view('PumpIdleStatus',{NozzleUp:0,LastVolume:13.02,LastAmount:260.4});
+  assert.equal(docked.phase,'Closed');
+  assert.equal(docked.reading.amount,260.4);
+  assert.equal(docked.sale,undefined);
+  assert.equal(view('PumpOfflineStatus',{NozzleUp:1}).phase,'Offline');
+  assert.equal(view('PumpFaultStatus',{NozzleUp:0}).phase,'Error');
+  assert.equal(view('PumpIdleStatus',{}).phase,'Ready');
+});
+
+test('compact WebSocket events reset old sale data and close without losing final readings',()=>{
+  const merge=exportsObject.mergePumpStatus;
+  const up=merge(normalizePump(packet),{status:'PumpNozzleUpStatus',nozzle:1});
+  const start=merge(up,{status:'fueling'});
+  assert.equal(start.currentTransaction,undefined);
+  const flow=merge(start,{status:'fueling',volume:'3.2',amount:'64',fuelType:'Diesel'});
+  assert.equal(flow.currentTransaction.volume,3.2);
+  const returned=merge(flow,{status:'PumpNozzleDownStatus'});
+  const down=display.pumpDisplay(returned);
+  assert.equal(down.phase,'Closed');
+  assert.equal(down.reading.amount,64);
+  assert.equal(merge(returned,{status:'Unknown'}),returned);
+  assert.equal(display.pumpPhase(merge(flow,{nozzleReturned:true})),'Closed');
+});
+
+test('idle label and fuel colours follow the selected nozzle and delivery phase',()=>{
+  assert.equal(display.phaseLabels.Ready,'Online (Idle)');
+  for(const phase of ['Lifted','Fueling']){
+    assert.equal(display.deliveryStyle(phase,'Unleaded')['--fuel-colour'],'rgb(66, 201, 46)');
+    assert.equal(display.deliveryStyle(phase,'Diesel')['--fuel-colour'],'rgb(127, 34, 205)');
+  }
+  assert.equal(display.deliveryStyle('Ready','Diesel'),undefined);
+  assert.equal(display.deliveryStyle('Closed','Unleaded'),undefined);
+  const pump=normalizePump({...packet,Data:{...packet.Data,Volume:0,Amount:0,FuelGradeName:'Unleaded'}});
+  assert.equal(display.pumpDisplay(pump).product,'Unleaded');
+});
+
+test('meter readings advance together and never exceed the latest confirmed totals',()=>{
+  const from={volume:3,amount:60},to={volume:5,amount:100};
+  for(const [t,v] of [[-.1,3],[0,3],[.25,3.5],[.5,4],[1,5],[3,5]]){
+    const result=display.meterAt(from,to,t);
+    assert.equal(result.volume,v);
+    assert.equal(result.amount,v*20);
+  }
+  assert.equal(display.meterAt(to,from,.1),from);
 });
 
 test('malformed controller responses fail rather than appearing empty', () => {
@@ -130,6 +227,7 @@ test('pump service calls the controller list, detail, and transaction endpoints'
       if (id === './endpoints') return endpointExports;
       if (id === '@/features/pumps/api/pumps.normalizers') return exportsObject;
       if (id === '@/lib/storage/secureStore') return {};
+        if (id === '@/config/stationDefaults') return {defaultCurrency:{symbol:'K',code:'ZMW'}};
       throw new Error(`Unexpected module: ${id}`);
     },
   });

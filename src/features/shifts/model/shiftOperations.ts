@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import type {ShiftPtsSaleDto} from '../api/stationShifts.api';
 import type {Item} from '../components/Handover';
 import type {Section} from './reconciliationExport';
@@ -6,7 +7,7 @@ import {catTime,catStamp} from '../../reports/liveRows';
 import {labelKey,type PumpLabel} from '../../reports/pumpData';
 
 export type PumpState={number:number;status:string};
-export type Tank=Pick<Item['snapshot']['tanks'][number],'number'|'source'|'dip'|'manualDip'|'grade'|'stock'|'water'>&{litres?:number};
+export type Tank=Pick<Item['snapshot']['tanks'][number],'number'|'source'|'dip'|'manualDip'|'grade'|'stock'|'water'|'atgLitres'>&{litres?:number};
 type Sale=ShiftPtsSaleDto & {is_voided?:boolean;IsVoided?:boolean;is_cancelled?:boolean;status?:string;Status?:string;is_paid?:boolean};
 type Input={station:string;id:string;start:string;end?:string|null;sales?:Sale[];tanks?:Tank[];
   attendants?:Item['snapshot']['attendants'];sheet?:Record<string,string>;pumps?:PumpState[];offload?:number|null};
@@ -62,18 +63,18 @@ export function buildOperations(input:Input){
   const payouts=sum([...expenses,...withdrawals.map(m=>m.amount)]);
   const voids=sales?.filter(voided).length;
   const voidCount=sales&&sales.every(t=>voided(t)||t.is_voided!=null||t.IsVoided!=null||t.status||t.Status)?String(voids):(voids?voids+'+':'—');
-  const atg=tanks.length&&tanks.every(t=>t.source==='ATG'&&t.litres!=null)?sum(tanks.map(t=>t.litres!)):null;
+  const atg=tanks.length&&tanks.every(t=>t.source==='ATG'&&t.litres!=null)?sum(tanks.map(t=>t.atgLitres??t.litres!)):null;
   const dips=tanks.map(t=>'T'+t.number+' '+fmt(t.source==='Manual'?t.dip:t.manualDip)).join(' / ');
   const result:Section[]=[
-    {name:'Shift operations',head:[end?'Online pumps at close':'Online pumps now',end?'Offline pumps at close':'Offline pumps now','Fuel offloaded (L)','Voids','Payments received (K)','Payouts (K)'],
+    {name:'Shift operations',head:[end?'Online pumps at close':'Online pumps now',end?'Offline pumps at close':'Offline pumps now','Fuel offloaded (L)','Voids',`Payments received (${stationCurrency.symbol})`,`Payouts (${stationCurrency.symbol})`],
       rows:[[pumpList(true),pumpList(false),fmt(input.offload),voidCount,fmt(received),fmt(payouts)]]},
-    {name:'Closing readings',head:['Closing ATG stock (L)','Closing manual dip (mm)','Expenses (K)','Withdrawals (K)','Local receipts (K)'],
+    {name:'Closing readings',head:['Closing ATG stock (L)','Closing manual dip (mm)',`Expenses (${stationCurrency.symbol})`,`Withdrawals (${stationCurrency.symbol})`,`Local receipts (${stationCurrency.symbol})`],
       rows:[[end?fmt(atg):'Pending',end?dips||'—':'Pending',fmt(sum(expenses)),fmt(sum(withdrawals.map(m=>m.amount))),fmt(sum(receipts.map(m=>m.amount)))]]},
-    {name:'Pump Test Report',head:['Time','Transaction','Pump','Nozzle','Grade','Attendant','Litres','Price','Amount (K)','Returned to the Tank?'],
+    {name:'Pump Test Report',head:['Time','Transaction','Pump','Nozzle','Grade','Attendant','Litres','Price',`Amount (${stationCurrency.symbol})`,'Returned to the Tank?'],
       rows:tests.length?tests:[[sales?'No labelled tests':'Unavailable',...Array(9).fill('')]]}
   ];
   const ranked=rankSales(groupSales(commercial,input.attendants??[]));
-  if(ranked.length)result.push({name:'Sales excl. tests and voids',head:['Rank','Attendant','Pumps','Transactions','Litres','Sales (K)'],
+  if(ranked.length)result.push({name:'Sales excl. tests and voids',head:['Rank','Attendant','Pumps','Transactions','Litres',`Sales (${stationCurrency.symbol})`],
     rows:ranked.map(p=>[p.medal,p.name,[...p.pumps].join(', '),String(p.count),fmt(p.volume),fmt(p.sales)])});
   return {sections:result,ranked};
 }

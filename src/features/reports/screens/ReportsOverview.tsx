@@ -1,3 +1,5 @@
+import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {reportStart} from '../smartReportSearch';
 import { GradeTotals } from '../components/GradeTotals';
 import { gradeTotals } from '../gradeTotals';
@@ -19,13 +21,14 @@ import { reportUrl } from '../fuelLibrary';
 import './fuelReports.css';
 
 export function ReportsOverview() {
+  const language=useUiLanguage();
   const [params,setParams]=useSearchParams();
   const {stationName}=useStationConfig();
   const today=getLocalDayKey(new Date());
   const category=params.get('library') || 'fuel';
   const [search,setSearch]=useState('');
   const query=search.trim().toLowerCase();
-  const library=query?allReports.filter(r=>(r.title+' '+r.description).toLowerCase().includes(query))
+  const library=query?allReports.filter(r=>[r.title,r.description,uiLabel(r.title),uiLabel(r.description)].join(' ').toLowerCase().includes(query))
     :(reportGroups.find(g=>g.key===category)??reportGroups[0]).reports;
   function selectLibrary(library:string){
     setSearch('');
@@ -42,8 +45,8 @@ export function ReportsOverview() {
     queryFn:async()=>(await getApiService()).getVerifiedTransactionsSummary(),staleTime:60000});
   const totals=summary.data?.success?summary.data.totals:undefined;
   const gradeSummary=gradeTotals(summary.data?.by_fuel_grade??[]);
-  const grades=summary.data?.by_fuel_grade.map(g=>({name:g.fuel_grade,value:Number(g.volume)}))??[];
-  const methods=payments.data?.byPaymentType.filter(p=>p.currency==='ZMW').map(p=>({name:p.paymentType,value:p.totalAmount}))??[];
+  const grades=summary.data?.by_fuel_grade.map(g=>({name:uiLabel(g.fuel_grade),value:Number(g.volume)}))??[];
+  const methods=payments.data?.byPaymentType.filter(p=>p.currency===stationCurrency.code).map(p=>({name:uiLabel(p.paymentType),value:p.totalAmount}))??[];
   const series=history.data?.success?seriesFor(history.data.transactions,range,'Daily'):[];
   const previous=series[5];
   const revenue=totals?.total_amount;
@@ -56,57 +59,57 @@ export function ReportsOverview() {
     {label:'Net Sales',value:net!=null?formatMoney(net):'-',icon:IconReceipt},
   ];
   const sheet:Sheet={headers:['Period','Measure','Value','Unit'],rows:[
-    [scope,'Total litres sold',totals?.total_volume??null,'L'],[scope,'Revenue',revenue??null,'ZMW'],
-    [scope,'Discounts',discount??null,'ZMW'],[scope,'Net sales',net,'ZMW'],
+    [scope,'Total litres sold',totals?.total_volume??null,'L'],[scope,'Revenue',revenue??null,stationCurrency.code],
+    [scope,'Discounts',discount??null,stationCurrency.code],[scope,'Net sales',net,stationCurrency.code],
     ...grades.map(g=>[scope,g.name,g.value,'L']),...series.map(s=>[s.name,'Daily sales',s.volume,'L']),
-    ...methods.map(m=>['Station-wide (all dates)',m.name,m.value,'ZMW']),
+    ...methods.map(m=>['Station-wide (all dates)',m.name,m.value,stationCurrency.code]),
   ]};
   return <div id="report-content" className="fuel-reports fr-overview">
     <div className="fr-head">
-      <div><h1>Reports</h1><span>Sales, fuel, pumps, tanks, attendants and operational reports</span></div>
+      <div><h1>{uiText('nav.reports')}</h1><span>{uiText('ui.Sales_fuel_pumps_tanks_attendants_and_operational_reports')}</span></div>
       <div className="fr-tools no-print">
         <ReportPeriod value={period} change={v=>{setPeriod(v);setParams({day:v.to,library:category});}}/>
-        <ReportActions title="Reports overview" totals={[gradeSummary]} file={'reports_'+day} sheet={sheet} disabled={!totals}/>
+        <ReportActions title={uiText('ui.Reports_overview')} totals={[gradeSummary]} file={'reports_'+day} sheet={sheet} disabled={!totals}/>
       </div>
     </div>
     <div className="print-only"><h2>{stationName} · {scope}</h2><ReportTable sheet={sheet}/></div>
     <div className="fr-stats no-print">
       {stats.map(({label,icon:Icon,value,amount,prior})=>{
         const change=period.from===period.to&&!period.start&&prior && amount!=null?(amount/prior-1)*100:null;
-        return <div key={label} className="fr-box"><Icon/><div>{label}<strong>{value}</strong></div>
-          {change!=null && <small><b style={{color:change<0?'#b62748':'#008329'}}>{change<0?'↓':'↑'} {Math.abs(change).toFixed(1)}%</b> vs previous day</small>}
+        return <div key={label} className="fr-box"><Icon/><div>{uiLabel(label)}<strong>{value}</strong></div>
+          {change!=null && <small><b style={{color:change<0?'#b62748':'#008329'}}>{change<0?'↓':'↑'} {Math.abs(change).toFixed(1)}%</b>{' ' + uiText('ui.vs_previous_day_2')}</small>}
         </div>;
       })}
     </div>
-    {!totals && <div className="no-print">{summary.isLoading?'Loading sales…':'Sales unavailable.'} <button onClick={()=>void summary.refetch()}>Refresh</button></div>}
+    {!totals && <div className="no-print">{summary.isLoading?uiText('ui.Loading_sales'):uiText('ui.Sales_unavailable_2')} <button onClick={()=>void summary.refetch()}>{uiText('common.refresh')}</button></div>}
     <GradeTotals summary={gradeSummary}/>
         <div className="fr-charts no-print">
-      <section className="fr-box"><h2><IconChartBar/>Fuel Sales Trend (Litres)</h2>
-        {series.length?<div className="fr-plot"><SalesPlot height="100%" values={series.map(s=>[new Date(s.name+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}),s.volume])}/></div>:<p>{history.isLoading?'Loading…':'Trend unavailable'}</p>}
+      <section className="fr-box"><h2><IconChartBar/>{uiText('ui.Fuel_Sales_Trend_Litres')}</h2>
+        {series.length?<div className="fr-plot"><SalesPlot height="100%" values={series.map(s=>[new Date(s.name+'T12:00:00').toLocaleDateString(language==='en'?'en-GB':language,{day:'numeric',month:'short'}),s.volume])}/></div>:<p>{history.isLoading?uiText('ui.Loading'):uiText('ui.Trend_unavailable')}</p>}
       </section>
-      <section className="fr-box"><h2><IconChartBar/>Sales by Fuel Grade</h2>
-        {grades.length?<SplitChart items={grades}/>:<p>{totals?'No sales in this range':'No grade data'}</p>}</section>
-      <section className="fr-box"><h2><IconChartBar/>Sales by Payment Type (all dates)</h2>
-        <small>Verified station payments · All dates · ZMW</small>
-        {methods.length?<SplitChart items={methods} money/>:<p>{payments.isLoading?'Loading…':payments.isError?'Payments unavailable':'No verified ZMW payments'}</p>}
+      <section className="fr-box"><h2><IconChartBar/>{uiText('reports.dailySales.salesByFuelGrade')}</h2>
+        {grades.length?<SplitChart items={grades}/>:<p>{totals?uiText('ui.No_sales_in_this_range'):uiText('ui.No_grade_data')}</p>}</section>
+      <section className="fr-box"><h2><IconChartBar/>{uiText('ui.Sales_by_Payment_Type_all_dates')}</h2>
+        <small>{uiText('ui.Verified_station_payments_All_dates') + ' '}{stationCurrency.code}</small>
+        {methods.length?<SplitChart items={methods} money/>:<p>{payments.isLoading?uiText('ui.Loading'):payments.isError?uiText('ui.Payments_unavailable'):`No verified ${stationCurrency.code} payments`}</p>}
       </section>
     </div>
     <section className="fr-library fr-box no-print">
       <div className="fr-library-head">
-        <div><h2><IconChartBar/>Reports Library</h2><span>Access all fuel station reports</span></div>
-        <label><IconSearch size={18}/><input type="search" placeholder="Search reports..." aria-label="Search reports"
+        <div><h2><IconChartBar/>{uiText('ui.Reports_Library')}</h2><span>{uiText('ui.Access_all_fuel_station_reports')}</span></div>
+        <label><IconSearch size={18}/><input type="search" placeholder={uiText('ui.Search_reports')} aria-label={uiText('ui.Search_reports_2')}
           value={search} onChange={e=>setSearch(e.target.value)}/></label>
       </div>
       <div className="fr-tabs">
         {reportGroups.map(group=>{
           const Icon=group.reports[0].icon;
-          return <button key={group.key} aria-pressed={!query && category===group.key} onClick={()=>selectLibrary(group.key)}><Icon/>{group.label}</button>;
+          return <button key={group.key} aria-pressed={!query && category===group.key} onClick={()=>selectLibrary(group.key)}><Icon/>{uiLabel(group.label)}</button>;
         })}
       </div>
-      {!library.length && <p>No matching reports.</p>}
+      {!library.length && <p>{uiText('ui.No_matching_reports')}</p>}
       <div className="fr-links">{library.map(({slug,title,description,icon:Icon})=>
         <Link key={slug} to={reportUrl(slug)+'?day='+day}>
-          <Icon/><span><b>{title}</b>{description}</span><IconArrowRight/>
+          <Icon/><span><b>{uiLabel(title)}</b>{uiLabel(description)}</span><IconArrowRight/>
         </Link>)}</div>
     </section>
   </div>;

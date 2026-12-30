@@ -1,0 +1,23 @@
+.pos-car{animation:pos-arrive .85s cubic-bezier(.22,.75,.3,1) both}
+.pos-wheel{animation:pos-roll .85s cubic-bezier(.22,.75,.3,1) both}
+.dispensing-nozzle{animation:pos-connect .42s .76s ease-out both;transform-origin:34px 53px}
+.pump-machine[data-flowing=false] .pos-flow{display:none}
+.pos-flow{animation:pos-dock .2s both}
+.pos-ripple{animation:pos-flow 1.24s linear infinite}
+.pos-departing .pos-car{animation:pos-leave .78s .34s ease-in both}
+.pos-departing .pos-wheel{animation:pos-roll .78s .34s ease-in both}
+.pos-departing .dispensing-nozzle{animation:pos-connect .32s ease-in reverse both}
+.pos-departing .pos-flow{display:none}
+.pos-departing .cp-nozzle{animation:pos-dock .15s .26s both}
+@keyframes pos-arrive{from{transform:translateX(136px)}to{transform:translateX(0)}}
+@keyframes pos-leave{from{transform:translateX(0)}to{transform:translateX(-136px)}}
+@keyframes pos-roll{from{transform:rotate(0)}to{transform:rotate(-565deg)}}
+@keyframes pos-connect{from{opacity:0;transform:rotate(18deg)}to{opacity:1;transform:none}}
+@keyframes pos-dock{from{opacity:0}to{opacity:1}}
+@keyframes pos-flow{to{stroke-dashoffset:-60}}
+@media(prefers-reduced-motion:reduce){
+ .pump-machine :is(.pos-car,.pos-wheel,.dispensing-nozzle,.pos-flow,.pos-ripple,.cp-nozzle){animation:none}
+ .pos-departing :is(.pos-car,.dispensing-nozzle){display:none}
+}
+
+.ps-card>.pump-machine{width:100%;height:100%;max-height:14vh;align-self:center}

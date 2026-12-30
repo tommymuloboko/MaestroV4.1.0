@@ -19,7 +19,8 @@ export interface ClosingTankEntry {
   atg_temperature_c: number;
   manual_height_mm: number;
   manual_volume_litres: number;
-  variance_litres: number;       // atg_volume - manual_volume
+  variance_litres: number;       // manual_volume - atg_volume
+  chart_version?: number; chart_tank_id?:string; remarks?:string; atg_time?:string;
 }
 
 // ─── Storage helpers ─────────────────────────────────────────────────────────

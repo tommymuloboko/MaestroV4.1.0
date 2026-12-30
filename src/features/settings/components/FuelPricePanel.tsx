@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * FuelPricePanel - Allows managers to view and change fuel prices per grade.
  * Uses mock data until backend endpoints are available.
@@ -28,19 +30,19 @@ interface FuelGrade {
 const INITIAL_GRADES: FuelGrade[] = [
     {
         id: 'fg-1', name: 'Diesel 50ppm', currentPrice: 25.50, previousPrice: 24.80,
-        unit: 'K/L', lastChanged: '2026-02-15T10:00:00Z', changedBy: 'Admin',
+        unit: `${stationCurrency.symbol}/L`, lastChanged: '2026-02-15T10:00:00Z', changedBy: 'Admin',
     },
     {
         id: 'fg-2', name: 'Petrol 93', currentPrice: 27.00, previousPrice: 26.50,
-        unit: 'K/L', lastChanged: '2026-02-15T10:00:00Z', changedBy: 'Admin',
+        unit: `${stationCurrency.symbol}/L`, lastChanged: '2026-02-15T10:00:00Z', changedBy: 'Admin',
     },
     {
         id: 'fg-3', name: 'Petrol 95', currentPrice: 28.20, previousPrice: 27.80,
-        unit: 'K/L', lastChanged: '2026-02-15T10:00:00Z', changedBy: 'Admin',
+        unit: `${stationCurrency.symbol}/L`, lastChanged: '2026-02-15T10:00:00Z', changedBy: 'Admin',
     },
     {
         id: 'fg-4', name: 'Kerosene', currentPrice: 22.00, previousPrice: 21.50,
-        unit: 'K/L', lastChanged: '2026-01-28T08:00:00Z', changedBy: 'Admin',
+        unit: `${stationCurrency.symbol}/L`, lastChanged: '2026-01-28T08:00:00Z', changedBy: 'Admin',
     },
 ];
 
@@ -60,6 +62,7 @@ function formatDate(iso: string): string {
 // ─── Component ───────────────────────────────────────────────
 
 export function FuelPricePanel() {
+  useUiLanguage();
     const [grades, setGrades] = useState<FuelGrade[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -99,7 +102,7 @@ export function FuelPricePanel() {
     // Save price change
     const savePrice = async (grade: FuelGrade) => {
         if (editPrice <= 0) {
-            notifications.show({ color: 'red', title: 'Invalid', message: 'Price must be greater than zero.' });
+            notifications.show({ color: 'red', title: uiText('ui.Invalid'), message: uiText('ui.Price_must_be_greater_than_zero') });
             return;
         }
         if (editPrice === grade.currentPrice) {
@@ -126,8 +129,8 @@ export function FuelPricePanel() {
 
         notifications.show({
             color: 'green',
-            title: 'Price Updated',
-            message: `${grade.name}: K${formatCurrency(grade.currentPrice)} → K${formatCurrency(editPrice)}`,
+            title: uiText('settings.fuelPrice.priceUpdated'),
+            message: `${grade.name}: ${stationCurrency.symbol}${formatCurrency(grade.currentPrice)} → ${stationCurrency.symbol}${formatCurrency(editPrice)}`,
         });
 
         setSaving(false);
@@ -145,13 +148,13 @@ export function FuelPricePanel() {
             name: newName.trim(),
             currentPrice: newPrice,
             previousPrice: 0,
-            unit: 'K/L',
+            unit: `${stationCurrency.symbol}/L`,
             lastChanged: new Date().toISOString(),
             changedBy: 'Manager',
         };
 
         setGrades((prev) => [...prev, newGrade]);
-        notifications.show({ color: 'green', title: 'Added', message: `${newGrade.name} added at K${formatCurrency(newPrice)}/L.` });
+        notifications.show({ color: 'green', title: uiText('ui.Added'), message: `${newGrade.name} added at ${stationCurrency.symbol}${formatCurrency(newPrice)}/L.` });
         setAddOpen(false);
         setNewName('');
         setNewPrice(0);
@@ -164,9 +167,7 @@ export function FuelPricePanel() {
 
     return (
         <Stack gap="lg">
-            <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">
-                Update selling prices for each fuel grade. Changes take effect immediately at the POS.
-            </Alert>
+            <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">{uiText('ui.Update_selling_prices_for_each_fuel_grade_Changes_take_effect_im')}</Alert>
 
             <Group justify="flex-end">
                 <Button
@@ -174,9 +175,7 @@ export function FuelPricePanel() {
                     leftSection={<IconPlus size={14} />}
                     color="brand"
                     onClick={() => { setNewName(''); setNewPrice(0); setAddOpen(true); }}
-                >
-                    Add Grade
-                </Button>
+                >{uiText('settings.fuelPrice.addGrade')}</Button>
             </Group>
 
             <Paper radius="md" withBorder>
@@ -184,13 +183,13 @@ export function FuelPricePanel() {
                     <Table striped highlightOnHover>
                         <Table.Thead>
                             <Table.Tr>
-                                <Table.Th>Fuel Grade</Table.Th>
-                                <Table.Th ta="right">Current Price</Table.Th>
-                                <Table.Th ta="right">Previous Price</Table.Th>
-                                <Table.Th ta="center">Change</Table.Th>
-                                <Table.Th>Last Updated</Table.Th>
-                                <Table.Th>Changed By</Table.Th>
-                                <Table.Th style={{ width: 100 }}>Actions</Table.Th>
+                                <Table.Th>{uiText('settings.fuelPrice.colGrade')}</Table.Th>
+                                <Table.Th ta="right">{uiText('settings.fuelPrice.colCurrent')}</Table.Th>
+                                <Table.Th ta="right">{uiText('settings.fuelPrice.colPrevious')}</Table.Th>
+                                <Table.Th ta="center">{uiText('settings.fuelPrice.colChange')}</Table.Th>
+                                <Table.Th>{uiText('settings.fuelPrice.colLastUpdated')}</Table.Th>
+                                <Table.Th>{uiText('settings.fuelPrice.colChangedBy')}</Table.Th>
+                                <Table.Th style={{ width: 100 }}>{uiText('settings.attendantsPanel.colActions')}</Table.Th>
                             </Table.Tr>
                         </Table.Thead>
                         <Table.Tbody>
@@ -218,7 +217,7 @@ export function FuelPricePanel() {
                                                     onChange={(v) => setEditPrice(Number(v) || 0)}
                                                     decimalScale={2}
                                                     fixedDecimalScale
-                                                    prefix="K "
+                                                    prefix={`${stationCurrency.symbol} `}
                                                     min={0.01}
                                                     step={0.10}
                                                     size="sm"
@@ -226,11 +225,11 @@ export function FuelPricePanel() {
                                                     autoFocus
                                                 />
                                             ) : (
-                                                <Text fw={700}>K {formatCurrency(grade.currentPrice)}</Text>
+                                                <Text fw={700}>{stationCurrency.symbol} {formatCurrency(grade.currentPrice)}</Text>
                                             )}
                                         </Table.Td>
                                         <Table.Td ta="right" c="dimmed">
-                                            K {formatCurrency(grade.previousPrice)}
+                                            {stationCurrency.symbol} {formatCurrency(grade.previousPrice)}
                                         </Table.Td>
                                         <Table.Td ta="center">
                                     {grade.previousPrice > 0 ? (
@@ -242,7 +241,7 @@ export function FuelPricePanel() {
                                             {diff > 0 ? '+' : ''}{pctChange}%
                                         </Badge>
                                     ) : (
-                                        <Text size="sm" c="dimmed">New</Text>
+                                        <Text size="sm" c="dimmed">{uiText('settings.fuelPrice.newBadge')}</Text>
                                     )}
                                 </Table.Td>
                                 <Table.Td>
@@ -280,35 +279,35 @@ export function FuelPricePanel() {
             </Paper>
 
             {grades.length === 0 && (
-                <Text size="sm" c="dimmed" ta="center" py="md">No fuel grades configured</Text>
+                <Text size="sm" c="dimmed" ta="center" py="md">{uiText('settings.fuelPrice.noGrades')}</Text>
             )}
 
             {/* Summary cards */}
             <Paper p="md" withBorder radius="md" bg="var(--grey-50)">
-                <Text size="xs" c="dimmed" tt="uppercase" fw={700} mb="sm">Price Summary</Text>
+                <Text size="xs" c="dimmed" tt="uppercase" fw={700} mb="sm">{uiText('settings.fuelPrice.priceSummary')}</Text>
                 <Group gap="xl">
                     {grades.map((g) => (
                         <div key={g.id}>
                             <Text size="xs" c="dimmed">{g.name}</Text>
-                            <Text fw={700} size="lg">K {formatCurrency(g.currentPrice)}<Text span size="xs" c="dimmed"> /{g.unit.replace('K/', '')}</Text></Text>
+                            <Text fw={700} size="lg">{stationCurrency.symbol} {formatCurrency(g.currentPrice)}<Text span size="xs" c="dimmed"> /{g.unit.replace(`${stationCurrency.symbol}/`, '')}</Text></Text>
                         </div>
                     ))}
                 </Group>
             </Paper>
 
             {/* Add Grade Modal */}
-            <Modal opened={addOpen} onClose={() => setAddOpen(false)} title="Add Fuel Grade" centered>
+            <Modal opened={addOpen} onClose={() => setAddOpen(false)} title={uiText('settings.fuelPrice.addGradeTitle')} centered>
                 <Stack gap="sm">
                     <TextInput
-                        label="Grade Name"
-                        placeholder="e.g. Diesel 500ppm"
+                        label={uiText('settings.fuelPrice.gradeName')}
+                        placeholder={uiText('settings.fuelPrice.gradeNamePlaceholder')}
                         value={newName}
                         onChange={(e) => setNewName(e.currentTarget.value)}
                         required
                     />
                     <NumberInput
-                        label="Price per Litre"
-                        prefix="K "
+                        label={uiText('settings.fuelPrice.pricePerLitre')}
+                        prefix={`${stationCurrency.symbol} `}
                         value={newPrice}
                         onChange={(v) => setNewPrice(Number(v) || 0)}
                         decimalScale={2}
@@ -320,9 +319,7 @@ export function FuelPricePanel() {
                         fullWidth loading={saving}
                         onClick={handleAddGrade}
                         disabled={!newName.trim() || newPrice <= 0}
-                    >
-                        Add Grade
-                    </Button>
+                    >{uiText('settings.fuelPrice.addGrade')}</Button>
                 </Stack>
             </Modal>
         </Stack>

@@ -1,3 +1,4 @@
+import { uiText } from '@/lib/i18n';
 import { ShiftViews } from '@/features/shifts/components/ShiftViews';
 import { useAccess } from '@/features/access/useAccess';
 /**
@@ -115,7 +116,7 @@ export function AdvancedShiftDetailsScreen() {
       <ShiftViews/>
       <div className="rfid-body">
     <Screen
-      title="RFID shift details"
+      title={uiText('ui.RFID_shift_details')}
       actions={
         shift.status === 'open' && can('shifts.close') ? (
           <Button color="orange" variant="light" onClick={()=>setEnding(true)}>
@@ -126,19 +127,17 @@ export function AdvancedShiftDetailsScreen() {
     >
       {ending && <ClosingStockModal shift={shift} onClose={()=>setEnding(false)}/>}
       {closing && <Paper withBorder p="md" mb="md">
-        <Text fw={700}>Shift closing</Text>
+        <Text fw={700}>{uiText('ui.Shift_closing')}</Text>
         <Group my="xs">{paymentKeys.map(key=>closing.payments &&
           <Text key={key}>{paymentLabels[key]} {formatMoney(closing.payments[key])}</Text>)}</Group>
         {closing.tanks.map((tank,index)=><Text key={index}>
-          {tank.name} - {tank.manual_height_mm} mm / {formatVolume(tank.manual_volume_litres)}
+          {tank.name} - {tank.manual_height_mm}{' ' + uiText('ui.mm') + ' '}{formatVolume(tank.manual_volume_litres)}
         </Text>)}
-        {closing.atgReadings?.map(reading=><Text key={reading.tank_id}>
-          ATG · {reading.name}: {reading.product_height_mm} mm / {formatVolume(reading.volume_litres)}
+        {closing.atgReadings?.map(reading=><Text key={reading.tank_id}>{uiText('ui.ATG') + ' '}{reading.name}: {reading.product_height_mm}{' ' + uiText('ui.mm') + ' '}{formatVolume(reading.volume_litres)}
           · {reading.temperature_c}°C · {reading.source}
           {reading.measured ? '' : ` · ${reading.status}`}
         </Text>)}
-        {closing.pumpReadings?.map(reading=><Text key={reading.nozzle_id}>
-          Pump {reading.pump_number} · Nozzle {reading.nozzle_number} · {reading.fuel_type}: {formatVolume(reading.totalizer)}
+        {closing.pumpReadings?.map(reading=><Text key={reading.nozzle_id}>{uiText('common.pump') + ' '}{reading.pump_number}{' ' + uiText('ui.Nozzle') + ' '}{reading.nozzle_number} · {reading.fuel_type}: {formatVolume(reading.totalizer)}
         </Text>)}
       </Paper>}
       {/* Shift info bar */}
@@ -149,8 +148,8 @@ export function AdvancedShiftDetailsScreen() {
             {t('manageShifts.nightShift')}
           </Badge>
         )}
-        <Text size="sm" c="dimmed">Started: {fmtDT(shift.start_datetime)}</Text>
-        {shift.end_datetime && <Text size="sm" c="dimmed">Ended: {fmtDT(shift.end_datetime)}</Text>}
+        <Text size="sm" c="dimmed">{uiText('stationShifts.shiftDetails.started') + ' '}{fmtDT(shift.start_datetime)}</Text>
+        {shift.end_datetime && <Text size="sm" c="dimmed">{uiText('stationShifts.shiftDetails.ended') + ' '}{fmtDT(shift.end_datetime)}</Text>}
       </Group>
 
       {/* ── Z-Read Banner ── */}
@@ -235,7 +234,7 @@ export function AdvancedShiftDetailsScreen() {
                         {isCashedUp && <Badge color="green" variant="light">{t('manageShifts.cashedUp')}</Badge>}
                       </Group>
                       <Group gap="sm">
-                        <Text size="sm" c="dimmed">{att.count} txns</Text>
+                        <Text size="sm" c="dimmed">{att.count}{' ' + uiText('ui.txns')}</Text>
                         <Text fw={600}>{formatMoney(att.total_amount)}</Text>
                         <Text size="sm" c="dimmed">{formatVolume(att.total_volume)}</Text>
                         {(shift.status === 'closed' || shift.status === 'open') && !isCashedUp && (
@@ -316,21 +315,21 @@ export function AdvancedShiftDetailsScreen() {
             <Table striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Attendant</Table.Th>
-                  <Table.Th>Tag</Table.Th>
-                  <Table.Th>System Total</Table.Th>
-                  <Table.Th>Cash</Table.Th>
-                  <Table.Th>Card</Table.Th>
-                  <Table.Th>Mobile</Table.Th>
-                  <Table.Th>Debtor</Table.Th>
-                  <Table.Th>Declared</Table.Th>
-                  <Table.Th>Variance</Table.Th>
+                  <Table.Th>{uiText('settings.attendantsPanel.colAttendant')}</Table.Th>
+                  <Table.Th>{uiText('shifts.tag')}</Table.Th>
+                  <Table.Th>{uiText('shifts.attendantBalancing.systemTotal')}</Table.Th>
+                  <Table.Th>{uiText('common.cash')}</Table.Th>
+                  <Table.Th>{uiText('shifts.cashUpModal.card')}</Table.Th>
+                  <Table.Th>{uiText('ui.Mobile')}</Table.Th>
+                  <Table.Th>{uiText('debtors.transactions.colDebtor')}</Table.Th>
+                  <Table.Th>{uiText('shifts.variancePanel.declared')}</Table.Th>
+                  <Table.Th>{uiText('dashboard.variance')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {(cashups ?? []).map((c) => (
                   <Table.Tr key={c.id}>
-                    <Table.Td fw={500}>{c.attendant_name ?? 'UNTAGGED'}</Table.Td>
+                    <Table.Td fw={500}>{c.attendant_name ?? uiText('manageShifts.untagged')}</Table.Td>
                     <Table.Td ff="monospace" fz="xs">{c.tag_number ?? '-'}</Table.Td>
                     <Table.Td>{formatMoney(Number(c.pts_total))}</Table.Td>
                     <Table.Td>{formatMoney(Number(c.declared_cash))}</Table.Td>

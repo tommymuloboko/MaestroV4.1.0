@@ -62,6 +62,7 @@ export interface Debtor {
     openingBalance: number;
     currentBalance: number;
     deposit: number;
+    lastTransactionAt?: string | null;
 
     createdAt: string;
     updatedAt: string;
@@ -106,7 +107,7 @@ export interface Driver {
 
 // ─── Transactions ────────────────────────────────────────────
 
-export type DebtorTransactionType = 'invoice' | 'credit_note' | 'payment' | 'debit_note';
+export type DebtorTransactionType = 'invoice' | 'credit_note' | 'payment' | 'debit_note' | 'fuel_sale';
 
 export interface DebtorTransaction {
     id: string;

@@ -1,3 +1,4 @@
+import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
 import { IconChartBar } from '@tabler/icons-react';
 import { productColor } from '../productColor';
 import { useState } from 'react';
@@ -15,6 +16,13 @@ function localTimestamp(date: Date) {
 export function VolumeTrend({ tanks, simulator, expanded }: {
   tanks: Tank[]; simulator: boolean; expanded: boolean;
 }) {
+  const language=useUiLanguage();
+  const rangeLabel=(n:number)=>{
+    const value=n>24?n/24:n;
+    if(language==='sw')return (n>24?'Siku ':'Saa ')+value+' zilizopita';
+    if(language==='pt')return n>24?'Últimos '+value+' dias':'Últimas '+value+' horas';
+    return uiText('ui.Last')+' '+value+' '+uiLabel(n>24?'days':'hours');
+  };
   const [hours,setHours] = useState(24);
 
   const history = useQueries({
@@ -36,7 +44,7 @@ export function VolumeTrend({ tanks, simulator, expanded }: {
     const data = (history[index].data ?? []).map(row => [Date.parse(row.timestamp),row.volume])
       .filter(([time,value])=>Number.isFinite(time) && time>=start && time<=end && Number.isFinite(value))
       .sort((a,b)=>a[0]-b[0]);
-    return {name:tank.fuelType+' (Tank '+tank.number+')',data};
+    return {name:uiLabel(tank.fuelType)+' ('+uiLabel('Tank')+' '+tank.number+')',data};
   });
   const palette = tanks.map(t=>productColor(t.fuelType));
   const option: EChartsOption = {
@@ -45,7 +53,7 @@ export function VolumeTrend({ tanks, simulator, expanded }: {
     grid:{top:28,left:20,right:23,bottom:40,containLabel:true},
     xAxis:{type:'time',min:start,max:end,splitNumber:expanded?10:5,axisLabel:{hideOverlap:true,
       formatter:hours>24?'{dd} {MMM}':'{HH}:{mm}'},axisLine:{lineStyle:{color:'#bfc9db'}}},
-    yAxis:{type:'value',name:'Volume (L)',nameLocation:'middle',nameGap:48,splitNumber:5,
+    yAxis:{type:'value',name:uiLabel('Volume')+' (L)',nameLocation:'middle',nameGap:48,splitNumber:5,
       splitLine:{lineStyle:{color:'#e8edf5'}},axisLabel:{hideOverlap:true}},
     color:palette,
     series:series.map((s,i)=>({...s,type:'line',smooth:.25,showSymbol:s.data.length===1,
@@ -60,15 +68,15 @@ export function VolumeTrend({ tanks, simulator, expanded }: {
   const loading = history.some(q=>q.isLoading);
   const failures = history.filter(q=>q.isError).length;
   return <section className="tm-panel tm-trends">
-    <div className="tm-row"><h2><IconChartBar/>{hours}h Volume Trend</h2>
-      <select aria-label="Volume trend time range" value={hours} onChange={e=>setHours(Number(e.target.value))}>
-        {[6,12,24,72,168].map(n=><option key={n} value={n}>Last {n>24?n/24+' days':n+' hours'}</option>)}
+    <div className="tm-row"><h2><IconChartBar/>{language==='sw'?'Ujazo · saa '+hours:language==='pt'?'Volume · '+hours+' h':hours+uiText('ui.h_Volume_Trend')}</h2>
+      <select aria-label={uiText('ui.Volume_trend_time_range')} value={hours} onChange={e=>setHours(Number(e.target.value))}>
+        {[6,12,24,72,168].map(n=><option key={n} value={n}>{rangeLabel(n)}</option>)}
       </select>
     </div>
-    {failures>0 && <small role="alert">History unavailable for {failures} of {tanks.length} tanks.</small>}
+    {failures>0 && <small role="alert">{uiText('ui.History_unavailable_for') + ' '}{failures}{' ' + uiText('shifts.attendantBalancing.of') + ' '}{tanks.length}{' ' + uiText('ui.tanks')}</small>}
     <div className="tm-chart">
       {series.some(s=>s.data.length) ? <EChart option={option} notMerge height="100%"/> :
-        <p>{loading?'Loading measurements…':'No measurements in this period.'}</p>}
+        <p>{loading?uiText('ui.Loading_measurements'):uiText('ui.No_measurements_in_this_period')}</p>}
     </div>
   </section>;
 }

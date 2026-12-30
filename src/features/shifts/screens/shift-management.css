@@ -1,10 +1,7 @@
 /* Scoped to the station shift list so other POS headers retain their theme. */
 .shift-shell{--rose:#ce0050;--ink:#0d1024}
-.shift-shell .maestro-workspace>header{height:clamp(60px,8.7vh,78px)!important;background:white!important;color:var(--ink)}
-.shift-shell .maestro-workspace>header .end-shift-button{background:linear-gradient(#de0053,#bd0047);animation:none;box-shadow:0 2px 5px #ce00502b;color:white;height:clamp(38px,5.4vh,47px);border-radius:13px}
-.shift-shell [title="Set End Shift reminder times"]{height:clamp(38px,5.4vh,47px);background:#ffebf3;color:#d0004e}
 .shift-shell .maestro-workspace>main{background:#fff;padding:0!important;min-width:0}
-.sm-page{container-type:inline-size;min-height:calc(100vh - clamp(60px,8.7vh,78px));display:flex;flex-direction:column;background:linear-gradient(#f5f6fc,white 58%);color:#0d1024;font-family:"Segoe UI",Arial,sans-serif;line-height:1.18;font-weight:600;letter-spacing:-.025em}
+.sm-page{container-type:inline-size;min-height:calc(100dvh - var(--station-bar-height));display:flex;flex-direction:column;background:linear-gradient(#f5f6fc,white 58%);color:#0d1024;font-family:"Segoe UI",Arial,sans-serif;line-height:1.18;font-weight:600;letter-spacing:-.025em}
 .sm-page svg{width:1.26em;height:1.26em;flex:none;stroke-width:2.15}
 .sm-page button{font:inherit;letter-spacing:inherit;display:inline-flex;gap:.46em;justify-content:center;align-items:center;cursor:pointer;color:inherit;background:white;border:1px solid #dadfee;border-radius:.8em;white-space:nowrap;padding:.68em .85em;box-shadow:0 2px 4px #1411321a;transition:filter .15s}
 .sm-page button:hover{filter:brightness(.96)}
@@ -56,10 +53,11 @@
 .sm-grid th,.sm-grid td{padding:.42cqw .74cqw;height:3cqw}
 .sm-grid th{background:#f0f2f8;font-weight:700}
 .sm-grid td{border-top:1px solid #ebedf5;font-size:.96em}
-.sm-grid tr>*:first-child{width:5.3%;text-align:center}
+.sm-grid tr>*:first-child{width:8%;text-align:center}
 .sm-grid tr>*:last-child{text-align:center;width:1%}
 .sm-grid tbody tr{cursor:pointer}
 .sm-grid tbody tr:hover{background:#f9faff}
+.sm-grid td:nth-child(7){max-width:12cqw;white-space:normal;overflow-wrap:anywhere}
 .sm-grid td:nth-child(6){max-width:19cqw;white-space:normal}
 .sm-grid svg{vertical-align:middle;margin-right:.45em}
 .sm-grid button,.sm-status{border:0;box-shadow:none;border-radius:30px;padding:.43em 1em;font-weight:700}

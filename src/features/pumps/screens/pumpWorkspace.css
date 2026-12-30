@@ -1,0 +1,207 @@
+/* Let the workspace allocate the space below the station header. Reserve the
+   floating Demo controls only in training. Larger content can still reflow. */
+.maestro-workspace > main:has(> .ps-page) {
+  --page-pad: clamp(8px, 1.45dvh, 18px) clamp(10px, 1.2vw, 22px);
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+}
+[data-training="true"] .maestro-workspace > main:has(> .ps-page) { padding-bottom: 35px !important }
+.ps-page {
+  --space: clamp(7px, 1.28dvh, 16px);
+  --accent: #c80050;
+  font-size:clamp(12px,min(.95vw,1.8dvh),16px);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  min-width: 0;
+}
+.ps-heading, .ps-heading b, .ps-actions, .ps-actions>button, .ps-metric, .ps-toolbar,
+.ps-toolbar nav, .ps-filters, .ps-filters label, .ps-filters>div, .ps-pages,
+.ps-bottom .ps-panel, .ps-detail, .ps-link {display:flex; align-items:center; gap:.65em}
+.ps-heading, .ps-toolbar, .ps-pages {justify-content:space-between}
+.fc-shell .ps-heading {
+  box-shadow:none;
+  padding:.15em .45em;
+}
+.ps-heading h1 {
+  font-weight:850; font-size:2.1em; line-height:1.14;
+  letter-spacing:-.045em; margin:.1em 0 0;
+}
+.ps-heading b {color:var(--ps-muted);font-size:.95em;font-weight:600}
+.ps-heading b svg {width:1.25em;height:1.25em}
+.ps-heading>div:first-child>span {display:none}
+.ps-actions>button, .ps-actions .mantine-DatePickerInput-input, .ps-link {
+  background:var(--ps-card); color:inherit; border:1px solid var(--ps-line); border-radius:.7em;
+  min-height:2.95em; height:auto; font-size:1em; font-weight:680; box-shadow:0 2px 4px #1024560a;
+}
+.ps-actions>button {padding:0 1em; white-space:nowrap}
+.ps-actions>div:first-child {width:15.3em}
+.ps-actions svg, .ps-link svg, .ps-toolbar svg {width:1.4em;height:1.4em;flex:none}
+.ps-actions>button:first-of-type {background:linear-gradient(130deg,#d60054,#aa004b);color:white;border:0}
+.ps-actions .ps-refresh {background:#e7faf5;color:#008052;border-color:#beeee3}
+.ps-actions>button:disabled {opacity:.65;cursor:wait}
+.ps-actions>button:hover, .ps-link:hover {filter:brightness(.96)}
+@media (min-height:810px) {
+  .ps-heading>div:first-child>span {display:block; color:var(--ps-muted); margin-top:.25em}
+}
+
+
+/* One summary strip for status counts and sales. */
+.ps-metrics {
+  display:grid; grid-template-columns:1.03fr .92fr 1fr .92fr .8fr 1.32fr 1.35fr;
+  background:var(--ps-card); border-radius:1em; border:1px solid var(--ps-line);
+  box-shadow:0 2px 5px #182e5510; padding:clamp(7px,1.35dvh,16px) 0;
+}
+.ps-metric.ps-panel {border:none; box-shadow:none; border-radius:0; padding:0 .75em; justify-content:center}
+.ps-metric+.ps-metric {border-left:1px solid var(--ps-line)}
+.ps-metric>span {display:grid; place-items:center; background:color-mix(in srgb,currentColor 9%,transparent); border-radius:.88em; width:2.85em; aspect-ratio:1; flex:none}
+.ps-metric svg {width:62%; height:62%}
+.ps-metric>div {display:flex; flex-direction:column-reverse; gap:.18em; color:var(--ps-muted); min-width:0}
+.ps-metric strong {font-size:1.65em; color:var(--ps-ink); font-weight:800; letter-spacing:-.04em; overflow-wrap:anywhere; font-variant-numeric:tabular-nums}
+.ps-metric:nth-last-child(-n+2) strong {font-size:1.25em}
+
+.ps-board {display:flex;flex-direction:column;flex:1;gap:var(--space);padding:var(--space)}
+.ps-board > .ps-panel {padding:1em;text-align:center}
+.ps-toolbar nav {gap:.18em}
+.ps-toolbar nav button {
+  padding:0 .87em; min-height:2.7em; border:0; border-radius:.65em;
+  background:none; white-space:nowrap; font-weight:650;
+}
+.ps-toolbar nav button:hover, .ps-detail:hover {color:var(--accent)}
+.ps-toolbar nav button[aria-pressed=true], .ps-filters button[aria-pressed=true] {background:var(--accent);color:white}
+.ps-filters {min-width:0}
+.ps-filters label, .ps-filters select, .ps-filters>div {
+  background:var(--ps-card); color:inherit; min-height:2.8em;
+  border:1px solid var(--ps-line); border-radius:.7em; padding:0 .7em;
+}
+.ps-filters label {width:clamp(14em,21cqw,25em); min-width:0}
+.ps-filters input {width:100%; min-width:0; border:0; background:transparent; color:inherit; font:inherit}
+.ps-filters select {font:inherit;max-width:12em}
+.ps-filters>div {gap:0;padding:0}
+.ps-filters button {border:none; background:none; display:grid; place-items:center; width:3em; height:2.65em; border-radius:.6em}
+.ps-pages {padding-top:var(--space);border-top:1px solid var(--ps-line); flex-wrap:wrap}
+.ps-grid {
+  flex:1; display:grid; gap:var(--space); grid-auto-rows:1fr; min-width:0;
+  font-variant-numeric:tabular-nums;
+}
+.ps-grid:has(>.ps-card:only-child) {flex:none}
+.ps-grid:has(>.ps-card:only-child) .ps-card {min-height:clamp(135px,22dvh,240px)}
+.ps-grid.ps-row-view:has(>.ps-card:only-child) .ps-card {min-height:4em}
+.ps-card {align-content:center; padding:clamp(5px,.95dvh,14px) .85em}
+.ps-details .ps-row button {padding:.15em;color:var(--ps-muted);border-radius:.35em}
+.ps-details .ps-row button:hover {background:#e8ecf455;color:var(--accent)}
+.ps-card>.ps-dispenser, .ps-grid .ps-card>.pump-machine {max-height:clamp(72px,15dvh,170px);min-height:0}
+.ps-card footer {color:var(--ps-muted); font-size:.95em}
+.ps-sale {justify-content:space-between;padding-right:.7em}
+.ps-sale small {font-size:.82em}
+.ps-bottom {display:grid;grid-template-columns:1.52fr 1fr;gap:var(--space)}
+.ps-bottom .ps-panel {padding:0 .9em}
+.ps-detail {
+  flex:1; min-width:0; text-align:left; gap:.75em;
+  border:none; background:transparent; padding:.78em 0;
+}
+.ps-detail strong {font-size:1.06em}
+.ps-detail span {font-size:.96em; color:var(--ps-muted)}
+.ps-detail svg {width:1.55em; height:1.55em; flex:none; color:var(--accent)}
+.ps-detail svg:last-child {width:1.15em; margin-left:auto; color:var(--ps-muted)}
+.ps-page .ps-link, .ps-report .ps-link {min-height:2.2em; white-space:nowrap; padding:0 .7em; color:#c5004f}
+.ps-report .ps-link {margin:1em 0 0 auto}
+.ps-report .ps-grade {white-space:nowrap}
+
+/* The same pump data in a single row when List is selected. */
+@container (min-width:690px) {
+  .ps-grid.ps-row-view {gap:clamp(3px,.65dvh,9px)}
+  .ps-row-view .ps-card {
+    grid-template-columns:.8fr 1fr 1.4fr 2.3fr 1.45fr 2em;
+    grid-template-rows:auto; align-items:center; gap:.65em;
+    border-radius:.65em; padding:.25em .75em;
+  }
+  .ps-row-view .ps-card>.pump-machine, .ps-row-view .ps-dispenser {display:none}
+  .ps-row-view .ps-details,.ps-row-view .ps-row {display:contents}
+  .ps-row-view .ps-row>strong {font-size:1.12em}
+  .ps-row-view .ps-row button {order:1;justify-self:center}
+  .ps-row-view .ps-sale {justify-content:space-between;font-size:1em;padding:0 1em}
+  .ps-row-view .ps-card footer {grid-column:auto;border:none;padding:0;justify-content:start;flex-wrap:wrap;gap:.25em}
+  .ps-row-view .ps-delivery {container-type:normal;grid-column:span 2;grid-template-columns:1fr 2fr;gap:.6em}
+  .ps-row-view .ps-dial {display:flex;flex-direction:row;gap:.4em;flex-wrap:wrap;font-size:.92em;aspect-ratio:auto;max-width:none}
+  .ps-row-view .ps-dial>svg,.ps-row-view .ps-readings svg {display:none}
+  .ps-row-view .ps-readings {display:flex;justify-content:space-between;font-size:.9em}
+  .ps-row-view .ps-readings b {font-size:1.12em}
+}
+
+@container (max-width:1120px) {
+  .ps-metric>span {width:2.45em}
+  .ps-metric.ps-panel {padding:0 .42em;gap:.5em}
+  .ps-toolbar nav button {padding:0 .65em}
+  .ps-grid:not(.ps-row-view) .ps-readings svg {display:none}
+}
+@container (max-width:940px) {
+  .ps-metric>span, .ps-heading b, .ps-heading>div:first-child>span {display:none}
+  .ps-metric>div {text-align:center}
+  .ps-metric strong {font-size:1.4em}
+  .ps-metric:nth-last-child(-n+2) strong {font-size:1.1em}
+  .ps-heading h1 {font-size:1.8em;margin:0}
+  .ps-actions {gap:.4em}
+  .ps-actions>button {padding:0 .65em;gap:.35em}
+  .ps-toolbar nav button {padding:0 .52em}
+  .ps-filters label {width:15cqw}
+  .ps-filters, .ps-detail {gap:.45em}
+  .ps-filters button {width:2.55em}
+  .ps-filters select {max-width:9.8em;padding:0 .3em}
+  .ps-bottom .ps-panel {padding:0 .6em}
+  .ps-detail strong {font-size:1em}
+}
+@container (max-width:815px) {
+  .ps-actions .ps-refresh svg, .ps-bottom .ps-link svg {display:none}
+  .ps-toolbar {flex-wrap:wrap;gap:.35em}
+  .ps-toolbar nav, .ps-filters {width:100%}
+  .ps-toolbar nav {justify-content:space-between}
+  .ps-filters label {flex:1}
+  .ps-detail {display:grid;grid-template-columns:auto 1fr auto;gap:.1em .6em;padding:.5em 0}
+  .ps-detail svg {grid-row:1/3}
+  .ps-detail svg:last-child {grid-column:3}
+  .ps-row-view .ps-card {gap:.3em;padding-inline:.35em}
+  .ps-row-view .ps-sale {padding-inline:.25em}
+}
+@container (max-width:689px) {
+  .ps-heading,.ps-actions,.ps-toolbar nav {flex-wrap:wrap}
+  .ps-metrics {grid-template-columns:repeat(4,minmax(0,1fr));row-gap:.6em}
+  .ps-metrics .ps-metric:nth-child(5) {border:none}
+  .ps-metric:last-child {grid-column:span 2}
+  .ps-bottom {grid-template-columns:1fr}
+  .ps-filters {flex-wrap:wrap}
+  .ps-filters label {min-width:8em}
+}
+@container (max-width:470px) {
+  .ps-metrics {font-size:.95em}
+  .ps-metric:nth-child(6) {grid-column:span 2}
+  .ps-metric:last-child {grid-column:span 1}
+  .ps-actions {display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .ps-actions>button {justify-content:center}
+  .ps-actions>div:first-child {grid-column:span 2;width:100%}
+  .ps-toolbar nav {display:grid;grid-template-columns:repeat(3,1fr)}
+  .ps-filters label {flex-basis:100%}
+  .ps-filters select {flex:1;max-width:none}
+}
+@media (max-height:760px) {
+  .ps-card {padding:.4em .65em;gap:.24em .55em}
+  .ps-card.fueling {padding:.4em .6em}
+  .ps-details {gap:.1em}
+  .ps-card footer {padding-top:.35em}
+  .ps-details .ps-row>strong {font-size:1.32em}
+  .ps-row-view .ps-details .ps-row>strong {font-size:1.1em}
+  .ps-card>.ps-dispenser,.ps-grid .ps-card>.pump-machine {max-height:13dvh}
+  .ps-readings {gap:.2em}
+  .ps-card .ps-dial {max-width:clamp(60px,10.8dvh,78px)}
+  .ps-row-view .ps-dial {max-width:none}
+}
+@media (max-height:680px) {
+  .ps-page {--space:6px}
+  .ps-metrics {padding:6px 0}
+  .ps-bottom .ps-detail {padding-block:.48em}
+  .ps-readings {line-height:1.12}
+  .ps-card .ps-dial {font-size:9px}
+  .ps-row-view .ps-dial {font-size:.92em}
+}
+

@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { Modal, Stack, Button, NumberInput, Text, Divider, Group } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useEffect } from 'react';
@@ -35,7 +36,7 @@ export function CloseDeclarationModal({
             declared_mobile_money: 0,
             declared_debtors: 0,
             declared_total: 0,
-            currency: 'ZMW',
+            currency: stationCurrency.code,
         },
         validate: {
             declared_total: (v) => (v <= 0 ? t('shifts.closeDeclaration.totalRequired') : null),
@@ -89,7 +90,7 @@ export function CloseDeclarationModal({
                         min={0}
                         decimalScale={2}
                         thousandSeparator=","
-                        prefix="K "
+                        prefix={`${stationCurrency.symbol} `}
                         {...form.getInputProps('declared_cash')}
                     />
 
@@ -99,7 +100,7 @@ export function CloseDeclarationModal({
                         min={0}
                         decimalScale={2}
                         thousandSeparator=","
-                        prefix="K "
+                        prefix={`${stationCurrency.symbol} `}
                         {...form.getInputProps('declared_card')}
                     />
 
@@ -109,7 +110,7 @@ export function CloseDeclarationModal({
                         min={0}
                         decimalScale={2}
                         thousandSeparator=","
-                        prefix="K "
+                        prefix={`${stationCurrency.symbol} `}
                         {...form.getInputProps('declared_mobile_money')}
                     />
 
@@ -119,7 +120,7 @@ export function CloseDeclarationModal({
                         min={0}
                         decimalScale={2}
                         thousandSeparator=","
-                        prefix="K "
+                        prefix={`${stationCurrency.symbol} `}
                         {...form.getInputProps('declared_debtors')}
                     />
 
@@ -128,7 +129,7 @@ export function CloseDeclarationModal({
                     <Group justify="space-between">
                         <Text fw={600}>{t('shifts.closeDeclaration.declaredTotal')}</Text>
                         <Text fw={700} size="lg">
-                            K {(form.values.declared_total || 0).toLocaleString(undefined, {
+                            {stationCurrency.symbol} {(form.values.declared_total || 0).toLocaleString(undefined, {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                             })}

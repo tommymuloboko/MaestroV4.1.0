@@ -98,7 +98,7 @@ export interface PtsTankDelivery {
   FuelGradeName: string;
   StartDateTime: string;
   EndDateTime: string;
-  VolumeStart: number;
-  VolumeEnd: number;
+  VolumeStart: number | null;
+  VolumeEnd: number | null;
   VolumeDelivered: number;
 }

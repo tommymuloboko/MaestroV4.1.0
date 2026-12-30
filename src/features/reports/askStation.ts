@@ -1,14 +1,17 @@
+import {defaultCurrency} from '@/config/stationDefaults'
 import {api} from '@/lib/api/client'
 import {ApiError} from '@/lib/api/errors'
 import {getApiService} from '@/lib/api/apiAdapter'
 import {getPtsLiveTransactions} from './api/ptsLiveReports.api'
 import {catStamp,catTime,liveRows} from './liveRows'
 import {stationShifts} from './stationShifts'
-import {interpret,respond,tankAnswer,tankQuestion,type Answer,type TankReading} from './questions'
+import {hourLabel,interpret,localDay,respond,tankAnswer,tankQuestion,type Answer,type TankReading} from './questions'
 
 const message=(answer:string):Answer=>({...respond(null,[]),answer})
 
-export async function askStation(question:string,station:string):Promise<Answer>{
+export type PeakPeriod={from:string,to:string}
+export type StationAnswer=Answer & {daily?:{label:string,value:number}[]}
+export async function askStation(question:string,station:string,period?:PeakPeriod):Promise<StationAnswer>{
   const tank=tankQuestion(question)
   const plan=interpret(question)
   if(!plan&&!tank)return respond(null,[])
@@ -21,6 +24,12 @@ export async function askStation(question:string,station:string):Promise<Answer>
     }
   }
   const dates=(tank??plan)!.dates
+  if(period&&plan?.group==='hour'&&!tank){
+    const valid=(d:string)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
+    if(!valid(period.from)||!valid(period.to)||period.from>period.to||period.to>localDay(new Date())||
+       Date.parse(period.to)-Date.parse(period.from)>365*86400000)throw Error('Invalid report dates')
+    Object.assign(dates,period,{label:'in the selected period'})
+  }
   let from=dates.from+'T00:00:00'
   const to=dates.to+'T23:59:59'
   if(dates.label==='current shift'){
@@ -53,16 +62,24 @@ export async function askStation(question:string,station:string):Promise<Answer>
   }
   if(!plan)return respond(null,[])
   const result=await getPtsLiveTransactions({from,to})
-  if(!result.success)throw Error('Sales unavailable')
+  if(!result.success||(plan.group==='hour'&&result.count!==result.transactions.length))throw Error('Sales unavailable')
   const groups=new Map<string,number>()
+  const days=new Map<string,number>()
   const tickets=result.transactions.filter(t=>(!plan.paid||t.is_paid===true)&&(!plan.unpaid||t.is_paid===false))
   for(const row of liveRows(tickets,[],catTime(from),Math.min(Date.now(),catTime(to)+999))){
     if(row.status!=='Completed'||(plan.pump&&Number(row.pump)!==plan.pump))continue
     if(plan.fuel&&!row.fuel.toLowerCase().includes(plan.fuel))continue
-    const label=plan.group==='day'?catStamp(catTime(row.time)).slice(0,10):
+    const stamp=catStamp(catTime(row.time))
+    if(plan.group==='hour'&&plan.metric==='transactions'){
+      const day=stamp.slice(0,10)
+      days.set(day,(days.get(day)??0)+1)
+    }
+    const label=plan.group==='hour'?hourLabel(stamp):
+      plan.group==='day'?catStamp(catTime(row.time)).slice(0,10):
       plan.group==='attendant'?row.attendant||'Unassigned':plan.group==='pump'?'Pump '+row.pump:row.fuel||'Unspecified'
     const value=plan.metric==='litres'?row.volume:plan.metric==='transactions'?1:row.amount
     if(value!=null&&Number.isFinite(Number(value)))groups.set(label,(groups.get(label)??0)+Number(value))
   }
-  return respond(plan,Array.from(groups,([label,value])=>({label,value})))
+  const answer=respond(plan,Array.from(groups,([label,value])=>({label,value})),defaultCurrency.symbol)
+  return days.size?{...answer,daily:Array.from(days,([label,value])=>({label,value}))}:answer
 }

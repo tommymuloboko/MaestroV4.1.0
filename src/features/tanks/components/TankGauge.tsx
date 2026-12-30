@@ -1,4 +1,5 @@
-﻿import { useId } from 'react';
+﻿import { uiText, useUiLanguage } from '@/lib/i18n';
+import { useId } from 'react';
 
 interface GaugeProps {
   percent: number;
@@ -8,13 +9,14 @@ interface GaugeProps {
 }
 
 export function TankGauge({percent, volume, color, unavailable}: GaugeProps) {
+  useUiLanguage();
   const id = useId().replace(/:/g,'');
   const paint = (name: string) => 'url(#' + id + name + ')';
   const level = Math.max(0,Math.min(100,percent));
   const y = 159 - 1.45 * level;
   const amplitude = Math.min(4, level * .6, (100 - level) * .6);
   return <svg className="tank-gauge" viewBox="0 0 380 185" role="img"
-    aria-label={unavailable ? 'Reading unavailable' : percent.toFixed(0)+'% full, '+volume}>
+    aria-label={unavailable ? uiText('ui.Reading_unavailable') : percent.toFixed(0)+'% full, '+volume}>
     <defs>
       <linearGradient id={id+'steel'}>
         {['#646e78','#d3dbe1','#fff','#9aa5b1','#cbd3d9','#737c88'].map((c,i) =>
@@ -60,7 +62,7 @@ export function TankGauge({percent, volume, color, unavailable}: GaugeProps) {
     <g textAnchor="middle" fontWeight="850" fill="#070f1b">
       <text x="179" y="80" fontSize="43" stroke="#ffffffbd" strokeWidth="3" paintOrder="stroke">{unavailable ? '-' : percent.toFixed(0)+'%'}</text>
       <rect x="116" y="87" width="126" height="27" rx="13" fill="#ffffffe6"/>
-      <text x="179" y="107" fontSize="19">{unavailable ? 'Unavailable' : volume}</text>
+      <text x="179" y="107" fontSize="19">{unavailable ? uiText('ui.Unavailable') : volume}</text>
     </g>
   </svg>;
 }

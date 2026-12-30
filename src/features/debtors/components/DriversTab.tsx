@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 /**
  * DriversTab - Driver list for a debtor, wired to /api/drivers.
  * Shows drivers linked to the debtor's vehicles.
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function DriversTab({ debtorId }: Props) {
+  useUiLanguage();
     const { data: vehicles } = useDebtorVehicles(debtorId);
     const { data: allDrivers, isLoading } = useDrivers();
     const createDriverMut = useCreateDriver();
@@ -88,15 +90,15 @@ export function DriversTab({ debtorId }: Props) {
         try {
             if (editingId) {
                 await updateDriverMut.mutateAsync({ id: editingId, data: payload });
-                notifications.show({ color: 'green', title: 'Updated', message: 'Driver updated.' });
+                notifications.show({ color: 'green', title: uiText('ui.Updated'), message: uiText('ui.Driver_updated') });
             } else {
                 await createDriverMut.mutateAsync(payload);
-                notifications.show({ color: 'green', title: 'Added', message: 'Driver added.' });
+                notifications.show({ color: 'green', title: uiText('ui.Added'), message: uiText('ui.Driver_added') });
             }
             setModalOpen(false);
             resetForm();
         } catch (e) {
-            notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Error' });
+            notifications.show({ color: 'red', title: uiText('debtors.failed'), message: e instanceof Error ? e.message : uiText('attendants.missingContextTitle') });
         }
     };
 
@@ -104,9 +106,9 @@ export function DriversTab({ debtorId }: Props) {
         if (!confirm(`Remove driver ${d.full_name}?`)) return;
         try {
             await deleteDriverMut.mutateAsync(d.id);
-            notifications.show({ color: 'green', title: 'Removed', message: `${d.full_name} removed.` });
+            notifications.show({ color: 'green', title: uiText('ui.Removed'), message: `${d.full_name} removed.` });
         } catch (e) {
-            notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Error' });
+            notifications.show({ color: 'red', title: uiText('debtors.failed'), message: e instanceof Error ? e.message : uiText('attendants.missingContextTitle') });
         }
     };
 
@@ -117,21 +119,17 @@ export function DriversTab({ debtorId }: Props) {
     return (
         <>
             <Group justify="space-between" mb="md">
-                <Text fw={600}>Drivers</Text>
+                <Text fw={600}>{uiText('debtors.tabDrivers')}</Text>
                 <Button
                     size="sm"
                     leftSection={<IconPlus size={14} />}
                     onClick={openAdd}
                     disabled={!vehicles || vehicles.length === 0}
-                >
-                    Add Driver
-                </Button>
+                >{uiText('debtors.drivers.addDriver')}</Button>
             </Group>
 
             {(!vehicles || vehicles.length === 0) && (
-                <Text size="sm" c="dimmed" ta="center" py="md">
-                    Add vehicles first before assigning drivers
-                </Text>
+                <Text size="sm" c="dimmed" ta="center" py="md">{uiText('debtors.drivers.noVehiclesFirst')}</Text>
             )}
 
             {vehicles && vehicles.length > 0 && (
@@ -139,12 +137,12 @@ export function DriversTab({ debtorId }: Props) {
                     <Table striped highlightOnHover>
                         <Table.Thead>
                             <Table.Tr>
-                                <Table.Th>Full Name</Table.Th>
-                                <Table.Th>Vehicle</Table.Th>
+                                <Table.Th>{uiText('attendants.fullName')}</Table.Th>
+                                <Table.Th>{uiText('debtors.drivers.colVehicle')}</Table.Th>
                                 <Table.Th>NRC</Table.Th>
-                                <Table.Th>Nationality</Table.Th>
-                                <Table.Th>Phone</Table.Th>
-                                <Table.Th>Status</Table.Th>
+                                <Table.Th>{uiText('debtors.drivers.colNationality')}</Table.Th>
+                                <Table.Th>{uiText('settings.attendantsPanel.colPhone')}</Table.Th>
+                                <Table.Th>{uiText('settings.attendantsPanel.colStatus')}</Table.Th>
                                 <Table.Th />
                             </Table.Tr>
                         </Table.Thead>
@@ -158,7 +156,7 @@ export function DriversTab({ debtorId }: Props) {
                                     <Table.Td>{d.phone ?? '-'}</Table.Td>
                                     <Table.Td>
                                         <Badge color={d.is_active ? 'green' : 'gray'} size="sm">
-                                            {d.is_active ? 'Active' : 'Inactive'}
+                                            {d.is_active ? uiText('settings.attendantsPanel.tagActive') : uiText('common.inactive')}
                                         </Badge>
                                     </Table.Td>
                                     <Table.Td>
@@ -177,7 +175,7 @@ export function DriversTab({ debtorId }: Props) {
                     </Table>
 
                     {drivers.length === 0 && (
-                        <Text size="sm" c="dimmed" ta="center" py="md">No drivers assigned to this debtor's vehicles</Text>
+                        <Text size="sm" c="dimmed" ta="center" py="md">{uiText('debtors.drivers.noDrivers')}</Text>
                     )}
                 </>
             )}
@@ -186,20 +184,20 @@ export function DriversTab({ debtorId }: Props) {
             <Modal
                 opened={modalOpen}
                 onClose={() => { setModalOpen(false); resetForm(); }}
-                title={editingId ? 'Edit Driver' : 'Add Driver'}
+                title={editingId ? uiText('debtors.drivers.editTitle') : uiText('debtors.drivers.addDriver')}
                 centered
             >
                 <Stack gap="sm">
                     <TextInput
-                        label="Full Name"
-                        placeholder="Driver full name"
+                        label={uiText('attendants.fullName')}
+                        placeholder={uiText('debtors.drivers.namePlaceholder')}
                         value={fullName}
                         onChange={(e) => setFullName(e.currentTarget.value)}
                         required
                     />
                     <Select
-                        label="Assigned Vehicle"
-                        placeholder="Select vehicle"
+                        label={uiText('debtors.drivers.assignedVehicle')}
+                        placeholder={uiText('debtors.drivers.selectVehicle')}
                         data={vehicleOptions}
                         value={vehicleId}
                         onChange={setVehicleId}
@@ -207,30 +205,30 @@ export function DriversTab({ debtorId }: Props) {
                     />
                     <TextInput
                         label="NRC"
-                        placeholder="National Registration Card"
+                        placeholder={uiText('debtors.drivers.nrcLabel')}
                         value={nrc}
                         onChange={(e) => setNrc(e.currentTarget.value)}
                     />
                     <Select
-                        label="Nationality"
+                        label={uiText('debtors.drivers.colNationality')}
                         data={['Zambian', 'Zimbabwean', 'Congolese', 'Tanzanian', 'Malawian', 'Mozambican', 'South African', 'Other']}
                         value={nationality}
                         onChange={(v) => setNationality(v ?? 'Zambian')}
                     />
                     <TextInput
-                        label="Phone"
-                        placeholder="Phone number"
+                        label={uiText('settings.attendantsPanel.colPhone')}
+                        placeholder={uiText('debtors.drivers.phonePlaceholder')}
                         value={phone}
                         onChange={(e) => setPhone(e.currentTarget.value)}
                     />
                     <TextInput
-                        label="Email"
-                        placeholder="Email address"
+                        label={uiText('attendants.email')}
+                        placeholder={uiText('debtors.drivers.emailPlaceholder')}
                         value={email}
                         onChange={(e) => setEmail(e.currentTarget.value)}
                     />
                     <Switch
-                        label="Active"
+                        label={uiText('settings.attendantsPanel.tagActive')}
                         checked={isActive}
                         onChange={(e) => setIsActive(e.currentTarget.checked)}
                     />
@@ -240,7 +238,7 @@ export function DriversTab({ debtorId }: Props) {
                         onClick={handleSubmit}
                         disabled={!fullName.trim()}
                     >
-                        {editingId ? 'Save Changes' : 'Add Driver'}
+                        {editingId ? uiText('settings.attendantsPanel.saveBtn') : uiText('debtors.drivers.addDriver')}
                     </Button>
                 </Stack>
             </Modal>

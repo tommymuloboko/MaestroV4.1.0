@@ -1,42 +1,126 @@
-.tr-dialog{--tr-pink:#ed0061;--tr-line:#e5e9f1;color:#101625;background:#fff;font-size:14px;letter-spacing:-.025em}
-.tr-dialog .tr-heading{min-height:54px;padding:12px 18px;border-bottom:1px solid var(--tr-line);background:white}
-.tr-title,.tr-grid nav button,.tr-field,.tr-grid h3,.tr-grid small,.tr-dialog footer,.tr-dialog footer button{display:flex;align-items:center;gap:9px}
-.tr-title{font-weight:800;font-size:18px;letter-spacing:-.04em}
-.tr-title svg,.tr-grid h3 svg,.tr-dialog footer>svg,.tr-dialog footer strong{color:var(--tr-pink)}
-.tr-dialog .tr-body{padding:12px 14px}
-.tr-grid{display:grid;grid-template-columns:142px repeat(2,minmax(0,1fr)) 197px;gap:14px}
-.tr-grid nav,.tr-grid section,.tr-grid aside{display:flex;flex-direction:column;min-width:0}
-.tr-grid nav{line-height:1.45;background:#f9fafc;border-radius:12px;padding:2px;justify-content:space-between}
-.tr-grid nav button,.tr-dialog footer button{font:inherit;letter-spacing:inherit;font-weight:650;cursor:pointer;border:0;background:none;color:inherit;padding:7px 8px;border-radius:9px;white-space:nowrap;font-size:13px}
-.tr-grid nav button:hover,.tr-grid nav button[aria-pressed=true]{background:#ffe7f0;color:#da0054}
-.tr-grid svg:not(.mantine-Radio-icon),.tr-dialog footer svg{width:19px;height:19px;flex:none}
-.tr-grid button:disabled,.tr-dialog footer button:disabled{opacity:.48;cursor:default}
-.tr-grid section>b{padding-left:4px;font-size:13px}
-.tr-field,.tr-calendar,.tr-grid .mantine-TimePicker-input,.tr-dialog footer button{border:1px solid #dce3ed;box-shadow:0 2px 5px #13264a0d;border-radius:10px;background:white}
-.tr-field{position:relative;font-weight:650;padding:7px 11px;margin:3px 0 8px;font-size:13px;white-space:nowrap}
-.tr-field svg:last-of-type{margin-left:auto}
-.tr-field input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.tr-field:focus-within{outline:2px solid var(--tr-pink)}
-.tr-calendar{display:flex;justify-content:center;padding:5px 0;flex:1;border-color:#eff2f8}
-.tr-calendar .mantine-DatePicker-day{font-weight:600;border-radius:8px;font-size:13px}
-.tr-calendar [data-selected],.tr-dialog footer button:last-child{background:linear-gradient(150deg,#fa0065,#c30049);color:white;border-color:transparent}
-.tr-calendar .mantine-DatePicker-calendarHeaderLevel{font-weight:750}
-.tr-grid aside{padding:9px 0 6px 12px;border-left:1px solid var(--tr-line);gap:12px}
-.tr-grid h3{font-size:16px;font-weight:800;margin:0 0 3px}
-.tr-grid .mantine-Radio-root+.mantine-Radio-root{margin-top:10px}
-.tr-grid .mantine-Radio-label{font-weight:600;font-size:12px;cursor:pointer;padding-left:6px}
-.tr-grid .mantine-TimePicker-label{font-size:12px;color:#43516c}
-.tr-grid small{margin-top:auto;border-top:1px solid var(--tr-line);padding-top:10px;font-size:12px;gap:5px}
-.tr-dialog footer{border-top:1px solid var(--tr-line);margin-top:12px;padding:10px 0 0 6px;font-size:13px;font-weight:550}
-.tr-dialog footer>div{flex:1}
-.tr-dialog footer button{padding:7px 18px;font-size:14px}
-@media(max-width:900px){
- .tr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .tr-grid nav,.tr-grid aside{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}
- .tr-grid aside{border:none;padding:0}.tr-grid aside>div{flex:1;min-width:145px}
- .tr-dialog footer{flex-wrap:wrap}.tr-dialog footer>div{flex-basis:85%}
+.tr-control {
+  display: grid;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  color: #11182a;
+  font-size: 13px;
+  font-weight: 700;
 }
-@media(max-width:530px){.tr-grid{grid-template-columns:1fr}.tr-grid section{align-items:stretch}.tr-grid nav button{width:50%;font-size:12px}}
-
-.tr-grid .mantine-Radio-icon{width:55%;height:55%}
-.tr-calendar button[data-weekend]:not([data-selected]):not(:disabled){color:inherit}
+.fr-tools:has(> .tr-control) {align-items:flex-end}
+.tr-control button.tr-trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 10px;
+  min-height: 35px;
+  background: white;
+  color: inherit;
+  border: 1px solid #d9deea;
+  border-radius: 9px;
+  box-shadow: 0 1px 3px #17355d0c;
+  cursor: pointer;
+  font: 600 12.5px/1.35 "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.tr-control .tr-trigger svg {width:17px;height:17px;flex:none}
+.tr-control .tr-trigger svg:last-child {width:15px;margin-left:auto}
+.tr-control .tr-trigger:is(:focus-visible,:hover,[aria-expanded=true]) {
+  border-color:#e60060;
+  box-shadow:0 0 0 1px #e600602b;
+}
+.tr-dialog.mantine-Popover-dropdown {
+  --tr-accent:#d20054;
+  --tr-tint:#ffe6f1;
+  --tr-line:#e5e8f1;
+  max-width:calc(100vw - 16px);
+  border-radius:14px;
+  padding:12px;
+  background:white;
+  border:1px solid #dce1ec;
+  box-shadow:0 12px 35px #15244c24, 0 2px 6px #15244c0d;
+  color:#101527;
+  font:550 12.5px/1.35 "Segoe UI",sans-serif;
+  letter-spacing:-.015em;
+}
+.tr-grid {display:grid;grid-template-columns:130px 1fr 146px}
+.tr-grid[data-dates-only=true] {grid-template-columns:130px 1fr}
+.tr-grid nav, .tr-grid aside {display:flex;flex-direction:column;min-width:0}
+.tr-grid nav {padding-right:9px;justify-content:space-between;border-right:1px solid var(--tr-line)}
+.tr-grid nav button, .tr-dialog footer button {
+  font:inherit;
+  letter-spacing:inherit;
+  font-weight:650;
+  cursor:pointer;
+  color:inherit;
+  background:none;
+  border:0;
+  border-radius:8px;
+  white-space:nowrap;
+  padding:6px 7px;
+}
+.tr-grid nav button, .tr-summary, .tr-dialog footer {display:flex;align-items:center;gap:7px}
+.tr-grid nav button:hover {background:#f6f7fb}
+.tr-grid nav button[aria-pressed=true] {background:var(--tr-tint);color:var(--tr-accent)}
+.tr-grid nav svg, .tr-grid aside svg, .tr-summary svg {width:16px;height:16px;flex:none;stroke-width:2}
+.tr-dialog button:disabled {opacity:.45;cursor:default}
+.tr-calendar {display:flex;justify-content:center;align-items:start}
+.tr-calendar .mantine-DatePicker-calendarHeader {margin-bottom:3px}
+.tr-calendar .mantine-DatePicker-calendarHeaderLevel {font-size:14px;font-weight:750}
+.tr-calendar .mantine-DatePicker-weekday {color:#192039;font-size:12px;font-weight:650;padding:4px 0}
+.tr-calendar .mantine-DatePicker-month {border-spacing:0;border-collapse:collapse}
+.tr-calendar .mantine-DatePicker-day {
+  width:31px;height:29px;font-size:12.5px;font-weight:600;
+  color:inherit;border-radius:50%;
+}
+.tr-calendar .mantine-DatePicker-day[data-outside] {color:#8e96ab}
+.tr-calendar .mantine-DatePicker-day[data-in-range] {background:var(--tr-tint);border-radius:0}
+.tr-calendar .mantine-DatePicker-monthCell:first-child [data-in-range]:not([data-selected]) {border-radius:12px 0 0 12px}
+.tr-calendar .mantine-DatePicker-monthCell:last-child [data-in-range]:not([data-selected]) {border-radius:0 12px 12px 0}
+.tr-calendar .mantine-DatePicker-day[data-selected] {
+  color:white; background:#e5005b; border-radius:50%;font-weight:750;
+}
+.tr-calendar .mantine-DatePicker-day:not(:disabled,[data-selected]):hover {background:#ffd1e6}
+.tr-grid aside {padding:4px 0 0 11px;gap:14px;border-left:1px solid var(--tr-line)}
+.tr-grid aside strong {font-size:14px}
+.tr-grid .mantine-TimePicker-label {color:#101527;font-size:12px;font-weight:650;margin-bottom:4px}
+.tr-grid .mantine-TimePicker-input {
+  height:34px;
+  border:1px solid #dce2ee;
+  background:#fafbfe;
+  font-size:12.5px;
+  font-weight:650;
+  color:#101527;
+}
+.tr-grid .mantine-TimePicker-input:focus-within {border-color:var(--tr-accent)}
+.tr-grid .mantine-TimePicker-section {color:#232b44}
+.tr-grid .mantine-TimePicker-control[data-active] {background:var(--tr-accent);color:white}
+.tr-dialog footer {margin-top:10px;padding-top:10px;border-top:1px solid var(--tr-line)}
+.tr-summary {min-height:34px;padding:5px 8px;flex:1;gap:5px;background:var(--tr-tint);border-radius:8px;font-size:11.5px}
+.tr-summary svg, .tr-summary strong {color:var(--tr-accent)}
+.tr-summary b {margin-right:3px;font-weight:750}
+.tr-dialog footer button {min-height:34px;padding:6px 13px;border:1px solid #dce1eb}
+.tr-dialog footer button:last-child {background:linear-gradient(135deg,#ed0060,#c5004d);color:white;border-color:transparent}
+.tr-dialog footer button:hover {border-color:var(--tr-accent);filter:brightness(.95)}
+@media (max-width:570px) {
+  .tr-dialog.mantine-Popover-dropdown {width: min(380px,calc(100vw - 16px)) !important}
+  .tr-grid {grid-template-columns:1fr 132px}
+  .tr-grid[data-dates-only=true] {grid-template-columns:1fr}
+  .tr-grid nav {grid-column:1/-1;flex-direction:row;flex-wrap:wrap;border:0;padding:0 0 8px;justify-content:start}
+  .tr-grid nav button {padding:5px 7px;font-size:12px}
+  .tr-grid nav button svg {display:none}
+  .tr-calendar .mantine-DatePicker-day {width:29px}
+  .tr-grid aside {padding-left:5px}
+  .tr-dialog footer {flex-wrap:wrap;justify-content:end}
+  .tr-summary {flex-basis:100%}
+}
+@media (max-width:375px) {
+  .tr-grid {grid-template-columns:1fr}
+  .tr-grid aside {flex-direction:row;gap:8px;padding:5px 0 0;border:0}
+  .tr-grid aside strong {display:none}
+  .tr-grid aside>div {flex:1;min-width:0}
+}
+@media (max-height:520px) {
+  .tr-dialog.mantine-Popover-dropdown {max-height:calc(100dvh - 20px);overflow:auto}
+}

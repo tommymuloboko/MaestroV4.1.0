@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {
   Card,
   Group,
@@ -16,11 +18,12 @@ import { Screen } from '@/layouts/Screen';
 import { useFuelPrices } from '../api/forecourt.hooks';
 
 export function FuelPricesScreen() {
+  useUiLanguage();
   const { data, isLoading, isError, error, refetch, isFetching } = useFuelPrices();
 
   if (isLoading) {
     return (
-      <Screen title="Fuel Prices">
+      <Screen title={uiText('nav.fuelPrices')}>
         <Center h={300}>
           <Loader size="lg" />
         </Center>
@@ -30,9 +33,9 @@ export function FuelPricesScreen() {
 
   if (isError) {
     return (
-      <Screen title="Fuel Prices">
-        <Alert icon={<IconAlertCircle size={16} />} color="red" title="Error loading fuel prices">
-          {(error as Error)?.message || 'Could not connect to PTS-2 controller'}
+      <Screen title={uiText('nav.fuelPrices')}>
+        <Alert icon={<IconAlertCircle size={16} />} color="red" title={uiText('forecourt.fuelPrices.errorLoading')}>
+          {(error as Error)?.message || uiText('forecourt.fuelPrices.couldNotConnect')}
         </Alert>
       </Screen>
     );
@@ -42,37 +45,28 @@ export function FuelPricesScreen() {
 
   return (
     <Screen
-      title="Fuel Prices"
+      title={uiText('nav.fuelPrices')}
       actions={
         <Button
           variant="light"
           leftSection={<IconRefresh size={16} />}
           onClick={() => refetch()}
           loading={isFetching}
-        >
-          Refresh
-        </Button>
+        >{uiText('common.refresh')}</Button>
       }
     >
       <Stack gap="md">
         <Group gap="xs">
-          <Text size="sm" c="dimmed">
-            Live prices from PTS-2 controller
-          </Text>
+          <Text size="sm" c="dimmed">{uiText('forecourt.fuelPrices.liveFromPts')}</Text>
           {data?.timestamp && (
-            <Badge size="sm" variant="light" color="blue">
-              Updated: {new Date(data.timestamp).toLocaleTimeString()}
+            <Badge size="sm" variant="light" color="blue">{uiText('forecourt.fuelPrices.updated') + ' '}{new Date(data.timestamp).toLocaleTimeString()}
             </Badge>
           )}
-          <Badge size="sm" variant="light" color="gray">
-            Auto-refresh: 30s
-          </Badge>
+          <Badge size="sm" variant="light" color="gray">{uiText('forecourt.fuelPrices.autoRefresh')}</Badge>
         </Group>
 
         {fuelGrades.length === 0 ? (
-          <Alert icon={<IconAlertCircle size={16} />} color="yellow">
-            No fuel grades configured on the PTS-2 controller
-          </Alert>
+          <Alert icon={<IconAlertCircle size={16} />} color="yellow">{uiText('forecourt.fuelPrices.noGrades')}</Alert>
         ) : (
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 4 }} spacing="md">
             {fuelGrades.map((fg) => (
@@ -91,8 +85,7 @@ export function FuelPricesScreen() {
                       <Text fw={600} size="md">
                         {fg.Name || `Grade ${fg.Id}`}
                       </Text>
-                      <Text size="xs" c="dimmed">
-                        ID: {fg.Id}
+                      <Text size="xs" c="dimmed">{uiText('ui.ID') + ' '}{fg.Id}
                       </Text>
                     </div>
                   </Group>
@@ -100,11 +93,9 @@ export function FuelPricesScreen() {
 
                 <Card.Section withBorder inheritPadding py="sm">
                   <Group justify="space-between">
-                    <Text size="sm" c="dimmed">
-                      Price per litre
-                    </Text>
+                    <Text size="sm" c="dimmed">{uiText('forecourt.fuelPrices.pricePerLitre')}</Text>
                     <Text size="xl" fw={700} c={getGradeColor(fg.Id)}>
-                      K{Number(fg.Price).toFixed(2)}
+                      {stationCurrency.symbol}{Number(fg.Price).toFixed(2)}
                     </Text>
                   </Group>
                 </Card.Section>

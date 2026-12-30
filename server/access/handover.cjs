@@ -7,15 +7,8 @@ function check(ok,message){
   if(!ok) throw Object.assign(new Error(message),{status:409});
 }
 const positive=n=>Number.isFinite(n)&&n>=0;
-function litres(curve,mm,capacity){
-  check(Array.isArray(curve)&&curve.length>=2&&curve.every((p,i)=>Array.isArray(p)&&p.length===2&&
-    p.every(positive)&&p[1]<=capacity&&(!i||(p[0]>curve[i-1][0]&&p[1]>curve[i-1][1]))),'Check the tank calibration chart');
-  check(positive(mm)&&mm>=curve[0][0]&&mm<=curve.at(-1)[0],'Dip outside calibration chart');
-  const i=Math.max(1,curve.findIndex(p=>p[0]>=mm));
-  const [x,y]=curve[i-1], [end,v]=curve[i];
-  return Math.round((y+(mm-x)*(v-y)/(end-x))*1000)/1000;
-}
-
+const {lookup,closing}=require('./calibration-engine.cjs')
+const {tanks:registered,calibrated}=require('./calibration.cjs')
 async function snapshot(c,a){
   const args=[a.current,a.company_id];
   const {rows}=await c.query(`SELECT s.*,coalesce(u.full_name,u.username) cashier,h.snapshot previous
@@ -25,13 +18,13 @@ async function snapshot(c,a){
   const {previous,...shift}=rows[0];
   // Attendants are identified from the transactions for each shift.
   const attendants=[];
-  const tanks=(await c.query(`SELECT t.id,pts2_tank_id number,fuel_grade grade,capacity_liters::float capacity,
-    m.curve,m.initial_mm::float initial FROM tanks t LEFT JOIN maestro_tank_charts m ON m.tank_id=t.id
-    WHERE station_id=$1 AND is_active ORDER BY pts2_tank_id,t.id`,[a.current])).rows;
+  const tanks=(await registered(c,a,true)).map(calibrated);
   for(const t of tanks){
     const old=previous?.tanks.find(r=>r.id===t.id);
-    t.opening=old?.dip??t.initial;
-    t.stock=old?.litres??(t.curve&&t.opening!=null?litres(t.curve,t.opening,t.capacity):null);
+    const first=shift.opening_tanks?.[t.id];
+    t.opening=old?.closingDip??old?.dip??first?.mm??t.initial;
+    t.openingVersion=old?old.version:first?.version??t.version;
+    t.stock=old?.litres??first?.litres??lookup(t,t.opening)?.litres??null;
   }
   const pumps=(await c.query('SELECT id,pts2_pump_id number FROM pumps WHERE station_id=$1 AND is_active ORDER BY pts2_pump_id,id',[a.current])).rows;
   for(const p of pumps){
@@ -50,6 +43,10 @@ async function snapshot(c,a){
   const {rows:[{unpaid}]}=await c.query(`SELECT count(*)::int unpaid FROM pump_report_transactions p
     WHERE ${ticketScope} AND ${ticketPaid} IS NOT TRUE`,[...args,shift.start_datetime]);
   const result={unpaid,held,carts,shift,attendants,tanks,pumps,...sales,reader:a.name,readerId:a.id};
+  if(process.env.MAESTRO_CUSTOMERS_SHARED==='1'){
+    const {rows}=await c.query("SELECT posting FROM maestro_customer_journal WHERE company=$1 AND station=$2 AND posting->>'shift'=$3",[a.company_id,a.current,shift.id]);
+    if(rows.length)result.customerSettlements=require('./customer-engine.cjs').settlements(rows.map(r=>r.posting));
+  }
   return {...result,version:createHash('sha256').update(JSON.stringify(result)).digest('hex')};
 }
 
@@ -62,18 +59,29 @@ async function close(c,a,b){
   check(s.version===b.version&&s.shift.id===b.id,'Shift or sales changed. Refresh and review again.');
   check(s.tanks.length&&s.pumps.length&&s.currencies<=1,'Check operational tanks, pumps and sales currency');
   const now=(await c.query('SELECT clock_timestamp() AS at')).rows[0].at;
+  const sales=(await c.query(`SELECT fuel_grade_name grade,volume::float volume,
+    coalesce(to_jsonb(p)->>'tank_id',to_jsonb(p)->>'tank') tank FROM pump_report_transactions p
+    WHERE station_id=$1 AND company_id=$2 AND end_time>=$3 AND end_time<$4 AND volume>0`,
+    [a.current,a.company_id,s.shift.start_datetime,now])).rows
   for(const t of s.tanks){
+    t.sold=0
+    for(const row of sales){
+      const matching=s.tanks.filter(x=>row.tank?x.id===row.tank||String(x.number)===row.tank:x.grade?.trim().toLowerCase()===row.grade?.trim().toLowerCase())
+      if(!matching.length||matching.length>1&&matching.includes(t)){t.sold=null;break}
+      if(matching[0]===t)t.sold+=row.volume
+    }
     const r=b.readings?.[t.id];
+    if(t.stock==null){
+      t.opening=r?.initial;
+      t.stock=lookup(t,t.opening)?.litres;
+      check(positive(t.stock),'Enter the initial opening dip for tank '+t.number);
+    }
     check(t.grade&&t.capacity>0&&positive(t.opening)&&r&&positive(r.water)&&r.water<=r.dip&&
       ['Manual','ATG'].includes(r.source)&&typeof r.remarks==='string'&&r.remarks.length<=500,'Check tank '+t.number);
     const time=Date.parse(r.time);
     check(time>=+s.shift.start_datetime&&time<=+now&&(r.source!=='ATG'||+now-time<=900000),'Check reading time for tank '+t.number);
-    if(r.manualDip!=null){
-      check(r.source==='ATG'&&positive(r.manualDip),'Check comparison dip for tank '+t.number);
-      t.manualDip=r.manualDip;
-      t.manualLitres=litres(t.curve,r.manualDip,t.capacity);
-    }
-    Object.assign(t,{dip:r.dip,litres:litres(t.curve,r.dip,t.capacity),water:r.water,time:new Date(time),source:r.source,remarks:r.remarks});
+    const result=closing(t,r)
+    Object.assign(t,result,{closingDip:result.manualDip,dip:r.dip,water:r.water,time:new Date(time),source:r.source,remarks:r.remarks});
   }
   for(const p of s.pumps){
     const total=b.totals?.[p.id];
@@ -129,16 +137,18 @@ async function handle(db,a,path,b){
         meters[p.id]=value;
       }
       check(s.pumps.length,'No active pumps');
-      await c.query('UPDATE shifts SET opening_meters=$2 WHERE id=$1',[b.id,meters]);
+      const readings={}
+      for(const t of s.tanks){
+        const input=b.readings?.[t.id]??{mm:t.initial,version:t.version}
+        const value=lookup(t,input.mm)
+        check(t.version&&t.version===input.version&&value,'Check opening dip and version for tank '+t.number)
+        readings[t.id]={mm:input.mm,version:t.version,litres:value.litres}
+      }
+      await c.query('UPDATE shifts SET opening_meters=$2,opening_tanks=$3 WHERE id=$1',[b.id,meters,readings]);
       return {saved:true};
     }
     if(path==='/handover/close')return close(c,a,b);
-    if(path==='/handover/charts'){
-      const {rows}=await c.query(`SELECT t.id,t.pts2_tank_id number,t.fuel_grade grade,t.capacity_liters::float capacity,
-        m.curve,m.initial_mm::float initial FROM tanks t LEFT JOIN maestro_tank_charts m ON m.tank_id=t.id
-        WHERE t.station_id=$1 AND t.is_active ORDER BY t.pts2_tank_id`,[a.current]);
-      return {tanks:rows};
-    }
+    if(path==='/handover/charts')return {tanks:(await registered(c,a)).map(calibrated)};
     if(path==='/handover/chart-test'){
       const start=Date.parse(b.start),end=Date.parse(b.end);
       check(start<end&&end-start<=31*86400000,'Choose a period of up to 31 days.');
@@ -159,14 +169,6 @@ async function handle(db,a,path,b){
         WHERE station_id=$1 AND company_id=$2 AND end_time>$3 AND end_time<=$4 AND volume>0
         GROUP BY 1,2,3 ORDER BY 1,2,3`,[a.current,a.company_id,rows[0].time,rows[1].time])).rows;
       return {opening:rows[0],closing:rows[1],lines};
-    }
-    if(path==='/handover/chart'){
-      const tank=(await c.query('SELECT capacity_liters::float capacity FROM tanks WHERE station_id=$1 AND id=$2 AND is_active',[a.current,b.id])).rows[0];
-      check(tank,'Unknown tank');
-      litres(b.curve,b.initial,tank.capacity);
-      await c.query(`INSERT INTO maestro_tank_charts(tank_id,curve,initial_mm) VALUES($1,$2,$3)
-        ON CONFLICT(tank_id) DO UPDATE SET curve=excluded.curve,initial_mm=excluded.initial_mm`,[b.id,JSON.stringify(b.curve),b.initial]);
-      return {saved:true};
     }
     if(path==='/handover/deposit'){
       check([b.bank,b.reference,b.depositedBy].every(v=>typeof v==='string'&&v.trim()&&v.length<=150)&&positive(b.amount)&&b.amount>0,'Check deposit details');
@@ -204,4 +206,4 @@ async function handle(db,a,path,b){
       JOIN shifts s ON h.shift_id=s.id WHERE station_id=$1 AND company_id=$2 ORDER BY end_datetime DESC`,[a.current,a.company_id])).rows};
   });
 }
-module.exports={handle,litres};
+module.exports={handle};

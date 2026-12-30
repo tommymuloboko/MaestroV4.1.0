@@ -1,3 +1,5 @@
+import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * ShiftCashUpModal - Whole-shift cash-up window.
  *
@@ -73,7 +75,7 @@ interface ShiftCashUpModalProps {
 // ─── Helpers ────────────────────────────────────────────────────
 
 function fmt(v: number) {
-  return `K ${v.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${stationCurrency.symbol} ${v.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function fmtDate(iso: string | null) {
@@ -244,7 +246,7 @@ export function ShiftCashUpModal({
           <Text fw={800} size="lg">{t('shifts.cashUp.title')}</Text>
           {shift && (
             <Text size="xs" c="dimmed">
-              {fmtDate(shift.start_datetime)} - {shift.end_datetime ? fmtDate(shift.end_datetime) : 'ongoing'}
+              {fmtDate(shift.start_datetime)} - {shift.end_datetime ? fmtDate(shift.end_datetime) : uiText('ui.ongoing')}
             </Text>
           )}
         </Stack>
@@ -299,8 +301,7 @@ export function ShiftCashUpModal({
           {pumpTotals.length > 0 && (
             <Group gap="md" mt="xs" wrap="wrap">
               {pumpTotals.map((p) => (
-                <Badge key={p.pump} variant="light" color="gray" size="sm">
-                  Pump {p.pump}: {fmt(Number(p.total_amount))}
+                <Badge key={p.pump} variant="light" color="gray" size="sm">{uiText('common.pump') + ' '}{p.pump}: {fmt(Number(p.total_amount))}
                 </Badge>
               ))}
             </Group>
@@ -356,7 +357,7 @@ export function ShiftCashUpModal({
                 <Table.Td>
                   <NumberInput
                     placeholder="0.00"
-                    prefix="K "
+                    prefix={`${stationCurrency.symbol} `}
                     decimalScale={2}
                     min={0}
                     value={mobile}
@@ -378,7 +379,7 @@ export function ShiftCashUpModal({
                 <Table.Td>
                   <NumberInput
                     placeholder="0.00"
-                    prefix="K "
+                    prefix={`${stationCurrency.symbol} `}
                     decimalScale={2}
                     min={0}
                     value={card}
@@ -400,7 +401,7 @@ export function ShiftCashUpModal({
                 <Table.Td>
                   <NumberInput
                     placeholder="0.00"
-                    prefix="K "
+                    prefix={`${stationCurrency.symbol} `}
                     decimalScale={2}
                     min={0}
                     value={account}
@@ -434,8 +435,7 @@ export function ShiftCashUpModal({
                 <Table.Td ta="right" fw={800} c="violet">
                   <Text size="sm" fw={800}>{fmt(declaredTotal)}</Text>
                   {Math.abs(declaredTotal - totalPtsSales) > 0.005 && (
-                    <Text size="xs" c="red">
-                      PTS: {fmt(totalPtsSales)} (Δ {fmt(declaredTotal - totalPtsSales)})
+                    <Text size="xs" c="red">{uiText('ui.PTS') + ' '}{fmt(totalPtsSales)} (Δ {fmt(declaredTotal - totalPtsSales)})
                     </Text>
                   )}
                 </Table.Td>
@@ -486,7 +486,7 @@ export function ShiftCashUpModal({
                     <Table.Td>
                       <NumberInput
                         placeholder="0.00"
-                        prefix="K "
+                        prefix={`${stationCurrency.symbol} `}
                         decimalScale={2}
                         min={0}
                         value={exp.amount}

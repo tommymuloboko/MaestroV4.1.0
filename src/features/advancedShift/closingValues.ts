@@ -7,7 +7,7 @@ export const paymentLabels = {
 };
 export type Payments = Record<keyof typeof paymentLabels, number>;
 export const paymentKeys = Object.keys(paymentLabels) as (keyof Payments)[];
-export type Dips = Record<string, { height?: number; litres?: number }>;
+export type Dips = Record<string, { height?: number; litres?: number; version?:number;chartTank?:string;tolerance?:number;remarks?:string }>;
 export interface AtgReading {
   tank_id: string;
   name: string;
@@ -45,7 +45,8 @@ export function completePayments(values: Partial<Payments>): values is Payments 
 export function completeDips(tanks: Tank[], dips: Dips) {
   return tanks.length > 0 && tanks.every(tank => {
     const dip = dips[tank.id];
-    return valid(dip?.height) && valid(dip?.litres) && (!tank.capacity || dip.litres <= tank.capacity);
+    return !!dip?.version && !!dip.chartTank && (!!dip.remarks?.trim() ||
+      !['offline','sensor_fault'].includes(tank.status)&&Math.abs(tank.currentVolume-(dip.litres??0))<=(dip.tolerance??0)) && valid(dip?.height) && valid(dip?.litres) && (!tank.capacity || dip.litres <= tank.capacity);
   });
 }
 
@@ -59,7 +60,8 @@ export function closingEntries(tanks: Tank[], dips: Dips) {
         && Number.isFinite(tank.productHeight) && Number.isFinite(tank.currentVolume),
       atg_product_height_mm: tank.productHeight ?? 0, atg_volume_litres: tank.currentVolume,
       atg_temperature_c: tank.temperature ?? 0, manual_height_mm: dip.height!,
-      manual_volume_litres: dip.litres!, variance_litres: tank.currentVolume - dip.litres!,
+      manual_volume_litres: dip.litres!, variance_litres: dip.litres! - tank.currentVolume,
+      chart_version:dip.version, chart_tank_id:dip.chartTank, remarks:dip.remarks, atg_time:tank.lastUpdated,
     };
   });
 }

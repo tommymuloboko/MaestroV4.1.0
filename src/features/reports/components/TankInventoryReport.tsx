@@ -1,5 +1,7 @@
+import { appendReportTotals } from '../reportLanguage';
+import { uiText } from '@/lib/i18n';
 import { GradeTotals } from '../components/GradeTotals';
-import { gradeTotals,appendTotals } from '../gradeTotals';
+import { gradeTotals } from '../gradeTotals';
 import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -140,7 +142,7 @@ export function TankInventoryReport() {
 
   const gradeSummary=gradeTotals(latestByTank.map(m=>({fuel_grade:m.FuelGradeName,volume:m.ProductVolume})),'Latest stock by grade');
   const handleExportCsv = () => {
-    downloadCsv(appendTotals(generateCsv(data, [
+    downloadCsv(appendReportTotals(generateCsv(data, [
         { header: 'DateTime', accessor: (r) => r.DateTime },
         { header: 'Tank', accessor: (r) => r.Tank },
         { header: 'Fuel Grade', accessor: (r) => r.FuelGradeName },
@@ -192,7 +194,7 @@ export function TankInventoryReport() {
                       <IconDroplet size={18} />
                     </ThemeIcon>
                     <Stack gap={0}>
-                      <Text fw={700} size="sm">Tank {m.Tank}</Text>
+                      <Text fw={700} size="sm">{uiText('common.tank') + ' '}{m.Tank}</Text>
                       <Badge size="xs" variant="light" color={fuelBadgeColor(m.FuelGradeName)}>
                         {m.FuelGradeName}
                       </Badge>
@@ -214,19 +216,18 @@ export function TankInventoryReport() {
                   mb={6}
                 />
                 <Group justify="space-between">
-                  <Text size="xs" c="dimmed">{m.TankFillingPercentage}% full</Text>
+                  <Text size="xs" c="dimmed">{m.TankFillingPercentage}{uiText('ui.full')}</Text>
                   <Group gap={4}>
                     <IconTemperature size={12} color="var(--mantine-color-dimmed)" />
                     <Text size="xs" c="dimmed">{m.Temperature}°C</Text>
                   </Group>
                 </Group>
                 {m.WaterVolume > 0 && (
-                  <Text size="xs" c="red" mt={4}>Water detected: {m.WaterVolume} L</Text>
+                  <Text size="xs" c="red" mt={4}>{uiText('ui.Water_detected') + ' '}{m.WaterVolume} L</Text>
                 )}
-                <Text size="xs" c="dimmed" mt={4}>
-                  Ullage: {m.ProductUllage.toLocaleString()} L · Height: {m.ProductHeight} mm
+                <Text size="xs" c="dimmed" mt={4}>{uiText('ui.Ullage') + ' '}{m.ProductUllage.toLocaleString()}{' ' + uiText('ui.L_Height') + ' '}{m.ProductHeight} mm
                 </Text>
-                <Text size="xs" c="dimmed">Updated: {formatDateTime(m.DateTime)}</Text>
+                <Text size="xs" c="dimmed">{uiText('forecourt.fuelPrices.updated') + ' '}{formatDateTime(m.DateTime)}</Text>
               </Paper>
             ))}
           </SimpleGrid>
@@ -245,8 +246,8 @@ export function TankInventoryReport() {
             <Table striped highlightOnHover fz="sm" withTableBorder>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>DateTime</Table.Th>
-                  <Table.Th>Tank</Table.Th>
+                  <Table.Th>{uiText('tank.datetime')}</Table.Th>
+                  <Table.Th>{uiText('common.tank')}</Table.Th>
                   <Table.Th>{t('common.fuel')}</Table.Th>
                   <Table.Th>{t('common.status')}</Table.Th>
                   <Table.Th ta="right">{t('reports.tankInventory.volumeL')}</Table.Th>
@@ -261,7 +262,7 @@ export function TankInventoryReport() {
                 {data.map((row, i) => (
                   <Table.Tr key={`${row.Tank}-${row.DateTime}-${i}`}>
                     <Table.Td>{formatDateTime(row.DateTime)}</Table.Td>
-                    <Table.Td><Badge variant="light" color="gray">Tank {row.Tank}</Badge></Table.Td>
+                    <Table.Td><Badge variant="light" color="gray">{uiText('common.tank') + ' '}{row.Tank}</Badge></Table.Td>
                     <Table.Td>
                       <Badge variant="light" color={fuelBadgeColor(row.FuelGradeName)}>
                         {row.FuelGradeName}

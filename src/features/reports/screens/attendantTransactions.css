@@ -1,0 +1,100 @@
+.att-sales {
+  --berry:#c4004b;--border:var(--mantine-color-default-border);--paper:var(--mantine-color-body);
+  display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(10px,1.5vh,18px);
+  font-size:14px;container-type:inline-size;
+}
+.att-sales header,.att-sales footer,.as-tools,.as-tools>div,.as-table td span,.as-stats>div,
+.att-sales header button,.as-search {display:flex;align-items:center;gap:10px}
+.att-sales header{gap:14px;box-shadow:none}
+.att-sales :is(.as-table,.as-tools,.as-stats){padding:0}
+.att-sales :is(.as-tools,.as-stats){background:transparent}
+.att-sales header>svg{width:44px;height:44px;color:var(--berry)}
+.att-sales h1{margin:0;font-size:clamp(25px,2.55cqw,35px);letter-spacing:-.8px;font-weight:900;line-height:1.18}
+.att-sales header p{margin:3px 0 0;font-size:15px}
+.att-sales :is(button,input){font:inherit}
+.att-sales header button,.as-tools>div[aria-label="Tag status"] button,.as-tools>div[aria-label="Time order"] button{
+  border:1px solid var(--border);background:var(--paper);border-radius:9px;min-height:38px;padding:5px 15px;font-weight:650;
+  box-shadow:0 2px 4px #141e410a;cursor:pointer;color:inherit
+}
+.att-sales header button{margin-left:auto;font-size:13px;white-space:nowrap}
+.att-sales header button svg{width:16px;height:16px;color:#119044}
+.att-sales header button:disabled{cursor:default;opacity:.7}
+.as-period,.as-stats>div,.as-table,.att-sales footer{
+  background:var(--paper);border:1px solid var(--border);border-radius:14px;box-shadow:0 3px 8px #17244209
+}
+.as-period{display:grid;grid-template-columns:1fr 1fr .74fr .74fr 2fr;align-items:end;gap:1.45cqw;padding:12px 16px}
+.as-period label{font-size:13px;font-weight:720;display:grid;gap:4px;min-width:0}
+.as-period input{width:100%;min-width:0;border:1px solid var(--border);border-radius:9px;background:var(--paper);color:inherit;
+  height:39px;padding:0 11px;font-size:14px;font-weight:500;outline-color:var(--berry)}
+.as-search{position:relative;padding-left:1.5cqw;border-left:1px solid var(--border)}
+.as-search svg{width:18px;height:18px;position:absolute;margin-left:10px;pointer-events:none}
+.as-search input{padding-left:35px}
+.as-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.35cqw}
+.as-stats>div{--tint:#e40058;position:relative;padding:1.15cqw;overflow:hidden;gap:1.1cqw;font-weight:560}
+.as-stats>div:nth-child(2){--tint:#0099e8}
+.as-stats>div:nth-child(3){--tint:#52617a}
+.as-stats>div:nth-child(4){--tint:#14952f}
+.as-stats>div:after{content:"";position:absolute;width:55%;height:65%;bottom:-1px;right:-1px;
+  background:radial-gradient(ellipse 100% 100% at 0 0,transparent 98%,var(--tint) 99%);pointer-events:none}
+.as-stats span{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--tint) 10%,transparent);color:var(--tint);
+  width:clamp(40px,5cqw,70px);aspect-ratio:1;flex-shrink:0}
+.as-stats span svg{width:52%;height:52%}
+.as-stats strong{display:block;font-size:clamp(20px,2.18cqw,32px);font-weight:850;line-height:1.25;letter-spacing:-.6px;overflow-wrap:anywhere}
+.as-stats b{margin-left:auto;background:#078431;color:white;border-radius:20px;font-size:12px;padding:3px 8px;z-index:1}
+.as-tools{flex-wrap:wrap;gap:18px}
+.as-tools>div:nth-child(2){border-left:1px solid var(--border);padding-left:18px}
+.as-tools>div[aria-label="Tag status"] button[aria-pressed=true]{background:linear-gradient(115deg,#de0058,#ab003c);border-color:transparent;color:white}
+.as-tools>div[aria-label="Time order"] button[aria-pressed=true]{border-color:var(--berry);color:var(--berry)}
+.as-tools .ml-grid-tools{margin:0 0 0 auto}
+.as-table{overflow:auto}
+.as-table tbody tr:nth-child(odd){background:var(--paper)}
+.as-table table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:clamp(12px,1.05cqw,15px)}
+.as-table :is(td,th){padding:clamp(6px,.92vh,11px) .76cqw}
+.as-table :is(td,th):is(:nth-child(6),:nth-child(7),:nth-child(8)){text-align:right}
+.as-table th{background:color-mix(in srgb,#ed2877 15%,var(--paper));font-weight:750}
+.as-table td{border-top:1px solid color-mix(in srgb,#e80059 9%,var(--paper))}
+.as-table tr:nth-child(even){background:color-mix(in srgb,#f50065 4%,var(--paper))}
+.as-table tbody tr:hover{background:color-mix(in srgb,#f50065 8%,var(--paper))}
+.as-table td span{width:fit-content;gap:6px}
+.as-table td svg{width:16px;height:16px}
+.as-table td:nth-child(2),.as-table td:nth-child(4){font-weight:650}
+.as-table td:nth-child(4) svg{color:var(--berry)}
+.as-table :is(.as-tag,.as-grade){padding:3px 8px;background:color-mix(in srgb,#7588a8 13%,var(--paper));border-radius:10px;font-weight:650}
+.as-table .diesel{background:#d8eeff;color:#005aa3}
+.as-table .petrol{background:#e0f8d2;color:#216904}
+.as-table td b{font-weight:820}
+.as-table p{padding:32px;text-align:center}
+.att-sales footer{justify-content:space-between;flex-wrap:wrap;padding:14px;font-size:13px;font-weight:600}
+@container(max-width:1150px){
+ .as-table td:nth-child(n+9) svg{display:none}
+ .as-table :is(td,th){padding-inline:5px}
+ .as-period input{font-size:13px;padding-inline:6px}
+ .as-search input{padding-left:32px}
+ .as-stats>div{gap:8px}
+ .as-stats>div:nth-child(4){font-size:13px}
+}
+@container(max-width:920px){
+ .as-period{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ .as-search{grid-column:1/-1;border:0;padding-left:0}
+ .as-stats{grid-template-columns:1fr 1fr}
+ .as-stats>div{padding:12px}
+ .as-tools{gap:9px}
+ .as-tools>div:nth-child(2){padding-left:9px}
+}
+@container(max-width:610px){
+ .as-period{grid-template-columns:1fr 1fr}
+ .att-sales header>svg,.as-stats b{display:none}
+ .as-tools>div:nth-child(2){border:0;padding:0}
+ .as-tools .ml-grid-tools{margin:0}
+}
+@media(max-height:800px){
+ .att-sales{gap:8px}
+ .att-sales header p{font-size:13px}
+ .as-period,.att-sales footer{padding:8px 12px}
+ .as-period input{height:34px}
+ .as-stats>div{padding-block:9px}
+ .as-table :is(td,th){padding-block:7px}
+}
+@container(min-width:1040px) and (max-width:1150px){
+ .as-table table{font-size:13px}
+}

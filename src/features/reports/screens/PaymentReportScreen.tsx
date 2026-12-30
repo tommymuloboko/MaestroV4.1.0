@@ -1,9 +1,12 @@
+import { reportNote } from '../reportLanguage';
+﻿import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {reportStart} from '../smartReportSearch';
 import { GradeTotals } from '../components/GradeTotals';
 import { amountRows,rowTotals } from '../gradeTotals';
 import { ReportPeriod } from '../components/ReportPeriod';
 import { type Range, inPeriod, periodLabel } from '../fuelData';
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link,useSearchParams } from 'react-router-dom';
 import { Alert,Loader } from '@mantine/core';
@@ -43,10 +46,11 @@ async function creditSheet(station:string,period:Range):Promise<Sheet>{
     if(batch.length<100 || seen.size===size)break;
     offset+=batch.length;
   }
-  return {headers:['Time','Reference','Account','Customer','Pump','Fuel','Litres','Amount (ZMW)'],rows};
+  return {headers:['Time','Reference','Account','Customer','Pump','Fuel','Litres',`Amount (${stationCurrency.code})`],rows};
 }
 
 export function PaymentReportScreen({report}:{report:PaymentReport}){
+  useUiLanguage();
   const {slug,title,description,icon:Icon}=report;
   const {user}=useAuth();
   const {stationName}=useStationConfig();
@@ -101,34 +105,34 @@ export function PaymentReportScreen({report}:{report:PaymentReport}){
   const refresh=()=>{setQuery('');setRevision(n=>n+1);};
   return <div className="fuel-reports" id="report-content">
     <div className="fr-head">
-      <div><Link className="no-print" to={'/reports?library=payments&day='+day}>← Payment Reports</Link>
-        <h1>{title}</h1><span>{description}</span></div>
+      <div><Link className="no-print" to={'/reports?library=payments&day='+day}>{uiText('ui.Payment_Reports')}</Link>
+        <h1>{uiLabel(title)}</h1><span>{uiLabel(description)}</span></div>
       <div className="fr-tools no-print">
         <ReportActions title={title} totals={[gradeSummary]} file={slug+'_'+source+'_'+(verified?'all':from+'_'+to)} disabled={!ready||result.isError||!rows.length}
           sheet={{headers:['Scope','Source','Period',...(sheet?.headers??[])],rows:rows.map(r=>[name,sources[source],scope,...r])}}/>
       </div>
     </div>
     <div className="fr-tools fr-box no-print">
-      <select aria-label="Payment source" value={source} onChange={e=>{setSource(e.target.value as Source);setQuery('');}}>
+      <select aria-label={uiText('ui.Payment_source')} value={source} onChange={e=>{setSource(e.target.value as Source);setQuery('');}}>
         {options.map(s=><option key={s} value={s}>{sources[s]}</option>)}
       </select>
       {!verified&&<>
         <ReportPeriod value={period} datesOnly={datesOnly} change={setPeriod}/>
       </>}
-      {slug!=='payment-summary'&&<input type="search" aria-label="Search payments" placeholder="Search payments…" value={query} onChange={e=>setQuery(e.target.value)}/>}
-      <button disabled={!ready||result.isFetching} onClick={()=>void result.refetch()}>Refresh</button>
+      {slug!=='payment-summary'&&<input type="search" aria-label={uiText('ui.Search_payments')} placeholder={uiText('ui.Search_payments_2')} value={query} onChange={e=>setQuery(e.target.value)}/>}
+      <button disabled={!ready||result.isFetching} onClick={()=>void result.refetch()}>{uiText('common.refresh')}</button>
     </div>
-    {!ready?<Alert>Select a station and a valid date range.</Alert>:result.isLoading?<Loader color="pink"/>:result.isError||!sheet?
-      <Alert color="red">Could not load these payment records. Refresh to retry.</Alert>:<>
+    {!ready?<Alert>{uiText('ui.Select_a_station_and_a_valid_date_range')}</Alert>:result.isLoading?<Loader color="pink"/>:result.isError||!sheet?
+      <Alert color="red">{uiText('ui.Could_not_load_these_payment_records_Refresh_to_retry')}</Alert>:<>
       {source==='local'&&data?.journal&&<PaymentEntry station={station} key={storageKey+revision+to} storageKey={storageKey} slug={slug} journal={data.journal} day={to}
         operator={user?.name||user?.username||'Unknown'} refresh={refresh}/>}
       <section className="fr-box">
         <h2><Icon/>{sources[source]} · {scope}</h2>
-        <p>{name}{source==='simulation'?' · Training data only. No funds were collected.':source==='local'?' · Manually recorded on this device.':device?' · Device-wide records exclude seeded examples.':''}</p>
-        {sheet.note&&<p>{sheet.note}</p>}
+        <p>{name}{source==='simulation'?' ' + uiText('ui.Training_data_only_No_funds_were_collected'):source==='local'?' ' + uiText('ui.Manually_recorded_on_this_device'):device?' ' + uiText('ui.Device_wide_records_exclude_seeded_examples'):''}</p>
+        {sheet.note&&<p>{reportNote(sheet.note??"")}</p>}
         <GradeTotals summary={gradeSummary}/>
-        {rows.length?<ReportTable sheet={{...sheet,rows}}/>:<p>No matching records for this source and period.</p>}
-        {source==='local'&&['payment-reconciliation','refunds'].includes(slug)&&<Link className="no-print" to={'/reports/payment-summary?day='+to+'&source=local'}>Open Payment Summary to record the original sale</Link>}
+        {rows.length?<ReportTable sheet={{...sheet,rows}}/>:<p>{uiText('ui.No_matching_records_for_this_source_and_period')}</p>}
+        {source==='local'&&['payment-reconciliation','refunds'].includes(slug)&&<Link className="no-print" to={'/reports/payment-summary?day='+to+'&source=local'}>{uiText('ui.Open_Payment_Summary_to_record_the_original_sale')}</Link>}
       </section>
     </>}
   </div>;

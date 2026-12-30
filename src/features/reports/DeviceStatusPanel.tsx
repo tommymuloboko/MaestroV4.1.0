@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import {ControllerCard} from './ControllerCard'
 import {controllerChanges,controllerLog,type ControllerReport} from './deviceStatus'
 import {ProbeCard} from './ProbeCard'
@@ -93,6 +94,7 @@ function useDeviceCheck(station:string){
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lusaka',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
 const stamp=(time?:number)=>time?clock.format(time):'—'
 export function DeviceStatus({request,station}:{request:Query,station:string}){
+  useUiLanguage();
  const {data,isFetching,isError,dataUpdatedAt,refetch}=useDeviceCheck(station)
  const [limit,setLimit]=useState(20)
  const match=(d:Device|Change)=>(!request.kinds.length||request.kinds.includes(d.kind))&&
@@ -117,16 +119,16 @@ export function DeviceStatus({request,station}:{request:Query,station:string}){
  return <section className="mq-devices">
    <div className="mq-response">
     <div>
-      <div className="mq-eyebrow"><IconActivity size={16}/>{request.historical?'Connection history':'Device status'}</div>
-      <h2>{!station?'Select a station':isError?'Unable to check devices':!data?'Checking device status...':answer.title}</h2>
-      {data&&!isError&&<small>{request.historical?(ranged?range.label:'Last 30 days')+' / ':''}Checked {stamp(dataUpdatedAt)} &middot; Zambia time &middot; Updates every 15s</small>}
+      <div className="mq-eyebrow"><IconActivity size={16}/>{request.historical?uiText('ui.Connection_history'):uiText('ui.Device_status')}</div>
+      <h2>{!station?uiText('ui.Select_a_station_2'):isError?uiText('ui.Unable_to_check_devices'):!data?uiText('ui.Checking_device_status'):answer.title}</h2>
+      {data&&!isError&&<small>{request.historical?(ranged?range.label:'Last 30 days')+' / ':''}{uiText('ui.Checked') + ' '}{stamp(dataUpdatedAt)}{' ' + uiText('ui.middot_Zambia_time_middot_Updates_every_15s')}</small>}
     </div>
-    <button disabled={isFetching||!station} onClick={()=>void refetch()}><IconRefresh size={16}/>{isFetching?'Checking...':'Refresh'}</button>
+    <button disabled={isFetching||!station} onClick={()=>void refetch()}><IconRefresh size={16}/>{isFetching?uiText('ui.Checking'):uiText('common.refresh')}</button>
    </div>
-   {isError?<p role="alert">Check the station connection and refresh.</p>:data&&<>
+   {isError?<p role="alert">{uiText('ui.Check_the_station_connection_and_refresh')}</p>:data&&<>
     {!!rows.length&&<div className="mq-breakdown">
       {!request.historical&&rows.length>1&&<div aria-label={percent+"% "+answer.status.toLowerCase()} className="mq-meter" data-tone={answer.status} style={{background:'conic-gradient(var(--accent) '+percent+'%,#e7edf6 0)'}}><b>{percent}%</b></div>}
-      <div className="mq-choices" role="group" aria-label="Filter current device status">
+      <div className="mq-choices" role="group" aria-label={uiText('ui.Filter_current_device_status')}>
        {states.map(state=>{
          const n=rows.filter(d=>d.state===state).length
          return <button key={state} data-tone={state} aria-pressed={filter===state}
@@ -139,32 +141,32 @@ export function DeviceStatus({request,station}:{request:Query,station:string}){
       <ProbeCard key={deviceId(d)} device={d} station={station} now={dataUpdatedAt}
         history={!!ranged||d.state!=='Offline'} from={ranged?range.from:undefined} to={ranged?range.to:undefined}/>)}
     {request.historical&&<>
-      <h3>Connection history {ranged?'· '+range.label:'· Last 30 days'}</h3>
-      {events.length?<><div className="mq-scroll"><table><thead><tr><th>Device</th><th>Time</th><th>Source</th><th>Change</th></tr></thead>
+      <h3>{uiText('ui.Connection_history') + ' '}{ranged?'· '+range.label:uiText('ui.Last_30_days')}</h3>
+      {events.length?<><div className="mq-scroll"><table><thead><tr><th>{uiText('ui.Device')}</th><th>{uiText('common.time')}</th><th>{uiText('ui.Source')}</th><th>{uiText('settings.fuelPrice.colChange')}</th></tr></thead>
        <tbody>{events.slice(0,limit).map(e=><tr key={deviceId(e)+e.at}><td>{label(e)}</td><td>{stamp(e.at)}</td><td>{e.source}</td><td><span data-state={e.state}>{e.state}</span></td></tr>)}</tbody>
-      </table></div>{events.length>limit&&<button onClick={()=>setLimit(limit+20)}>Show more</button>}</>:<p>No matching changes recorded on this terminal.</p>}
+      </table></div>{events.length>limit&&<button onClick={()=>setLimit(limit+20)}>{uiText('ui.Show_more_2')}</button>}</>:<p>{uiText('ui.No_matching_changes_recorded_on_this_terminal')}</p>}
 
     </>}
-    {!!rows.length&&<div className="mq-list-head"><h3>{filter?filter+' devices':'All devices'} ({shown.length})</h3>
-      {filter&&shown.length<rows.length&&<button onClick={()=>setFilter(null)}>Show all {rows.length}</button>}
+    {!!rows.length&&<div className="mq-list-head"><h3>{filter?filter+' devices':uiText('ui.All_devices')} ({shown.length})</h3>
+      {filter&&shown.length<rows.length&&<button onClick={()=>setFilter(null)}>{uiText('ui.Show_all') + ' '}{rows.length}</button>}
     </div>}
     {shown.length?<div className="mq-device-list">{shown.map(d=>{
       const Icon=icons[d.kind]
       return <div key={deviceId(d)} className="mq-device" data-tone={d.state}>
-        <span><Icon size={22}/></span><div><strong>{label(d)}</strong><small>{d.detail==='OK'?'Normal operation':d.detail}</small></div>
+        <span><Icon size={22}/></span><div><strong>{label(d)}</strong><small>{d.detail==='OK'?uiText('ui.Normal_operation'):d.detail}</small></div>
         <b>{d.state}</b>
       </div>
-    })}</div>:rows.length?<p>No devices match this filter.</p>:null}
+    })}</div>:rows.length?<p>{uiText('ui.No_devices_match_this_filter')}</p>:null}
     {data.issues.map(issue=><small key={issue}>{issue}</small>)}
     {!!shown.length&&<details className="mq-times">
-      <summary><IconHistory size={17}/>Last connection changes<IconChevronRight size={18}/></summary>
+      <summary><IconHistory size={17}/>{uiText('ui.Last_connection_changes')}<IconChevronRight size={18}/></summary>
       {shown.some(d=>latest(d,'Online')||latest(d,'Offline'))?<div className="mq-scroll"><table>
-        <thead><tr><th>Device</th><th>Observed offline</th><th>Observed online</th></tr></thead>
+        <thead><tr><th>{uiText('ui.Device')}</th><th>{uiText('ui.Observed_offline')}</th><th>{uiText('ui.Observed_online')}</th></tr></thead>
         <tbody>{shown.map(d=><tr key={deviceId(d)}><td>{label(d)}</td>{(['Offline','Online'] as const).map(state=>{
           const entry=latest(d,state)
-          return <td key={state}>{entry?stamp(entry.at)+(entry.source==='After gap'?' (after monitoring gap)':''):'Not recorded'}</td>
+          return <td key={state}>{entry?stamp(entry.at)+(entry.source==='After gap'?' (after monitoring gap)':''):uiText('ui.Not_recorded')}</td>
         })}</tr>)}</tbody>
-      </table></div>:<small>No connection changes recorded for these devices.</small>}
+      </table></div>:<small>{uiText('ui.No_connection_changes_recorded_for_these_devices')}</small>}
     </details>}
    </>}
  </section>

@@ -1,8 +1,9 @@
+import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
 import { ServerConnectionPanel } from '@/features/settings/components/ServerConnectionPanel';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Button, Modal, Stack } from '@mantine/core';
-import { IconBuildingStore,IconChevronDown,IconEye,IconEyeOff,IconFingerprint,IconLock,IconLogin,IconQrcode,IconUser } from '@tabler/icons-react';
+import { IconBuildingStore,IconChevronDown,IconEye,IconEyeOff,IconFingerprint,IconLock,IconLogin,IconPlayerPlay,IconQrcode,IconUser } from '@tabler/icons-react';
 import { getServerIp,buildApiUrl } from '@/lib/storage/serverConfig';
 import { paths } from '@/routes/paths';
 import lion from '@/assets/logo/station-lion.png';
@@ -18,6 +19,8 @@ const help={
 };
 const rememberedKey=(address:string)=>'maestro-login-user:'+buildApiUrl(address);
 export default function LoginForm({onSubmit,loading}:Props){
+  useUiLanguage();
+  const navigate=useNavigate();
   const [address,setAddress]=useState(()=>getServerIp()||'localhost');
   const [dialog,setDialog]=useState<keyof typeof help|'Station connection'|null>(null);
   const [visible,setVisible]=useState(false);
@@ -49,41 +52,42 @@ export default function LoginForm({onSubmit,loading}:Props){
   }
   return <>
     <form className="login-card" onSubmit={submit}>
-      <div className="login-brand"><img src={lion} alt=""/><div><strong>Maestro <span>Station</span></strong>Fuel Station Management</div></div>
-      <div className="login-welcome"><h1>Welcome Back</h1><p>Sign in to access your station operations</p></div>
+      <div className="login-brand"><img src={lion} alt=""/><div><strong>Maestro <span>Station</span></strong>{uiText('ui.Fuel_Station_Management')}</div></div>
+      <div className="login-welcome"><h1>{uiText('ui.Welcome_Back')}</h1><p>{uiText('ui.Sign_in_to_access_your_station_operations')}</p></div>
       <div className="login-fields">
-        <div><label htmlFor="station-user">Username <em>*</em></label>
+        <div><label htmlFor="station-user">{uiText('login.username') + ' '}<em>*</em></label>
           <div className="login-field"><IconUser/><input id="station-user" name="username" required autoComplete="username" value={username}
-            onChange={e=>setUsername(e.target.value)} placeholder="Enter your username"/></div></div>
-        <div><label htmlFor="station-password">Password <em>*</em></label>
+            onChange={e=>setUsername(e.target.value)} placeholder={uiText('ui.Enter_your_username')}/></div></div>
+        <div><label htmlFor="station-password">{uiText('login.password') + ' '}<em>*</em></label>
           <div className="login-field"><IconLock/><input key={address} id="station-password" name="password" type={visible?'text':'password'}
-            required autoComplete="current-password" placeholder="Enter your password"/>
-            <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>setVisible(!visible)}>{visible?<IconEye/>:<IconEyeOff/>}</button>
+            required autoComplete="current-password" placeholder={uiText('ui.Enter_your_password')}/>
+            <button type="button" aria-label={visible?uiText('ui.Hide_password'):uiText('ui.Show_password')} onClick={()=>setVisible(!visible)}>{visible?<IconEye/>:<IconEyeOff/>}</button>
           </div></div>
       </div>
       <div className="login-options">
-        <label title="Remember my username on this device"><input type="checkbox" checked={remember} onChange={e=>{
+        <label title={uiText('ui.Remember_my_username_on_this_device')}><input type="checkbox" checked={remember} onChange={e=>{
           setRemember(e.target.checked);
           if(!e.target.checked)localStorage.removeItem(rememberedKey(address));
-        }}/>Remember me</label>
-        <button type="button" onClick={()=>setDialog('Forgot password?')}>Forgot password?</button>
+        }}/>{uiText('ui.Remember_me')}</label>
+        <button type="button" onClick={()=>setDialog('Forgot password?')}>{uiText('ui.Forgot_password')}</button>
       </div>
-      <button type="submit" className="login-submit" disabled={loading}><IconLogin/>{loading?'Signing in…':'Sign In'}</button>
-      <div className="login-divider">or</div>
+      <button type="submit" className="login-submit" disabled={loading}><IconLogin/>{loading?uiText('ui.Signing_in'):uiText('login.signIn')}</button>
+      <button type="button" className="login-demo" disabled={loading} onClick={()=>navigate(paths.demo)}>
+        <IconPlayerPlay aria-hidden="true"/>{uiText('ui.Open_Demo') + ' '}<span>{uiText('ui.Training_station')}</span>
+      </button>
+      <div className="login-divider">{uiText('ui.or')}</div>
       <div className="login-alternatives">
-        <button type="button" onClick={()=>setDialog('Login with QR')}><IconQrcode/>Login with QR</button>
-        <button type="button" onClick={()=>setDialog('Biometric Login')}><IconFingerprint/>Biometric Login</button>
+        <button type="button" onClick={()=>setDialog('Login with QR')}><IconQrcode/>{uiText('ui.Login_with_QR')}</button>
+        <button type="button" onClick={()=>setDialog('Biometric Login')}><IconFingerprint/>{uiText('ui.Biometric_Login')}</button>
       </div>
-      <button type="button" className="login-station" disabled={loading} onClick={configure} title="Configure station server">
+      <button type="button" className="login-station" disabled={loading} onClick={configure} title={uiText('ui.Configure_station_server')}>
         {/* The server address and station name stay hidden on the sign-in screen. */}
-        <IconBuildingStore/><span>{station||getServerIp()?'Station server: ••••••••••':'Configure station'}</span><IconChevronDown/>
+        <IconBuildingStore/><span>{station||getServerIp()?uiText('ui.Station_server'):uiText('ui.Configure_station')}</span><IconChevronDown/>
       </button>
     </form>
     <Modal opened={dialog!==null} onClose={()=>{window.electronAPI?.lockStation?.();setDialog(null);}} title={dialog} centered radius="lg">
-      {dialog==='Station connection'?<Stack>
-        <ServerConnectionPanel onSaved={save}/>
-        <Link to={paths.demo}>Explore local demo</Link>
-      </Stack>:dialog&&<Stack><p>{help[dialog]}</p><Button color="pink" onClick={()=>setDialog(null)}>Back to sign in</Button></Stack>}
+      {dialog==='Station connection'?<ServerConnectionPanel onSaved={save}/>:
+        dialog&&<Stack><p>{uiLabel(help[dialog])}</p><Button color="pink" onClick={()=>setDialog(null)}>{uiText('ui.Back_to_sign_in')}</Button></Stack>}
     </Modal>
   </>;
 }

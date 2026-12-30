@@ -1,5 +1,8 @@
+import { appendReportTotals } from '../reportLanguage';
+import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { GradeTotals } from '../components/GradeTotals';
-import { gradeTotals,appendTotals } from '../gradeTotals';
+import { gradeTotals } from '../gradeTotals';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -119,7 +122,7 @@ export function ShiftSummaryReport() {
       },
       grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
       xAxis: { type: 'category', data: dates, axisLabel: { fontSize: 10, rotate: dates.length > 5 ? 30 : 0 } },
-      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => `K${(v / 1000).toFixed(0)}` } },
+      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => `${stationCurrency.symbol}${(v / 1000).toFixed(0)}` } },
       series: [
         {
           type: 'bar',
@@ -137,7 +140,7 @@ export function ShiftSummaryReport() {
 
   const gradeSummary=gradeTotals(data.map(r=>({fuel_grade:'Unspecified',volume:r.totalVolume,amount:r.totalSales})),'Shift totals');
   const handleExportCsv = () => {
-    downloadCsv(appendTotals(generateCsv(data, [
+    downloadCsv(appendReportTotals(generateCsv(data, [
         { header: 'Attendant', accessor: (r) => r.attendantName },
         { header: 'Start', accessor: (r) => formatDateTime(r.startTime) },
         { header: 'End', accessor: (r) => (r.endTime ? formatDateTime(r.endTime) : '') },
@@ -261,7 +264,7 @@ export function ShiftSummaryReport() {
       {/* ── PRINT SECTION ─────────────────────────────────────── */}
       <div className="print-only">
         <ReportPrintWrapper
-          title="Shift Summary Report"
+          title={uiText('ui.Shift_Summary_Report')}
           stationName={stationName}
           dateRange={dateRangeLabel}
           generatedBy={user?.username}
@@ -274,19 +277,19 @@ export function ShiftSummaryReport() {
           ]}
         >
           <GradeTotals summary={gradeSummary}/>
-          <div className="report-print-section">Shift Details</div>
+          <div className="report-print-section">{uiText('reports.shiftSummary.shiftDetails')}</div>
           <table>
             <thead>
               <tr>
-                <th>Attendant</th>
-                <th>Start</th>
-                <th>End</th>
-                <th>Duration</th>
-                <th className="num">Sales</th>
-                <th className="num">Volume</th>
-                <th className="num">Txns</th>
-                <th className="num">Variance</th>
-                <th>Status</th>
+                <th>{uiText('settings.attendantsPanel.colAttendant')}</th>
+                <th>{uiText('shifts.start')}</th>
+                <th>{uiText('shifts.end')}</th>
+                <th>{uiText('reports.shiftSummary.duration')}</th>
+                <th className="num">{uiText('dashboard.sales')}</th>
+                <th className="num">{uiText('common.volume')}</th>
+                <th className="num">{uiText('reports.shiftSummary.txns')}</th>
+                <th className="num">{uiText('dashboard.variance')}</th>
+                <th>{uiText('settings.attendantsPanel.colStatus')}</th>
               </tr>
             </thead>
             <tbody>

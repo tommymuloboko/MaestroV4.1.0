@@ -1,5 +1,7 @@
+import { appendReportTotals } from '../reportLanguage';
+import { uiText } from '@/lib/i18n';
 import { GradeTotals } from '../components/GradeTotals';
-import { gradeTotals,appendTotals } from '../gradeTotals';
+import { gradeTotals } from '../gradeTotals';
 import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -133,7 +135,7 @@ export function TankVsPumpReport() {
 
   const gradeSummary=gradeTotals(data.map(r=>({fuel_grade:r.fuelGradeName,volume:r.totalPumpSales})),'Pump sales by grade');
   const handleExportCsv = () => {
-    downloadCsv(appendTotals(generateCsv(data, [
+    downloadCsv(appendReportTotals(generateCsv(data, [
         { header: 'Tank', accessor: (r) => r.tank },
         { header: 'Fuel Grade', accessor: (r) => r.fuelGradeName },
         { header: 'Opening Volume (L)', accessor: (r) => r.openingVolume },
@@ -210,7 +212,7 @@ export function TankVsPumpReport() {
             <Table striped highlightOnHover fz="sm" withTableBorder>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Tank</Table.Th>
+                  <Table.Th>{uiText('common.tank')}</Table.Th>
                   <Table.Th>{t('common.fuel')}</Table.Th>
                   <Table.Th ta="right">{t('reports.tankVsPump.openingL')}</Table.Th>
                   <Table.Th ta="right">{t('reports.tankVsPump.pumpSalesL')}</Table.Th>
@@ -224,7 +226,7 @@ export function TankVsPumpReport() {
               <Table.Tbody>
                 {data.map((row) => (
                   <Table.Tr key={row.tank}>
-                    <Table.Td><Badge variant="light" color="gray">Tank {row.tank}</Badge></Table.Td>
+                    <Table.Td><Badge variant="light" color="gray">{uiText('common.tank') + ' '}{row.tank}</Badge></Table.Td>
                     <Table.Td>
                       <Badge variant="light" color={fuelBadgeColor(row.fuelGradeName)}>
                         {row.fuelGradeName}

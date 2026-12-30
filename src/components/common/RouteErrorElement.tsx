@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 /**
  * RouteErrorElement - Error element for React Router.
  * Displays a user-friendly error page when a route fails.
@@ -8,6 +9,7 @@ import { Paper, Stack, Title, Text, Button, Group, ThemeIcon, Code } from '@mant
 import { IconAlertTriangle, IconRefresh, IconHome, IconArrowLeft } from '@tabler/icons-react';
 
 export function RouteErrorElement() {
+  useUiLanguage();
   const error = useRouteError();
   const navigate = useNavigate();
 
@@ -56,7 +58,7 @@ export function RouteErrorElement() {
               </Text>
             )}
             <Title order={3} ta="center">
-              {errorStatus === '404' ? 'Page Not Found' : 'Something went wrong'}
+              {errorStatus === '404' ? uiText('ui.Page_Not_Found') : uiText('ui.Something_went_wrong')}
             </Title>
             <Text c="dimmed" size="sm" ta="center">
               {errorMessage}
@@ -83,25 +85,19 @@ export function RouteErrorElement() {
               onClick={handleGoBack}
               variant="light"
               color="gray"
-            >
-              Go Back
-            </Button>
+            >{uiText('ui.Go_Back')}</Button>
             <Button
               leftSection={<IconHome size={16} />}
               onClick={handleGoHome}
               variant="filled"
               color="brand"
-            >
-              Dashboard
-            </Button>
+            >{uiText('nav.dashboard')}</Button>
             <Button
               leftSection={<IconRefresh size={16} />}
               onClick={handleReload}
               variant="subtle"
               color="gray"
-            >
-              Refresh
-            </Button>
+            >{uiText('common.refresh')}</Button>
           </Group>
         </Stack>
       </Paper>

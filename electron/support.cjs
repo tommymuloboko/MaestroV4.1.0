@@ -72,6 +72,14 @@ function supportStore(folder, now = Date.now) {
       return {key:ticket.key};
     } finally {busy=false;}
   }
+  function recoveryTarget(state,session){
+    const prior=state?.resets?.[0];
+    if(session?.fromLogin && ['https://suryaenergyzm.uk','https://mumbward@suryaenergyzm.uk'].includes(state?.address) &&
+       prior?.result==='completed' && prior.station){
+      return {address:'https://mumbward.suryaenergyzm.uk',station:prior.station};
+    }
+    return null;
+  }
   async function recover(session,username,password,next,stillOpen){
     if(busy)return {error:'Please wait for verification.'};
     if(typeof next!=='string'||next.trim().length<12||next.length>256)
@@ -85,16 +93,19 @@ function supportStore(folder, now = Date.now) {
       const state=read();
       if(!state?.hash||!state.address)return {error:'No configured station or support password found.'};
       if(state.recoveryRetryAt>now())return {error:'Too many attempts. Try again in a minute.'};
-      const admin=await verifyAdmin(state.address,session,username.trim(),password);
+      const target=recoveryTarget(state,session);
+      if((target?.address??null)!==(session.recoveryAddress??null))
+        return {error:'Reopen password settings to confirm the verification server.'};
+      const admin=await verifyAdmin(target?.address??state.address,session,username.trim(),password,fetch,target?.station);
       if(!admin){
         state.recoveryFailures=(state.recoveryFailures||0)+1;
         if(state.recoveryFailures>=5){state.recoveryRetryAt=now()+60000;state.recoveryFailures=0;}
         write(state);
-        return {error:'Verification failed. Use the signed-in administrator username and login password.'};
+        return {error:'Verification failed. Check your station administrator username and password.'};
       }
       const salt=randomBytes(32).toString('hex');
       const hash=(await digest(next,salt)).toString('hex');
-      if(!stillOpen())return {error:'Reopen Admin Functions and try again.'};
+      if(!stillOpen())return {error:'Reopen password settings and try again.'};
       const entry={...admin,time:new Date(now()).toISOString(),action:'Reset',target:'Server support password',result:'completed'};
       write({...state,salt,hash,failures:0,retryAt:0,recoveryFailures:0,recoveryRetryAt:0,
         resets:[entry,...(state.resets||[]).slice(0,99)]});
@@ -106,11 +117,11 @@ function supportStore(folder, now = Date.now) {
     if (!ticket || ticket.key !== key || now()>=ticket.expires) return false;
     ticket=undefined;
     const state=read();
-    if (!state?.hash || typeof value!=='string' || !value.trim() || value.length>2048) return false;
+    if (!state?.hash || typeof value!=='string' || !value.trim() || value.includes('@') || value.length>2048) return false;
     write({...state,address:value.trim()});
     return true;
   }
-  return {address, recover, configured:()=>!!read()?.hash, unlock:password=>authenticate(password),
+  return {address, recoveryAddress:session=>recoveryTarget(read(),session)?.address??null, recover, configured:()=>!!read()?.hash, unlock:password=>authenticate(password),
     setup:(old,next)=>authenticate(old,next??''), save, lock:()=>{ticket=undefined;}};
 }
 module.exports={supportStore};

@@ -1,9 +1,12 @@
+import { appendReportTotals } from '../reportLanguage';
+import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {reportStart} from '../smartReportSearch';
 import {GridActions} from '@/components/common/GridActions';
 import { useSearchParams } from 'react-router-dom';
 import { getLocalDayKey } from '@/lib/utils/dayKey';
 import { GradeTotals } from '../components/GradeTotals';
-import { gradeTotals,appendTotals,type FuelLine } from '../gradeTotals';
+import { gradeTotals,type FuelLine } from '../gradeTotals';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Text, Loader, Center, Button } from '@mantine/core';
@@ -75,7 +78,7 @@ export function AttendantPerformanceReport() {
   const gradeSummary=gradeTotals(attendants.flatMap<FuelLine>(a=>a.transactions?.length?a.transactions:
     [{fuel_grade:'Petrol',...a.petrol},{fuel_grade:'Diesel',...a.diesel}].filter(g=>g.count>0)));
   const handleExportCsv = () => {
-    downloadCsv(appendTotals(generateCsv(attendants, [
+    downloadCsv(appendReportTotals(generateCsv(attendants, [
         { header: 'Attendant', accessor: (r) => r.attendant_name ?? 'UNTAGGED' },
         { header: 'Tag', accessor: (r) => r.tag ?? '' },
         { header: 'Transactions', accessor: (r) => r.transaction_count },
@@ -95,36 +98,36 @@ export function AttendantPerformanceReport() {
       <div className="no-print ap">
         <header className="ap-head">
           <IconChartBar size={46}/>
-          <div><h1>Attendant Performance Report</h1>
-            <em>Ranked by sales value for the selected period</em>
+          <div><h1>{uiText('ui.Attendant_Performance_Report')}</h1>
+            <em>{uiText('ui.Ranked_by_sales_value_for_the_selected_period')}</em>
           </div>
         </header>
         <div className="ap-panel ap-filters">
           <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           <Button variant="default" leftSection={<IconRefresh size={17}/>} loading={isFetching}
-            onClick={()=>void refetch()}>Refresh</Button>
-          {dataUpdatedAt>0 && <Text size="xs" c="dimmed">Last updated {new Date(dataUpdatedAt).toLocaleTimeString()}</Text>}
+            onClick={()=>void refetch()}>{uiText('common.refresh')}</Button>
+          {dataUpdatedAt>0 && <Text size="xs" c="dimmed">{uiText('ui.Last_updated') + ' '}{new Date(dataUpdatedAt).toLocaleTimeString()}</Text>}
         </div>
         {isLoading ? <Center h={180}><Loader/></Center> :
-          isError || data?.success===false ? <Alert color="red">Unable to load attendant sales. Refresh to retry.</Alert> : <>
+          isError || data?.success===false ? <Alert color="red">{uiText('ui.Unable_to_load_attendant_sales_Refresh_to_retry')}</Alert> : <>
             <PerformanceDashboard rows={attendants} totals={kpis} actions={<>
-              <GridActions title="Attendant Performance" scope={dateRangeLabel} file="attendant-performance"
+              <GridActions title={uiText('nav.attendantPerformance')} scope={dateRangeLabel} file="attendant-performance"
                 csv={handleExportCsv} disabled={!attendants.length} data={{
-                  name:'Sales ranking',headers:['Rank','Attendant','Tag','Transactions','Litres','Sales (ZMW)','Share'],
+                  name:'Sales ranking',headers:['Rank','Attendant','Tag','Transactions','Litres',`Sales (${stationCurrency.code})`,'Share'],
                   rows:attendants.map((a,i)=>[isRanked(a)?(['Gold','Silver','Bronze'][i]??i+1):'-',
                     a.attendant_name??'Untagged',a.tag??'',a.transaction_count,a.total_volume,a.total_amount,
                     (totalSales?100*a.total_amount/totalSales:0).toFixed(1)+'%']),
-                  sections:gradeSummary?[{name:gradeSummary.title,headers:['Fuel grade','Litres','Sales (ZMW)'],
+                  sections:gradeSummary?[{name:gradeSummary.title,headers:['Fuel grade','Litres',`Sales (${stationCurrency.code})`],
                     rows:[...gradeSummary.grades,gradeSummary.total].map(g=>[g.grade,g.litres,g.amount])}]:[]
                 }}/>
             </>}/>
             <GradeTotals summary={gradeSummary}/>
-            {!attendants.length && <Text c="dimmed" ta="center" py="xl">No attendant data for selected period</Text>}
+            {!attendants.length && <Text c="dimmed" ta="center" py="xl">{uiText('ui.No_attendant_data_for_selected_period')}</Text>}
           </>}
       </div>
       <div className="print-only">
         <ReportPrintWrapper
-          title="Attendant Performance Report"
+          title={uiText('ui.Attendant_Performance_Report')}
           stationName={stationName}
           dateRange={dateRangeLabel}
           generatedBy={user?.username}
@@ -136,19 +139,19 @@ export function AttendantPerformanceReport() {
           ]}
         >
           <GradeTotals summary={gradeSummary}/>
-          <div className="report-print-section">Attendant Breakdown</div>
+          <div className="report-print-section">{uiText('reports.attendantPerformance.attendantBreakdown')}</div>
           <table>
             <thead>
               <tr>
                 <th>#</th>
-                <th>Attendant</th>
-                <th>Tag</th>
-                <th className="num">Txns</th>
-                <th className="num">Total Sales</th>
-                <th className="num">Volume</th>
-                <th className="num">Petrol Vol.</th>
-                <th className="num">Diesel Vol.</th>
-                <th className="num">% of Total</th>
+                <th>{uiText('settings.attendantsPanel.colAttendant')}</th>
+                <th>{uiText('shifts.tag')}</th>
+                <th className="num">{uiText('reports.shiftSummary.txns')}</th>
+                <th className="num">{uiText('monitoring.totalSales')}</th>
+                <th className="num">{uiText('common.volume')}</th>
+                <th className="num">{uiText('ui.Petrol_Vol')}</th>
+                <th className="num">{uiText('ui.Diesel_Vol')}</th>
+                <th className="num">{uiText('ui.of_Total')}</th>
               </tr>
             </thead>
             <tbody>
@@ -157,7 +160,7 @@ export function AttendantPerformanceReport() {
                 return (
                   <tr key={row.attendant_name ?? 'untagged'}>
                     <td className="dim">{isRanked(row) ? idx + 1 : '-'}</td>
-                    <td className="bold">{row.attendant_name ?? 'UNTAGGED'}</td>
+                    <td className="bold">{row.attendant_name ?? uiText('manageShifts.untagged')}</td>
                     <td>{row.tag ?? '-'}</td>
                     <td className="num">{row.transaction_count}</td>
                     <td className="num bold">{formatMoney(row.total_amount)}</td>

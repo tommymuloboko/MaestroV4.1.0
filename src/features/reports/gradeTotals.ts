@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import type { Cell } from './fuelData';
 
 export type FuelLine = {fuel_grade?:Cell; volume?:Cell; amount?:Cell};
@@ -31,11 +32,17 @@ export function rowTotals(rows:Cell[][],grade:number,litres:number,amount:number
 }
 
 export function appendTotals(csv:string,...summaries:(GradeSummary|undefined)[]) {
+  return translatedTotals(csv,text=>text,...summaries);
+}
+
+export function translatedTotals(csv:string,label:(text:string)=>string,...summaries:(GradeSummary|undefined)[]) {
+  const escape=(text:string)=>text.replace(/^[=+@-]/,"'$&").replaceAll('"','""');
+  const field=(text:string)=>/[",\r\n]/.test(text)?'"'+escape(text)+'"':escape(text);
   for(const summary of summaries) {
     if(!summary) continue;
-    csv+='\n\n'+summary.title+'\nFuel grade,Total litres (L),Total amount (ZMW)';
+    csv+='\n\n'+field(label(summary.title))+'\n'+[label('Fuel grade'),label('Total litres')+' (L)',label('Total amount')+' ('+stationCurrency.code+')'].map(field).join(',');
     for(const row of [...summary.grades,summary.total]){
-      const grade=row.grade.replace(/^[=+@-]/,"'$&").replaceAll('"','""');
+      const grade=escape(label(row.grade));
       csv+='\n"'+grade+'",'+(row.litres?.toFixed(3)??'')+','+(row.amount?.toFixed(2)??'');
     }
   }
@@ -46,12 +53,12 @@ export function appendTotals(csv:string,...summaries:(GradeSummary|undefined)[])
 export function amountRows(headers:string[],rows:Cell[][]):Cell[][] {
   if(!rows.length)return rows;
   const verified=headers[1]==='Currency';
-  const index=verified?3:headers.findIndex(h=>['Attempted (ZMW)','Refund (ZMW)','Payment (ZMW)',
-    'POS (ZMW)','Credit incl. VAT','Total','Amount'].includes(h));
+  const index=verified?3:headers.findIndex(h=>[`Attempted (${stationCurrency.code})`,`Refund (${stationCurrency.code})`,`Payment (${stationCurrency.code})`,
+    `POS (${stationCurrency.code})`,'Credit incl. VAT','Total','Amount'].includes(h));
   if(index<0)return rows;
   const sums=new Map<Cell,number>();
   for(const row of rows){
-    const currency=verified?row[1]:'ZMW';
+    const currency=verified?row[1]:stationCurrency.code;
     if(row[index]==null||!Number.isFinite(Number(row[index])))return rows;
     sums.set(currency,(sums.get(currency)??0)+Math.round(Number(row[index])*100));
   }

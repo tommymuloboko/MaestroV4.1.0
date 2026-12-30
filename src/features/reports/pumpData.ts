@@ -1,4 +1,5 @@
-﻿import type { PtsLiveTransaction as Tx } from './api/ptsLiveReports.api';
+﻿import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
+import type { PtsLiveTransaction as Tx } from './api/ptsLiveReports.api';
 import type { PumpReport } from './pumpLibrary';
 import type { Cell, Sheet } from './fuelData';
 
@@ -48,7 +49,7 @@ export function pumpSheet(slug:PumpReport['slug'],transactions:Tx[],day:string,l
     note:'Estimated from local observations. Availability excludes offline and fault time. Gaps over 90 seconds and time without readings are excluded.',
   };
   if(slug==='pump-performance') return {
-    headers:['Pump','Transactions','Volume (L)','Amount (ZMW)','Fueling (min)','Utilization (%)'],
+    headers:['Pump','Transactions','Volume (L)',`Amount (${stationCurrency.code})`,'Fueling (min)','Utilization (%)'],
     rows:group(sorted,t=>String(t.pump)).map(items=>{
       let active=0,until=start.getTime(),valid=true;
       for(const t of items){
@@ -86,7 +87,7 @@ export function pumpSheet(slug:PumpReport['slug'],transactions:Tx[],day:string,l
     if(slug==='pump-tests'||slug==='manual-transactions') return labels.includes(transactionKey(t));
     return true;
   });
-  return {headers:['Time','Transaction','Pump','Nozzle','Grade','Attendant','Litres','Price','Amount (ZMW)','Payment'],
+  return {headers:['Time','Transaction','Pump','Nozzle','Grade','Attendant','Litres','Price',`Amount (${stationCurrency.code})`,'Payment'],
     rows:filtered.map(t=>[t.date_time,String(t.transaction_no),t.pump,t.nozzle,t.fuel_grade,t.attendant_name||t.attendant_id||null,
       t.volume,t.price,t.amount,t.is_paid===true?'Paid':t.is_paid===false?'Unpaid':'Unknown'])};
 }

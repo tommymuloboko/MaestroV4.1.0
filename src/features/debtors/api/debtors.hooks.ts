@@ -3,6 +3,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
 import type { Debtor, DebtorVehicle, Driver, DebtorFuelTransaction, EnhancedCashupRequest } from '@/types/debtors';
 import {
     getDebtors,
@@ -49,7 +50,7 @@ export const driverKeys = {
 
 export const debtorFuelTransactionKeys = {
     all: ['debtorFuelTransactions'] as const,
-    lists: (params?: Record<string, any>) => [...debtorFuelTransactionKeys.all, 'list', params] as const,
+    lists: (params?: DebtorFuelTransactionParams) => [...debtorFuelTransactionKeys.all, 'list', params] as const,
     detail: (id: string) => [...debtorFuelTransactionKeys.all, 'detail', id] as const,
     availablePts: (shiftId: string, pumpId?: number) => [...debtorFuelTransactionKeys.all, 'availablePts', shiftId, pumpId] as const,
     shiftSummary: (shiftId: string) => [...debtorFuelTransactionKeys.all, 'shiftSummary', shiftId] as const,
@@ -58,8 +59,9 @@ export const debtorFuelTransactionKeys = {
 // ─── Queries ─────────────────────────────────────────────────
 
 export function useDebtors() {
+    const { user } = useAuth();
     return useQuery({
-        queryKey: debtorKeys.lists(),
+        queryKey: [...debtorKeys.lists(), user?.companyId, user?.stationId],
         queryFn: getDebtors,
     });
 }
@@ -91,7 +93,7 @@ export function useDebtorTransactions(debtorId: string | undefined) {
 export function useDebtorBalance(debtorId: string | undefined) {
     return useQuery({
         queryKey: debtorKeys.balance(debtorId ?? ''),
-        queryFn: () => getDebtorBalance(debtorId!),
+        queryFn: () => getDebtorBalance(),
         enabled: !!debtorId,
     });
 }

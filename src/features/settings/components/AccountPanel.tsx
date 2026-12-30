@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useAuth } from '@/hooks/useAuth';
 import { useState } from 'react';
 import {
@@ -19,6 +20,7 @@ import { endpoints } from '@/lib/api/endpoints';
 // ─── Change Password ────────────────────────────────────────
 
 export function ChangePasswordForm() {
+  useUiLanguage();
   const {logout}=useAuth();
   const [loading, setLoading] = useState(false);
 
@@ -40,8 +42,8 @@ export function ChangePasswordForm() {
         new_password: values.new_password,
       });
       notifications.show({
-        title: 'Password Updated',
-        message: 'Password changed. Sign in again with your new password.',
+        title: uiText('settings.account.passwordUpdated'),
+        message: uiText('ui.Password_changed_Sign_in_again_with_your_new_password'),
         color: 'green',
         icon: <IconCheck size={16} />,
       });
@@ -49,8 +51,8 @@ export function ChangePasswordForm() {
       logout();
     } catch (err) {
       notifications.show({
-        title: 'Failed',
-        message: (err as Error).message || 'Could not change password',
+        title: uiText('debtors.failed'),
+        message: (err as Error).message || uiText('ui.Could_not_change_password'),
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -61,28 +63,26 @@ export function ChangePasswordForm() {
 
   return (
     <Stack gap="sm">
-      <Text fw={600} size="sm">Change Password</Text>
+      <Text fw={600} size="sm">{uiText('settings.account.changePassword')}</Text>
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <Stack gap="sm">
           <PasswordInput
-            label="Current Password"
-            placeholder="Enter current password"
+            label={uiText('settings.account.currentPassword')}
+            placeholder={uiText('settings.account.currentPasswordPlaceholder')}
             {...form.getInputProps('current_password')}
           />
           <PasswordInput
-            label="New Password"
-            placeholder="At least 12 characters"
+            label={uiText('settings.account.newPassword')}
+            placeholder={uiText('ui.At_least_12_characters')}
             {...form.getInputProps('new_password')}
           />
           <PasswordInput
-            label="Confirm New Password"
-            placeholder="Repeat new password"
+            label={uiText('settings.account.confirmPassword')}
+            placeholder={uiText('settings.account.confirmPasswordPlaceholder')}
             {...form.getInputProps('confirm_password')}
           />
           <Group justify="flex-end">
-            <Button type="submit" loading={loading} color="green">
-              Update Password
-            </Button>
+            <Button type="submit" loading={loading} color="green">{uiText('settings.account.updatePassword')}</Button>
           </Group>
         </Stack>
       </form>
@@ -93,6 +93,7 @@ export function ChangePasswordForm() {
 // ─── Change Username ────────────────────────────────────────
 
 function ChangeUsernameForm() {
+  useUiLanguage();
   const [loading, setLoading] = useState(false);
 
   const form = useForm({
@@ -119,7 +120,7 @@ function ChangeUsernameForm() {
         }
       );
       notifications.show({
-        title: 'Username Updated',
+        title: uiText('settings.account.usernameUpdated'),
         message: `Your username is now "${res.username}". Please log in again if prompted.`,
         color: 'green',
         icon: <IconCheck size={16} />,
@@ -127,8 +128,8 @@ function ChangeUsernameForm() {
       form.reset();
     } catch (err) {
       notifications.show({
-        title: 'Failed',
-        message: (err as Error).message || 'Could not change username',
+        title: uiText('debtors.failed'),
+        message: (err as Error).message || uiText('ui.Could_not_change_username'),
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -139,26 +140,22 @@ function ChangeUsernameForm() {
 
   return (
     <Stack gap="sm">
-      <Text fw={600} size="sm">Change Username</Text>
-      <Alert color="blue" icon={<IconAlertCircle size={16} />} variant="light">
-        Changing your username will not log you out, but your next login must use the new username.
-      </Alert>
+      <Text fw={600} size="sm">{uiText('settings.account.changeUsername')}</Text>
+      <Alert color="blue" icon={<IconAlertCircle size={16} />} variant="light">{uiText('settings.account.usernameNote')}</Alert>
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <Stack gap="sm">
           <TextInput
-            label="New Username"
-            placeholder="e.g. john.doe"
+            label={uiText('settings.account.newUsername')}
+            placeholder={uiText('settings.account.usernamePlaceholder')}
             {...form.getInputProps('new_username')}
           />
           <PasswordInput
-            label="Current Password"
-            placeholder="Confirm your identity"
+            label={uiText('settings.account.currentPassword')}
+            placeholder={uiText('ui.Confirm_your_identity')}
             {...form.getInputProps('current_password')}
           />
           <Group justify="flex-end">
-            <Button type="submit" loading={loading} color="blue">
-              Update Username
-            </Button>
+            <Button type="submit" loading={loading} color="blue">{uiText('settings.account.updateUsername')}</Button>
           </Group>
         </Stack>
       </form>

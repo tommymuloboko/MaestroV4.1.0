@@ -1,4 +1,5 @@
-﻿import type { Sheet } from './fuelData';
+﻿import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
+import type { Sheet } from './fuelData';
 import type { PaymentReport } from './paymentLibrary';
 import type { OtpOrder,FuelPayment } from '../fuelPos/types';
 import { getLocalDayKey } from '@/lib/utils/dayKey';
@@ -6,7 +7,8 @@ import { getLocalDayKey } from '@/lib/utils/dayKey';
 export const methods=['Cash','Card','Mobile Money','MaestroPay','Account','Bank Transfer'] as const;
 export type Method=typeof methods[number];
 export type Tender={method:Method;amount:number;provider?:string;settled?:number;settlementRef?:string};
-export type Payment={ref:string;date:string;status:'Completed'|'Failed'|'Incomplete';parts:Tender[];reason?:string;operator:string};
+export type Payment={ref:string;date:string;status:'Completed'|'Failed'|'Incomplete';parts:Tender[];reason?:string;operator:string;
+  vat?:import('../inventory/vat').Vat};
 export type Refund={date:string;amount:number;original:string;reference:string;approvedBy:string;reason:string;operator:string};
 export type Journal={payments:Payment[];refunds:Refund[]};
 export const paymentKey=(station:string,simulated=false)=>'maestro_payments_'+(simulated?'demo_':'records_')+station;
@@ -50,27 +52,27 @@ export function paymentSheet(slug:PaymentReport['slug'],journal:Journal,from:str
       return matches.length?[[method,new Set(matches.map(({p})=>p.ref)).size,sum(matches.map(({t})=>t))]]:[];
     });
     if(paid.length) rows.push(['Total',paid.length,sum(tenders.map(({t})=>t))]);
-    return {headers:['Payment method','Transactions','Gross sales (ZMW)'],rows,note:'Completed payments before refunds. Split sales count once in the total and contribute only their allocated amounts to each method.'};
+    return {headers:['Payment method','Transactions',`Gross sales (${stationCurrency.code})`],rows,note:'Completed payments before refunds. Split sales count once in the total and contribute only their allocated amounts to each method.'};
   }
-  if(slug==='failed-payments') return {headers:['Date','Reference','Status','Methods','Attempted (ZMW)','Reason','Operator'],
+  if(slug==='failed-payments') return {headers:['Date','Reference','Status','Methods',`Attempted (${stationCurrency.code})`,'Reason','Operator'],
     rows:data.filter(p=>p.status!=='Completed').map(p=>[p.date,p.ref,p.status,p.parts.map(t=>t.method).join(' + '),sum(p.parts),p.reason??null,p.operator])};
-  if(slug==='refunds') return {headers:['Refund date','Refund reference','Original sale','Refund (ZMW)','Approved by','Reason','Recorded by'],
+  if(slug==='refunds') return {headers:['Refund date','Refund reference','Original sale',`Refund (${stationCurrency.code})`,'Approved by','Reason','Recorded by'],
     rows:journal.refunds.filter(r=>within(r.date)).map(r=>[r.date,r.reference,r.original,r.amount,r.approvedBy,r.reason,r.operator])};
   if(slug==='payment-reconciliation') return {
-    headers:['Sale date','Reference','Method','Provider','POS (ZMW)','Settled (ZMW)','Difference (ZMW)','Status','Settlement reference'],
+    headers:['Sale date','Reference','Method','Provider',`POS (${stationCurrency.code})`,`Settled (${stationCurrency.code})`,`Difference (${stationCurrency.code})`,'Status','Settlement reference'],
     rows:tenders.map(({p,t})=>{
       const diff=t.settled==null?null:(cents(t.settled)-cents(t.amount))/100;
       return [p.date,p.ref,t.method,t.provider||null,t.amount,t.settled??null,diff,diff===null?'Pending':diff===0?'Matched':diff<0?'Short':'Over',t.settlementRef??null];
     }),note:'Gross settlement less POS amount, by sale date. Missing settlements remain pending. Refunds are reported separately.'};
   const method=methodFor[slug];
-  return {headers:['Date','Reference','Method','Provider / account','Payment (ZMW)','Sale total (ZMW)','Operator'],
+  return {headers:['Date','Reference','Method','Provider / account',`Payment (${stationCurrency.code})`,`Sale total (${stationCurrency.code})`,'Operator'],
     rows:tenders.filter(({p,t})=>slug==='split-payments'?new Set(p.parts.map(part=>part.method)).size>1:!method||method===t.method)
       .map(({p,t})=>[p.date,p.ref,t.method,t.provider||null,t.amount,sum(p.parts),p.operator]),
     note:'One row per payment portion. The sale total repeats on split payments.'};
 }
 
 export function otpSheet(orders:OtpOrder[],from:string,to:string):Sheet{
-  return {headers:['Redeemed','Order','Account','Vehicle','Fuel','Requested (L)','Requested (ZMW)','Pump','Attendant'],
+  return {headers:['Redeemed','Order','Account','Vehicle','Fuel','Requested (L)',`Requested (${stationCurrency.code})`,'Pump','Attendant'],
     rows:orders.flatMap(o=>{
       if(o.status!=='fulfilled'||!o.fulfilled_at||/^otp-00[1-4]$/.test(o.id))return [];
       const date=getLocalDayKey(new Date(o.fulfilled_at));

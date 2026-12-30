@@ -1,3 +1,4 @@
+import { useUiLanguage } from '@/lib/i18n';
 import { useAccess } from '@/features/access/useAccess';
 import { usePumpLog } from '@/features/reports/usePumpLog';
 import { useState } from "react";
@@ -9,10 +10,9 @@ import { Outlet, useMatch } from "react-router-dom";
 import SideNav from "./SideNav";
 import BackofficeHeader from "./HeaderBar";
 
-const SIDEBAR_WIDTH = 250;
-
 function PumpLog(){usePumpLog();return null;}
 export default function AppShellLayout() {
+  const rtl=useUiLanguage()==='ar';
   const {can}=useAccess();
   const isMobile = useMediaQuery("(max-width: 768px)");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -23,15 +23,15 @@ export default function AppShellLayout() {
   const shifts = !!useMatch(paths.stationShifts + "/*");
   const questions = !!useMatch(paths.smartQuestions);
   const reports = !!useMatch(paths.reports + "/*");
+  const nozzles = !!useMatch(paths.nozzleMonitoring);
+  const access = !!useMatch('/settings/:section');
   const overlay = isMobile;
-  const sidebarVisible = isMobile ? mobileOpen : !collapsed;
-  // Same sidebar width, position and style on every page so it doesn't jump.
-  const width = SIDEBAR_WIDTH;
-  const margin = 0;
-  const shellClass = ["fc-shell", questions && "questions-shell", shifts && "shift-shell", dashboard && "pos-shell", reports && "reports-shell", tanks && "tank-shell"].filter(Boolean).join(" ");
+  const sidebarVisible = overlay ? mobileOpen : !collapsed;
+  const width = overlay ? "min(296px, 86vw)" : "clamp(220px, 17.7vw, 296px)";
+  const shellClass = ["fc-shell",access && "access-shell", nozzles && "nozzle-shell", questions && "questions-shell", shifts && "shift-shell", dashboard && "pos-shell", reports && "reports-shell", tanks && "tank-shell"].filter(Boolean).join(" ");
 
   const handleToggle = () => {
-    if (isMobile) {
+    if (overlay) {
       setMobileOpen((o) => !o);
     } else {
       setCollapsed((c) => !c);
@@ -48,14 +48,15 @@ export default function AppShellLayout() {
       {/* Sidebar */}
       <Box
         className="no-print"
+        inert={!sidebarVisible}
         style={{
           position: "fixed",
-          top: margin,
-          left: margin,
-          bottom: margin,
+          top: 0,
+          insetInlineStart: 0,
+          bottom: 0,
           width,
           zIndex: 100,
-          transform: sidebarVisible ? "translateX(0)" : `translateX(-${width + margin * 2}px)`,
+          transform: sidebarVisible ? "translateX(0)" : rtl ? "translateX(100%)" : "translateX(-100%)",
           transition: "transform 250ms ease",
         }}
       >
@@ -63,10 +64,10 @@ export default function AppShellLayout() {
           style={{
             height: "100%",
             overflow: "hidden",
-            border: "1px solid var(--sidebar-border)",
+            borderInlineEnd: "1px solid var(--sidebar-border)",
           }}
         >
-          <div style={{height:"100%"}} onClick={event => { if (isMobile && (event.target as Element).closest("a")) setMobileOpen(false) }}><SideNav /></div>
+          <div style={{height:"100%"}} onClick={event => { if (overlay && (event.target as Element).closest("a")) setMobileOpen(false) }}><SideNav /></div>
         </Box>
       </Box>
 
@@ -74,34 +75,14 @@ export default function AppShellLayout() {
       <Box
         className="main-content maestro-workspace"
         style={{
-          marginLeft: !overlay && sidebarVisible ? width + margin * 2 : 0,
+          marginInlineStart: !overlay && sidebarVisible ? width : 0,
           minHeight: "100vh",
           display: "flex",
           flexDirection: "column",
-          transition: "margin-left 250ms ease",
+          transition: "margin-inline-start 250ms ease",
         }}
       >
-        {/* Header */}
-        <Box
-          component="header"
-          className="no-print"
-          style={{
-            height: dashboard ? 84 : 64,
-
-            flexShrink: 0,
-            background: "#ffffff",
-            borderBottom: "1px solid #e8ebf2",
-            display: "flex",
-            alignItems: "center",
-            padding: "0 20px",
-            position: "sticky",
-            top: 0,
-            zIndex: 50,
-          }}
-        >
-          {/* Same header on every page: station name, clock and one status pill. */}
-          <BackofficeHeader showClock={!dashboard} forecourt={!dashboard} dashboard={dashboard} onToggleNavbar={handleToggle} />
-        </Box>
+        <BackofficeHeader onToggleNavbar={handleToggle} />
 
         {/* Main content */}
         <Box

@@ -1,5 +1,14 @@
 import {reportFile,reportHtml,type ReportSection} from './reportFiles';
+import {downloadCsv} from '@/lib/utils/csv';
 export type GridData = {sections?:ReportSection[];name?:string;headers:string[];rows:(string|number|null)[][]};
+
+export function downloadGridCsv(file:string, {headers, rows}:GridData) {
+  const line = (cells:(string|number|null)[]) => cells.map(value => {
+    const text = typeof value === 'string' && /^\s*[=+@-]/.test(value) ? "'" + value : String(value ?? '')
+    return '"' + text.replaceAll('"', '""') + '"'
+  }).join(',')
+  downloadCsv('\uFEFF' + [headers, ...rows].map(line).join('\r\n'), file)
+}
 
 function cellText(cell:HTMLTableCellElement) {
   const copy=cell.cloneNode(true) as HTMLElement;

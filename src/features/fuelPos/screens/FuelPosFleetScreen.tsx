@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useState, useMemo } from 'react';
 import {
   Stack, Group, Button, Badge, Text, Modal, TextInput, Select,
@@ -13,6 +14,7 @@ import type { FuelVehicle, FuelDriver, FuelProduct, AuthMethod } from '../types'
 // ─── Vehicles Tab ─────────────────────────────────────────────────────────────
 
 function VehiclesTab() {
+  useUiLanguage();
   const accounts = AccountsStore.list();
   const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} - ${a.account_name}` }));
 
@@ -36,7 +38,7 @@ function VehiclesTab() {
 
   const handleSave = () => {
     if (!form.plate_number.trim() || !form.account_id) {
-      notifications.show({ color: 'orange', title: 'Required', message: 'Plate number and account are required.' });
+      notifications.show({ color: 'orange', title: uiText('ui.Required'), message: uiText('ui.Plate_number_and_account_are_required') });
       return;
     }
     if (editing) {
@@ -46,7 +48,7 @@ function VehiclesTab() {
     }
     setVehicles(VehiclesStore.list());
     setModalOpen(false);
-    notifications.show({ color: 'green', title: editing ? 'Updated' : 'Added', message: `Vehicle ${form.plate_number} saved.` });
+    notifications.show({ color: 'green', title: editing ? uiText('ui.Updated') : uiText('ui.Added'), message: `Vehicle ${form.plate_number} saved.` });
   };
 
   const handleDelete = (v: FuelVehicle) => {
@@ -70,13 +72,13 @@ function VehiclesTab() {
     { key: 'product', header: 'Allowed Product', render: (v: FuelVehicle) => <Badge color={v.allowed_product === 'diesel' ? 'orange' : v.allowed_product === 'unleaded' ? 'blue' : 'teal'} variant="light" size="sm">{v.allowed_product.toUpperCase()}</Badge> },
     { key: 'capacity', header: 'Capacity', render: (v: FuelVehicle) => <Text size="sm">{v.tank_capacity_litres} L</Text> },
     { key: 'daily', header: 'Daily Limit', render: (v: FuelVehicle) => <Text size="sm">{v.daily_limit_litres ? `${v.daily_limit_litres} L` : '-'}</Text> },
-    { key: 'status', header: 'Status', render: (v: FuelVehicle) => <Badge color={v.active ? 'green' : 'gray'} variant="dot" size="sm">{v.active ? 'ACTIVE' : 'INACTIVE'}</Badge> },
+    { key: 'status', header: 'Status', render: (v: FuelVehicle) => <Badge color={v.active ? 'green' : 'gray'} variant="dot" size="sm">{v.active ? uiText('ui.ACTIVE') : uiText('ui.INACTIVE')}</Badge> },
     {
       key: 'actions', header: '',
       render: (v: FuelVehicle) => (
         <Group gap={6} justify="flex-end">
-          <Tooltip label="Edit"><ActionIcon variant="subtle" color="blue" onClick={e => { e.stopPropagation(); openEdit(v); }}><IconEdit size={15} /></ActionIcon></Tooltip>
-          <Tooltip label="Delete"><ActionIcon variant="subtle" color="red" onClick={e => { e.stopPropagation(); handleDelete(v); }}><IconTrash size={15} /></ActionIcon></Tooltip>
+          <Tooltip label={uiText('common.edit')}><ActionIcon variant="subtle" color="blue" onClick={e => { e.stopPropagation(); openEdit(v); }}><IconEdit size={15} /></ActionIcon></Tooltip>
+          <Tooltip label={uiText('common.delete')}><ActionIcon variant="subtle" color="red" onClick={e => { e.stopPropagation(); handleDelete(v); }}><IconTrash size={15} /></ActionIcon></Tooltip>
         </Group>
       ),
     },
@@ -85,30 +87,30 @@ function VehiclesTab() {
   return (
     <Stack gap="md">
       <Group justify="space-between">
-        <TextInput placeholder="Search vehicles…" leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={240} />
-        <Button leftSection={<IconPlus size={16} />} onClick={openCreate} style={{ backgroundColor: '#FB7E14', border: 'none' }}>Add Vehicle</Button>
+        <TextInput placeholder={uiText('pos.fleet.searchVehicles')} leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={240} />
+        <Button leftSection={<IconPlus size={16} />} onClick={openCreate} style={{ backgroundColor: '#FB7E14', border: 'none' }}>{uiText('debtors.vehicles.addVehicle')}</Button>
       </Group>
 
-      <DataTable data={filtered} columns={columns} isLoading={false} getRowKey={v => v.id} emptyMessage="No vehicles registered." exportFilename="vehicles" printTitle="Vehicles" />
+      <DataTable data={filtered} columns={columns} isLoading={false} getRowKey={v => v.id} emptyMessage={uiText('ui.No_vehicles_registered')} exportFilename="vehicles" printTitle="Vehicles" />
 
-      <Modal opened={modalOpen} onClose={() => setModalOpen(false)} title={<Text fw={700}>{editing ? 'Edit Vehicle' : 'Add Vehicle'}</Text>} size="md" centered>
+      <Modal opened={modalOpen} onClose={() => setModalOpen(false)} title={<Text fw={700}>{editing ? uiText('debtors.vehicles.editTitle') : uiText('debtors.vehicles.addVehicle')}</Text>} size="md" centered>
         <Stack gap="sm">
-          <Select label="Account" data={accountOptions} value={form.account_id} onChange={v => setForm(f => ({ ...f, account_id: v ?? '' }))} searchable required />
+          <Select label={uiText('banking.colAccount')} data={accountOptions} value={form.account_id} onChange={v => setForm(f => ({ ...f, account_id: v ?? '' }))} searchable required />
           <Grid>
-            <Grid.Col span={6}><TextInput label="Plate Number" required value={form.plate_number} onChange={e => setForm(f => ({ ...f, plate_number: e.target.value }))} /></Grid.Col>
-            <Grid.Col span={6}><TextInput label="Make / Model" value={form.make_model} onChange={e => setForm(f => ({ ...f, make_model: e.target.value }))} /></Grid.Col>
-            <Grid.Col span={6}><NumberInput label="Tank Capacity (L)" value={form.tank_capacity_litres} onChange={v => setForm(f => ({ ...f, tank_capacity_litres: Number(v) }))} min={1} /></Grid.Col>
+            <Grid.Col span={6}><TextInput label={uiText('pos.fleet.colPlate')} required value={form.plate_number} onChange={e => setForm(f => ({ ...f, plate_number: e.target.value }))} /></Grid.Col>
+            <Grid.Col span={6}><TextInput label={uiText('pos.fleet.colModel')} value={form.make_model} onChange={e => setForm(f => ({ ...f, make_model: e.target.value }))} /></Grid.Col>
+            <Grid.Col span={6}><NumberInput label={uiText('pos.fleet.tankCapacity')} value={form.tank_capacity_litres} onChange={v => setForm(f => ({ ...f, tank_capacity_litres: Number(v) }))} min={1} /></Grid.Col>
             <Grid.Col span={6}>
-              <Select label="Allowed Product" data={[{ value: 'diesel', label: 'Diesel' }, { value: 'unleaded', label: 'Unleaded' }, { value: 'both', label: 'Both' }]} value={form.allowed_product} onChange={v => setForm(f => ({ ...f, allowed_product: (v ?? 'diesel') as FuelProduct }))} />
+              <Select label={uiText('pos.fleet.colProduct')} data={[{ value: 'diesel', label: 'Diesel' }, { value: 'unleaded', label: 'Unleaded' }, { value: 'both', label: 'Both' }]} value={form.allowed_product} onChange={v => setForm(f => ({ ...f, allowed_product: (v ?? 'diesel') as FuelProduct }))} />
             </Grid.Col>
-            <Grid.Col span={6}><NumberInput label="Daily Limit (L)" placeholder="No limit" value={form.daily_limit_litres ?? ''} onChange={v => setForm(f => ({ ...f, daily_limit_litres: v === '' ? null : Number(v) }))} min={0} /></Grid.Col>
-            <Grid.Col span={6}><NumberInput label="Weekly Limit (L)" placeholder="No limit" value={form.weekly_limit_litres ?? ''} onChange={v => setForm(f => ({ ...f, weekly_limit_litres: v === '' ? null : Number(v) }))} min={0} /></Grid.Col>
+            <Grid.Col span={6}><NumberInput label={uiText('pos.fleet.dailyLimit')} placeholder={uiText('pos.fleet.noLimit')} value={form.daily_limit_litres ?? ''} onChange={v => setForm(f => ({ ...f, daily_limit_litres: v === '' ? null : Number(v) }))} min={0} /></Grid.Col>
+            <Grid.Col span={6}><NumberInput label={uiText('pos.fleet.weeklyLimit')} placeholder={uiText('pos.fleet.noLimit')} value={form.weekly_limit_litres ?? ''} onChange={v => setForm(f => ({ ...f, weekly_limit_litres: v === '' ? null : Number(v) }))} min={0} /></Grid.Col>
           </Grid>
-          <Switch label="Active" checked={form.active} onChange={e => setForm(f => ({ ...f, active: e.currentTarget.checked }))} />
+          <Switch label={uiText('settings.attendantsPanel.tagActive')} checked={form.active} onChange={e => setForm(f => ({ ...f, active: e.currentTarget.checked }))} />
           <Divider />
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} style={{ backgroundColor: '#FB7E14', border: 'none' }}>{editing ? 'Save' : 'Add Vehicle'}</Button>
+            <Button variant="default" onClick={() => setModalOpen(false)}>{uiText('common.cancel')}</Button>
+            <Button onClick={handleSave} style={{ backgroundColor: '#FB7E14', border: 'none' }}>{editing ? uiText('common.save') : uiText('debtors.vehicles.addVehicle')}</Button>
           </Group>
         </Stack>
       </Modal>
@@ -119,6 +121,7 @@ function VehiclesTab() {
 // ─── Drivers Tab ──────────────────────────────────────────────────────────────
 
 function DriversTab() {
+  useUiLanguage();
   const accounts = AccountsStore.list();
   const accountOptions = accounts.map(a => ({ value: a.id, label: `${a.account_number} - ${a.account_name}` }));
 
@@ -141,7 +144,7 @@ function DriversTab() {
 
   const handleSave = () => {
     if (!form.name.trim() || !form.account_id) {
-      notifications.show({ color: 'orange', title: 'Required', message: 'Driver name and account are required.' });
+      notifications.show({ color: 'orange', title: uiText('ui.Required'), message: uiText('ui.Driver_name_and_account_are_required') });
       return;
     }
     if (editing) {
@@ -151,7 +154,7 @@ function DriversTab() {
     }
     setDrivers(DriversStore.list());
     setModalOpen(false);
-    notifications.show({ color: 'green', title: editing ? 'Updated' : 'Added', message: `Driver ${form.name} saved.` });
+    notifications.show({ color: 'green', title: editing ? uiText('ui.Updated') : uiText('ui.Added'), message: `Driver ${form.name} saved.` });
   };
 
   const getAccount = (id: string) => accounts.find(a => a.id === id);
@@ -167,12 +170,12 @@ function DriversTab() {
     },
     { key: 'auth', header: 'Auth Method', render: (d: FuelDriver) => <Badge color="violet" variant="light" size="sm">{AUTH_LABELS[d.auth_method] ?? d.auth_method}</Badge> },
     { key: 'rfid', header: 'RFID Tag', render: (d: FuelDriver) => <Text size="sm">{d.rfid_tag ?? '-'}</Text> },
-    { key: 'status', header: 'Status', render: (d: FuelDriver) => <Badge color={d.active ? 'green' : 'gray'} variant="dot" size="sm">{d.active ? 'ACTIVE' : 'INACTIVE'}</Badge> },
+    { key: 'status', header: 'Status', render: (d: FuelDriver) => <Badge color={d.active ? 'green' : 'gray'} variant="dot" size="sm">{d.active ? uiText('ui.ACTIVE') : uiText('ui.INACTIVE')}</Badge> },
     {
       key: 'actions', header: '',
       render: (d: FuelDriver) => (
         <Group gap={6} justify="flex-end">
-          <Tooltip label="Edit"><ActionIcon variant="subtle" color="blue" onClick={e => { e.stopPropagation(); openEdit(d); }}><IconEdit size={15} /></ActionIcon></Tooltip>
+          <Tooltip label={uiText('common.edit')}><ActionIcon variant="subtle" color="blue" onClick={e => { e.stopPropagation(); openEdit(d); }}><IconEdit size={15} /></ActionIcon></Tooltip>
         </Group>
       ),
     },
@@ -181,28 +184,28 @@ function DriversTab() {
   return (
     <Stack gap="md">
       <Group justify="space-between">
-        <TextInput placeholder="Search drivers…" leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={240} />
-        <Button leftSection={<IconPlus size={16} />} onClick={openCreate} style={{ backgroundColor: '#FB7E14', border: 'none' }}>Add Driver</Button>
+        <TextInput placeholder={uiText('pos.fleet.searchDrivers')} leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={240} />
+        <Button leftSection={<IconPlus size={16} />} onClick={openCreate} style={{ backgroundColor: '#FB7E14', border: 'none' }}>{uiText('debtors.drivers.addDriver')}</Button>
       </Group>
 
-      <DataTable data={filtered} columns={columns} isLoading={false} getRowKey={d => d.id} emptyMessage="No drivers registered." exportFilename="drivers" printTitle="Drivers" />
+      <DataTable data={filtered} columns={columns} isLoading={false} getRowKey={d => d.id} emptyMessage={uiText('ui.No_drivers_registered')} exportFilename="drivers" printTitle="Drivers" />
 
-      <Modal opened={modalOpen} onClose={() => setModalOpen(false)} title={<Text fw={700}>{editing ? 'Edit Driver' : 'Add Driver'}</Text>} size="md" centered>
+      <Modal opened={modalOpen} onClose={() => setModalOpen(false)} title={<Text fw={700}>{editing ? uiText('debtors.drivers.editTitle') : uiText('debtors.drivers.addDriver')}</Text>} size="md" centered>
         <Stack gap="sm">
-          <Select label="Account" data={accountOptions} value={form.account_id} onChange={v => setForm(f => ({ ...f, account_id: v ?? '' }))} searchable required />
+          <Select label={uiText('banking.colAccount')} data={accountOptions} value={form.account_id} onChange={v => setForm(f => ({ ...f, account_id: v ?? '' }))} searchable required />
           <Grid>
-            <Grid.Col span={6}><TextInput label="Driver Name" required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></Grid.Col>
-            <Grid.Col span={6}><TextInput label="Phone" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} /></Grid.Col>
+            <Grid.Col span={6}><TextInput label={uiText('shifts.cashUpModal.driverName')} required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></Grid.Col>
+            <Grid.Col span={6}><TextInput label={uiText('settings.attendantsPanel.colPhone')} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} /></Grid.Col>
             <Grid.Col span={6}>
-              <Select label="Auth Method" data={[{ value: 'otp', label: 'OTP' }, { value: 'fuel_card', label: 'Fuel Card' }, { value: 'pin', label: 'PIN' }, { value: 'app', label: 'Mobile App' }, { value: 'fingerprint', label: 'Fingerprint' }]} value={form.auth_method} onChange={v => setForm(f => ({ ...f, auth_method: (v ?? 'pin') as AuthMethod }))} />
+              <Select label={uiText('pos.fleet.colAuthMethod')} data={[{ value: 'otp', label: 'OTP' }, { value: 'fuel_card', label: 'Fuel Card' }, { value: 'pin', label: 'PIN' }, { value: 'app', label: 'Mobile App' }, { value: 'fingerprint', label: 'Fingerprint' }]} value={form.auth_method} onChange={v => setForm(f => ({ ...f, auth_method: (v ?? 'pin') as AuthMethod }))} />
             </Grid.Col>
-            <Grid.Col span={6}><TextInput label="RFID Tag" placeholder="Optional" value={form.rfid_tag ?? ''} onChange={e => setForm(f => ({ ...f, rfid_tag: e.target.value || null }))} /></Grid.Col>
+            <Grid.Col span={6}><TextInput label={uiText('shifts.form.rfidTag')} placeholder={uiText('ui.Optional')} value={form.rfid_tag ?? ''} onChange={e => setForm(f => ({ ...f, rfid_tag: e.target.value || null }))} /></Grid.Col>
           </Grid>
-          <Switch label="Active" checked={form.active} onChange={e => setForm(f => ({ ...f, active: e.currentTarget.checked }))} />
+          <Switch label={uiText('settings.attendantsPanel.tagActive')} checked={form.active} onChange={e => setForm(f => ({ ...f, active: e.currentTarget.checked }))} />
           <Divider />
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} style={{ backgroundColor: '#FB7E14', border: 'none' }}>{editing ? 'Save' : 'Add Driver'}</Button>
+            <Button variant="default" onClick={() => setModalOpen(false)}>{uiText('common.cancel')}</Button>
+            <Button onClick={handleSave} style={{ backgroundColor: '#FB7E14', border: 'none' }}>{editing ? uiText('common.save') : uiText('debtors.drivers.addDriver')}</Button>
           </Group>
         </Stack>
       </Modal>
@@ -213,12 +216,13 @@ function DriversTab() {
 // ─── Main screen ─────────────────────────────────────────────────────────────
 
 export function FuelPosFleetScreen() {
+  useUiLanguage();
   return (
-    <Screen title="Fuel POS - Fleet Management">
+    <Screen title={uiText('pos.fleet.title')}>
       <Tabs defaultValue="vehicles" variant="outline">
         <Tabs.List mb="md">
-          <Tabs.Tab value="vehicles" leftSection={<IconCar size={15} />}>Vehicles</Tabs.Tab>
-          <Tabs.Tab value="drivers" leftSection={<IconUser size={15} />}>Drivers</Tabs.Tab>
+          <Tabs.Tab value="vehicles" leftSection={<IconCar size={15} />}>{uiText('debtors.tabVehicles')}</Tabs.Tab>
+          <Tabs.Tab value="drivers" leftSection={<IconUser size={15} />}>{uiText('debtors.tabDrivers')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="vehicles"><VehiclesTab /></Tabs.Panel>
         <Tabs.Panel value="drivers"><DriversTab /></Tabs.Panel>

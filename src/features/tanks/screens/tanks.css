@@ -132,7 +132,6 @@
   .tm-chart {min-height:125px}
   .tm-readings>div {gap:.3em}
 }
-.tank-shell .fc-nav .mantine-ScrollArea-root a {padding-block:4px!important; min-height:clamp(28px,4.5vh,50px)}
 
 /* One full wave spans two 64-unit arcs, so the loop joins seamlessly. */
 @keyframes tank-surface {
@@ -219,3 +218,4 @@
 .tm-stack .tm-pager>div{display:flex;align-items:center;gap:.6em}
 .tm-link{background:none;border:0;cursor:pointer;font:inherit;font-size:.9em;font-weight:750;color:var(--accent)}
 @media (max-width:1100px){.tm-stack .tm-top{grid-template-columns:minmax(0,1fr);height:auto}.tm-stack .tm-trends{min-height:300px}}
+.tank-monitor .tm-header nav>a{color:#cf0057;text-decoration:none;font-weight:650;font-size:13px;padding:8px;align-self:center}

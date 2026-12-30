@@ -1,5 +1,7 @@
+import { appendReportTotals } from '../reportLanguage';
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { GradeTotals } from '../components/GradeTotals';
-import { gradeTotals,appendTotals } from '../gradeTotals';
+import { gradeTotals } from '../gradeTotals';
 import { useState, useCallback, useMemo } from 'react';
 import {
   Badge, Button, Center, Group, Loader, Paper, SimpleGrid, Table, Text, ThemeIcon, Stack,
@@ -65,6 +67,7 @@ function variancePct(opening: number, variance: number): string {
 // ─── Component ───────────────────────────────────────────────
 
 export function ExceptionTankVsPumpVarianceReport() {
+  useUiLanguage();
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
@@ -148,7 +151,7 @@ export function ExceptionTankVsPumpVarianceReport() {
 
   const gradeSummary=gradeTotals(data.map(r=>({fuel_grade:r.fuelGradeName,volume:r.totalPumpSales})),'Pump sales by grade');
   const handleExportCsv = () => {
-    downloadCsv(appendTotals(generateCsv(data, [
+    downloadCsv(appendReportTotals(generateCsv(data, [
         { header: 'Tank', accessor: (r) => r.tank },
         { header: 'Fuel Grade', accessor: (r) => r.fuelGradeName },
         { header: 'Opening Volume (L)', accessor: (r) => r.openingVolume },
@@ -166,14 +169,10 @@ export function ExceptionTankVsPumpVarianceReport() {
   return (
     <div>
       <Group align="flex-end" gap="xs" mb="md">
-        <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
-        <Button onClick={fetchReport} loading={isLoading} leftSection={<IconRefresh size={16} />} size="sm">
-          Load Report
-        </Button>
+        <DateRangePicker value={dateRange} onChange={setDateRange} label={uiText('common.period')} />
+        <Button onClick={fetchReport} loading={isLoading} leftSection={<IconRefresh size={16} />} size="sm">{uiText('reports.loadReport')}</Button>
         {data.length > 0 && (
-          <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
-            Export CSV
-          </Button>
+          <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>{uiText('reports.exportCsv')}</Button>
         )}
       </Group>
 
@@ -183,28 +182,28 @@ export function ExceptionTankVsPumpVarianceReport() {
         <Center h={280}><Loader size="lg" /></Center>
       ) : data.length === 0 ? (
         <Center h={200}>
-          <Text c="dimmed">Select a date range and click Load Report</Text>
+          <Text c="dimmed">{uiText('reports.tankInventory.selectDateRange')}</Text>
         </Center>
       ) : (
         <>
           <SimpleGrid cols={{ base: 2, sm: 4 }} mb="md">
-            <ReportKpiCard label="Tanks" value={summary.total} icon={<IconMath size={22} />} color="gray" />
+            <ReportKpiCard label={uiText('monitoring.tanks')} value={summary.total} icon={<IconMath size={22} />} color="gray" />
             <ReportKpiCard
-              label="Over (Positive)"
+              label={uiText('reports.variance.overPositive')}
               value={summary.positiveCount}
               icon={<IconArrowUpRight size={22} />}
               color="red"
               subtext="Tank volume higher than expected"
             />
             <ReportKpiCard
-              label="Under (Negative)"
+              label={uiText('reports.variance.underNegative')}
               value={summary.negativeCount}
               icon={<IconArrowDownRight size={22} />}
               color="blue"
               subtext="Tank volume lower than expected"
             />
             <ReportKpiCard
-              label="Net Variance"
+              label={uiText('shifts.attendantBalancing.netVariance')}
               value={`${summary.netVariance >= 0 ? '+' : ''}${summary.netVariance.toLocaleString()} L`}
               icon={<IconMath size={22} />}
               color={Math.abs(summary.netVariance) <= 20 ? 'green' : summary.netVariance > 0 ? 'red' : 'blue'}
@@ -213,24 +212,24 @@ export function ExceptionTankVsPumpVarianceReport() {
 
           <GradeTotals summary={gradeSummary}/>
           <Paper withBorder p="md" radius="md" mb="md">
-            <ReportSectionTitle>Variance by Tank</ReportSectionTitle>
+            <ReportSectionTitle>{uiText('reports.exceptionTankVariance.varianceByTank')}</ReportSectionTitle>
             <EChart option={barOption} height={260} />
           </Paper>
 
           <Paper withBorder p="md" radius="md">
-            <ReportSectionTitle>Tank Variance Detail</ReportSectionTitle>
+            <ReportSectionTitle>{uiText('reports.exceptionTankVariance.tankVarianceDetail')}</ReportSectionTitle>
             <Table striped highlightOnHover fz="sm" withTableBorder>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Tank</Table.Th>
-                  <Table.Th>Fuel Grade</Table.Th>
-                  <Table.Th ta="right">Opening (L)</Table.Th>
-                  <Table.Th ta="right">Pump Sales (L)</Table.Th>
-                  <Table.Th ta="right">Expected (L)</Table.Th>
-                  <Table.Th ta="right">Actual (L)</Table.Th>
-                  <Table.Th ta="right">Variance (L)</Table.Th>
-                  <Table.Th ta="right">Variance %</Table.Th>
-                  <Table.Th>Status</Table.Th>
+                  <Table.Th>{uiText('common.tank')}</Table.Th>
+                  <Table.Th>{uiText('settings.fuelPrice.colGrade')}</Table.Th>
+                  <Table.Th ta="right">{uiText('reports.tankVsPump.openingL')}</Table.Th>
+                  <Table.Th ta="right">{uiText('reports.tankVsPump.pumpSalesL')}</Table.Th>
+                  <Table.Th ta="right">{uiText('reports.exceptionTankVariance.expectedL')}</Table.Th>
+                  <Table.Th ta="right">{uiText('reports.exceptionTankVariance.actualL')}</Table.Th>
+                  <Table.Th ta="right">{uiText('reports.tankVsPump.varianceL')}</Table.Th>
+                  <Table.Th ta="right">{uiText('reports.exceptionTankVariance.variancePct')}</Table.Th>
+                  <Table.Th>{uiText('settings.attendantsPanel.colStatus')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -238,7 +237,7 @@ export function ExceptionTankVsPumpVarianceReport() {
                   const info = varianceInfo(row.variance);
                   return (
                     <Table.Tr key={row.tank}>
-                      <Table.Td><Badge variant="light" color="gray">Tank {row.tank}</Badge></Table.Td>
+                      <Table.Td><Badge variant="light" color="gray">{uiText('common.tank') + ' '}{row.tank}</Badge></Table.Td>
                       <Table.Td>
                         <Badge variant="light" color={fuelBadgeColor(row.fuelGradeName)}>
                           {row.fuelGradeName}
@@ -274,7 +273,7 @@ export function ExceptionTankVsPumpVarianceReport() {
 
             {summary.acceptableCount === summary.total && (
               <Stack align="center" mt="md" gap={4}>
-                <Text fw={600} c="green">All tanks within acceptable variance (±5 L)</Text>
+                <Text fw={600} c="green">{uiText('reports.allTanksVariance')}</Text>
               </Stack>
             )}
           </Paper>

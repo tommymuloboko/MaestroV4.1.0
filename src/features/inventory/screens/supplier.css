@@ -1,0 +1,101 @@
+.sp-modal{--sp-edge:#dfe4ef;--sp-ink:#0a142c;--sp-pink:#ce0050;color:var(--sp-ink);background:linear-gradient(120deg,#fff,#fafbff);border:1px solid var(--sp-edge);box-shadow:0 16px 50px #1c294736}
+.sp-modal .sp-header{padding:15px 21px 16px 16px;align-items:flex-start;background:linear-gradient(112deg,#bf004c,#900036);color:white}
+.sp-modal .sp-title{display:flex;align-items:center;gap:20px;font-size:23px;font-weight:820;letter-spacing:-.6px;line-height:1.2}
+.sp-title svg{flex:none}
+.sp-title small{display:block;font-size:14px;font-weight:520;letter-spacing:0;margin-top:6px}
+.sp-header .sp-close{color:white}
+.sp-header .sp-close:hover{background:#ffffff24}
+.sp-header .sp-close svg{width:23px;height:23px}
+.sp-form fieldset{display:grid;gap:11px;border:none;margin:0;padding:11px 17px 0;min-width:0}
+.sp-form section{background:var(--mantine-color-body);border:1px solid var(--sp-edge);border-radius:16px;padding:9px 19px 14px;box-shadow:0 2px 5px #2239740d;min-width:0}
+.sp-form h3{display:flex;align-items:center;gap:13px;font-size:18px;font-weight:820;letter-spacing:-.5px;margin:0 0 9px}
+.sp-form h3 svg{width:29px;height:29px;stroke-width:2.4;color:var(--sp-pink);background:#fff0f6;border-radius:9px;padding:2px}
+.sp-form h4{font-size:14px;font-weight:760;margin:17px 0 5px}
+.sp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;font-weight:720;font-size:14px;line-height:1.35}
+.sp-fields>*{min-width:0}
+.sp-fields em{font-style:normal;color:#eb0a35}
+.sp-basic{grid-template-columns:1.22fr 1fr;column-gap:32px}
+.sp-bank{grid-template-columns:1fr 1.13fr 1.14fr;gap:18px}
+.sp-control{display:flex;position:relative;align-items:center;margin-top:4px;font-weight:450}
+.sp-control svg{position:absolute;left:12px;pointer-events:none}
+.sp-control svg:last-child{left:auto;right:12px;stroke-width:2.7}
+.sp-control :is(input,select){font:inherit;color:inherit;width:100%;height:36px;border-radius:10px;border:1.5px solid #c9d1e3;background:transparent;padding:0 10px 0 39px}
+.sp-control input::placeholder,.sp-control select:invalid{color:#46516a}
+.sp-control input:read-only{background:#899aba12}
+.sp-control select{appearance:none;padding-right:32px;cursor:pointer}
+.sp-control option{background:var(--mantine-color-body)}
+.sp-control :is(input,select):focus{outline:3px solid #ce005015;border-color:var(--sp-pink)}
+.sp-switch{margin-top:8px}
+.sp-switch .mantine-Switch-label{font-weight:700}
+.sp-switch:has(input:checked) .mantine-Switch-label{color:var(--mantine-color-green-8)}
+.sp-form footer{display:flex;position:sticky;bottom:0;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:20px 24px;background:var(--mantine-color-body);z-index:2}
+.sp-form footer>div{width:100%}
+.sp-form footer button{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:10px;color:inherit;font-size:16px;font-weight:720;border:1px solid #c4cde0;min-height:46px;padding:0 32px;cursor:pointer;background:transparent;box-shadow:0 2px 5px #263c6317}
+.sp-form footer button[type=submit]{background:linear-gradient(110deg,#d80052,#c00046);border:none;min-width:224px;color:white}
+.sp-form footer button:hover{filter:brightness(.93)}
+.sp-form footer button:disabled{opacity:.6;cursor:wait}
+@media(max-height:830px){
+ .sp-modal .sp-header{padding-block:9px}
+ .sp-form fieldset{gap:7px;padding-top:8px}
+ .sp-form section{padding-block:6px 9px}
+ .sp-form h3{margin-bottom:4px}
+ .sp-form h4{margin-top:9px}
+ .sp-fields{row-gap:6px}
+ .sp-form footer{padding-block:10px}
+}
+@media(max-width:640px){
+ .sp-modal .sp-title{font-size:19px;gap:9px}
+ .sp-title>svg{width:36px}
+ .sp-form fieldset{padding-inline:8px}
+ .sp-form section{padding-inline:12px}
+ .sp-fields{grid-template-columns:1fr;gap:10px}
+ .sp-form footer{padding:12px}
+ .sp-form footer button,.sp-form footer button[type=submit]{min-width:0;padding:0 13px;font-size:14px}
+}
+[data-mantine-color-scheme=dark] .sp-modal{--sp-edge:#3e475b;--sp-ink:#f5f6fc;background:#181b24}
+[data-mantine-color-scheme=dark] .sp-control input::placeholder{color:#aab2c5}
+.ic .records-scroll .sp-name{color:var(--rose);text-decoration:underline;text-underline-offset:3px;font-weight:700;padding:0;background:none}
+@media(min-width:360px) and (max-width:640px) and (min-height:650px){
+ .sp-modal:has(.supplier-form) .sp-header{padding:8px 12px}
+ .sp-modal:has(.supplier-form) .sp-title small,.supplier-form .sp-control>svg{display:none}
+ .sp-modal:has(.supplier-form) .sp-title svg{height:30px}
+ .supplier-form fieldset{gap:5px;padding:5px 6px 0}
+ .supplier-form section{padding:5px 8px 7px;border-radius:10px}
+ .supplier-form h3{font-size:15px;margin:0 0 4px;gap:6px}
+ .supplier-form h3 svg{width:21px;height:21px}
+ .supplier-form h4{font-size:12px;margin:6px 0 3px}
+ .supplier-form .sp-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;font-size:12px}
+ .supplier-form .sp-bank label:last-child{grid-column:1/-1}
+ .supplier-form .sp-control{margin-top:2px}
+ .supplier-form .sp-control :is(input,select){padding:0 6px;height:32px;border-radius:7px;text-overflow:ellipsis}
+ .supplier-form .sp-control select{appearance:auto}
+ .supplier-form .sp-switch{margin-top:4px}
+ .supplier-form footer{padding:7px 10px}
+ .supplier-form footer button{min-height:36px}
+}
+@media(min-width:900px) and (max-height:870px),(min-width:760px) and (max-height:650px){
+ :root{--supplier-width:980px}
+ .supplier-form fieldset{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 14px 0;gap:10px}
+ .supplier-form section{padding:11px 14px 14px}
+ .supplier-form section:last-child{grid-column:1/-1}
+ .supplier-form .sp-fields{gap:10px 14px}
+ .supplier-form .sp-basic{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .supplier-form h3{margin:0 0 10px}
+ .supplier-form h4{margin-top:12px}
+ .supplier-form footer{padding:14px 18px}
+}
+@media(min-width:641px) and (max-width:899px) and (max-height:870px),(min-width:900px) and (max-height:620px){
+ .sp-modal:has(.supplier-form) .sp-header{padding-block:6px}
+ .sp-modal:has(.supplier-form) .sp-title{font-size:19px}
+ .sp-modal:has(.supplier-form) .sp-title svg{height:42px}
+ .supplier-form fieldset{gap:5px;padding-top:5px}
+ .supplier-form section{padding:5px 12px 7px}
+ .supplier-form h3,.supplier-form h4{margin:0 0 3px;font-size:15px}
+ .supplier-form h3 svg{height:22px;width:22px}
+ .supplier-form h4{margin-top:5px}
+ .supplier-form .sp-fields{gap:4px 12px;font-size:13px}
+ .supplier-form .sp-control{margin-top:2px}
+ .supplier-form .sp-control :is(input,select){height:31px}
+ .supplier-form footer{padding-block:7px}
+ .supplier-form footer button{min-height:37px}
+}

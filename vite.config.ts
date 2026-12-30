@@ -2,10 +2,39 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import path from 'path'
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
+
+const projectRequire=createRequire(import.meta.url)
+const demoBuilder=projectRequire.resolve('./scripts/build-training.cjs')
+const buildDemo=():Promise<string>=>projectRequire(demoBuilder)()
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), {
+    name: 'offline-demo',
+    configureServer(server) {
+      let html:Promise<string>|undefined
+      // Keep an open development session in sync with the offline loader and the printable guide.
+      delete projectRequire.cache[demoBuilder]
+      server.watcher.on('change',file=>{
+        const normalized=file.replaceAll('\\','/')
+        if(normalized.endsWith('/scripts/build-training.cjs')){
+          delete projectRequire.cache[demoBuilder]
+          html=undefined
+        } else if(normalized.includes('/src/') || normalized.endsWith('/docs/Maestro-Station-User-Manual.pdf'))html=undefined
+      })
+      server.middlewares.use('/station-demo.html',async (_req,res,next)=>{
+        try {
+          res.setHeader('Content-Type','text/html; charset=utf-8')
+          res.setHeader('Cache-Control','no-store')
+          res.end(await (html??=buildDemo()))
+        } catch(error){html=undefined;next(error)}
+      })
+    },
+    async generateBundle() {
+      this.emitFile({type:'asset',fileName:'station-demo.html',source:await buildDemo()})
+    },
+  }, {
     name: 'maestro-desktop-project',
     configureServer(server) {
       const project = createHash('sha256').update(path.resolve(__dirname)).digest('hex')

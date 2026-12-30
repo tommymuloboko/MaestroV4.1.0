@@ -1,0 +1,91 @@
+.maestro-workspace, .station-topbar {
+  --station-bar-height: clamp(52px, 7dvh, 64px);
+}
+.station-topbar {
+  --bar-ink: #101522;
+  --bar-pink: #c90049;
+  container: station-header / inline-size;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex: none;
+  height: var(--station-bar-height);
+  padding: 0 clamp(12px, 1.55vw, 32px);
+  background: #fff;
+  border-bottom: 1px solid #dce0e9;
+  color: var(--bar-ink);
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+.station-topbar .station-header { gap:10px }
+.station-header .station-header-left { min-width:0; gap:clamp(9px,2vw,34px) }
+.station-header .station-header-actions { flex:none; gap:clamp(9px,1.27vw,23px) }
+.station-header .mantine-ActionIcon-root, .station-header .station-profile {
+  border:0; background:transparent; color:var(--bar-ink);
+}
+.station-header .mantine-ActionIcon-root:hover, .station-header .station-profile:hover { background:#f2f4fa }
+.station-header .mantine-ActionIcon-root { width:36px; height:36px; flex:none; border-radius:10px }
+.station-header .mantine-ActionIcon-root svg { width:clamp(22px,1.75vw,30px); height:auto; stroke-width:1.8 }
+.station-header button[aria-label="Toggle navigation"] svg { width:29px }
+.station-header .end-shift-button {
+  background:linear-gradient(120deg,#d70052,#bd0045);
+  font-weight:650;
+  font-size:clamp(14px,1.03vw,18px);
+  height:clamp(34px,4.5vh,43px);
+  padding-inline:clamp(14px,1.17vw,23px);
+  margin-right:.45vw;
+  color:#fff;
+}
+.station-header .end-shift-button:hover { filter:brightness(.92) }
+.station-header .station-profile {
+  display:flex; align-items:center; gap:8px;
+  padding:2px 6px; border-radius:20px;
+}
+.station-header .mantine-Avatar-root { width:clamp(32px,2.15vw,38px);height:clamp(32px,2.15vw,38px) }
+.station-header .mantine-Avatar-placeholder {font-size:17px;font-weight:700;color:var(--bar-pink)}
+.station-header .station-user-label {
+  max-width:clamp(185px,14vw,255px);
+  font-size:clamp(14px,1.05vw,18px); font-weight:650; letter-spacing:-.035em;
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+}
+.station-profile > svg { color:#778198 }
+.bo-station, .station-switch .mantine-Select-input {
+  min-width:0; border:none; background:none;
+  font:700 clamp(16px,1.23vw,22px)/1.2 "Segoe UI",sans-serif;
+  letter-spacing:-.037em; color:var(--bar-ink); cursor:pointer;
+}
+.bo-station { display:flex; align-items:center; gap:.42em; padding:0 }
+.bo-station span { white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.bo-station svg:first-child { color:var(--bar-pink); width:1.7em; height:1.7em; flex:none }
+.bo-station svg:last-child { width:1em; margin-left:.25em; flex:none }
+.station-switch { min-width:0; width:clamp(215px,22vw,340px) }
+.station-switch .mantine-Select-input { text-overflow:ellipsis }
+.station-switch .mantine-Select-section[data-position=left] svg {color:var(--bar-pink);width:27px;height:27px}
+.station-switch .mantine-Select-section[data-position=right] svg {color:var(--bar-ink);width:16px}
+.station-switch .mantine-Select-input:focus-visible {outline:2px solid var(--bar-pink)}
+@container station-header (max-width: 915px) {
+  .station-header .station-user-label {max-width:126px}
+  .station-header .station-header-actions {gap:8px}
+  .station-header .station-header-left {gap:10px}
+}
+@container station-header (max-width: 740px) {
+  .station-header .station-user-label, .station-profile>svg {display:none}
+  .station-header .station-header-actions {gap:3px}
+  .station-header .station-header-left {gap:4px}
+  .station-header .end-shift-button {font-size:13px;padding-inline:10px;margin:0}
+  .station-header .mantine-ActionIcon-root {width:32px}
+  .bo-station svg:last-child {display:none}
+}
+@container station-header (max-width: 535px) {
+  .bo-station svg:first-child, .station-header .end-shift-button .mantine-Button-section {display:none}
+  .station-header .station-header-actions {gap:1px}
+  .bo-station, .station-switch .mantine-Select-input {font-size:14px}
+  .station-topbar .station-header {gap:4px}
+  .station-header .station-profile {padding-inline:2px}
+  .station-switch .mantine-Select-input {padding-left:2px;padding-right:18px}
+  .station-switch .mantine-Select-section[data-position=left] {display:none}
+  .station-switch .mantine-Select-section[data-position=right] {width:18px}
+}
+@container station-header (max-width: 380px) {
+  .station-header .mantine-ActionIcon-root {width:28px}
+  .station-header .end-shift-button {font-size:12px;padding-inline:7px}
+}

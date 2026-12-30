@@ -55,10 +55,12 @@ ipcMain.on('station:lock',event=>{if(trusted(event,mainWindow)) support.lock();}
 ipcMain.handle('support:open',async (event,session)=>{
   if(!trusted(event,mainWindow))return false;
   const route=new URL(event.senderFrame.url).hash.split('?')[0];
-  if(route!=='#/admin')return false;
+  const fromLogin=route==='#/login'&&!session;
+  if(fromLogin?!support.configured():route!=='#/admin')return false;
   if(setupWindow&&!setupWindow.isDestroyed()){setupWindow.focus();return true;}
-  if(!session?.token||session.token==='demo'||!session.station)return false;
-  const context={token:session.token,station:session.station,legacy:session.legacy===true,reset:false};
+  if(!fromLogin&&(!session?.token||session.token==='demo'||!session.station))return false;
+  const context=fromLogin?{fromLogin,route,reset:false}:{route,token:session.token,station:session.station,legacy:session.legacy===true,reset:false};
+  if(fromLogin)context.recoveryAddress=support.recoveryAddress(context);
   recoverySession=context;
   await showSupportSetup();
   if(setupWindow.isDestroyed())return true;
@@ -66,12 +68,12 @@ ipcMain.handle('support:open',async (event,session)=>{
 });
 function recoveryAllowed(event,context){
   return !!context&&context===recoverySession&&!context.reset&&trusted(event,setupWindow)&&
-    mainWindow&&!mainWindow.isDestroyed()&&new URL(mainWindow.webContents.getURL()).hash.split('?')[0]==='#/admin';
+    mainWindow&&!mainWindow.isDestroyed()&&new URL(mainWindow.webContents.getURL()).hash.split('?')[0]===context.route;
 }
-ipcMain.handle('support:can-recover',event=>!!recoveryAllowed(event,recoverySession));
+ipcMain.handle('support:can-recover',event=>recoveryAllowed(event,recoverySession)?(recoverySession.fromLogin?{login:true,address:recoverySession.recoveryAddress}:true):false);
 ipcMain.handle('support:recover',async(event,username,password,next)=>{
   const context=recoverySession;
-  if(!recoveryAllowed(event,context))return {error:'Reopen from Admin Functions.'};
+  if(!recoveryAllowed(event,context))return {error:'Reopen password settings.'};
   const result=await support.recover(context,username,password,next,()=>recoveryAllowed(event,context));
   if(result.saved)context.reset=true;
   return result;

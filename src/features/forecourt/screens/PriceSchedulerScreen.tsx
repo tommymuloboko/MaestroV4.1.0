@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { useState } from 'react';
 import {
   Card,
@@ -58,6 +60,7 @@ function emptySchedule(id: number): PriceSchedule {
 }
 
 export function PriceSchedulerScreen() {
+  useUiLanguage();
   const { data: pricesData } = useFuelPrices();
   const { data: schedulesData, isLoading, isError, error, refetch, isFetching } = useSchedules();
   const { data: logData, isLoading: logLoading } = usePriceLog(100);
@@ -81,7 +84,7 @@ export function PriceSchedulerScreen() {
 
   const addSlot = () => {
     if (editSchedules.length >= 10) {
-      notifications.show({ title: 'Limit Reached', message: 'Maximum 10 schedule slots', color: 'orange' });
+      notifications.show({ title: uiText('forecourt.priceScheduler.limitReached'), message: uiText('forecourt.priceScheduler.maxSlots'), color: 'orange' });
       return;
     }
     const nextId = editSchedules.length > 0 ? Math.max(...editSchedules.map((s) => s.Id)) + 1 : 1;
@@ -103,7 +106,7 @@ export function PriceSchedulerScreen() {
     for (const s of editSchedules.filter((s) => s.Enabled)) {
       if (!s.DateTime || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(s.DateTime)) {
         notifications.show({
-          title: 'Validation Error',
+          title: uiText('debtors.cashup.validationError'),
           message: `Schedule ${s.Id}: DateTime must be YYYY-MM-DDThh:mm:ss`,
           color: 'red',
         });
@@ -114,7 +117,7 @@ export function PriceSchedulerScreen() {
     try {
       await setMutation.mutateAsync(editSchedules);
       notifications.show({
-        title: 'Schedules Saved',
+        title: uiText('forecourt.priceScheduler.schedulesSaved'),
         message: `${editSchedules.length} schedule(s) pushed to PTS-2`,
         color: 'green',
         icon: <IconCheck size={16} />,
@@ -122,8 +125,8 @@ export function PriceSchedulerScreen() {
       setInitialized(false);
     } catch (err) {
       notifications.show({
-        title: 'Error',
-        message: (err as Error).message || 'Failed to save schedules',
+        title: uiText('attendants.missingContextTitle'),
+        message: (err as Error).message || uiText('forecourt.priceScheduler.errorSaving'),
         color: 'red',
       });
     }
@@ -131,7 +134,7 @@ export function PriceSchedulerScreen() {
 
   if (isLoading) {
     return (
-      <Screen title="Price Scheduler">
+      <Screen title={uiText('nav.priceScheduler')}>
         <Center h={300}>
           <Loader size="lg" />
         </Center>
@@ -141,9 +144,9 @@ export function PriceSchedulerScreen() {
 
   if (isError) {
     return (
-      <Screen title="Price Scheduler">
-        <Alert icon={<IconAlertCircle size={16} />} color="red" title="Error">
-          {(error as Error)?.message || 'Could not load schedules from PTS-2'}
+      <Screen title={uiText('nav.priceScheduler')}>
+        <Alert icon={<IconAlertCircle size={16} />} color="red" title={uiText('attendants.missingContextTitle')}>
+          {(error as Error)?.message || uiText('forecourt.priceScheduler.errorLoading')}
         </Alert>
       </Screen>
     );
@@ -154,7 +157,7 @@ export function PriceSchedulerScreen() {
 
   return (
     <Screen
-      title="Price Scheduler"
+      title={uiText('nav.priceScheduler')}
       actions={
         <Button
           variant="light"
@@ -164,19 +167,13 @@ export function PriceSchedulerScreen() {
             refetch();
           }}
           loading={isFetching}
-        >
-          Refresh
-        </Button>
+        >{uiText('common.refresh')}</Button>
       }
     >
       <Tabs defaultValue="schedules">
         <Tabs.List mb="md">
-          <Tabs.Tab value="schedules" leftSection={<IconClock size={16} />}>
-            Schedules
-          </Tabs.Tab>
-          <Tabs.Tab value="log" leftSection={<IconHistory size={16} />}>
-            Price Change Log
-            {logEntries.length > 0 && (
+          <Tabs.Tab value="schedules" leftSection={<IconClock size={16} />}>{uiText('forecourt.priceScheduler.tabSchedules')}</Tabs.Tab>
+          <Tabs.Tab value="log" leftSection={<IconHistory size={16} />}>{uiText('forecourt.priceScheduler.tabLog')}{logEntries.length > 0 && (
               <Badge size="xs" variant="filled" color="blue" ml={6}>
                 {logEntries.length}
               </Badge>
@@ -188,54 +185,40 @@ export function PriceSchedulerScreen() {
         <Tabs.Panel value="schedules">
           <Stack gap="lg">
             {ptsOffline && (
-              <Alert icon={<IconAlertCircle size={16} />} color="orange" title="PTS-2 Offline">
-                The PTS-2 controller is not reachable. Schedules shown may be stale. Saving will
-                fail until the controller is back online.
-              </Alert>
+              <Alert icon={<IconAlertCircle size={16} />} color="orange" title={uiText('forecourt.priceScheduler.ptsOffline')}>{uiText('forecourt.priceScheduler.ptsOfflineMsg')}</Alert>
             )}
             <Card shadow="sm" padding="lg" radius="md" withBorder>
               <Group justify="space-between" mb="md">
                 <div>
                   <Text fw={600} size="lg">
-                    <IconCalendarEvent size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                    Price Schedules
-                  </Text>
-                  <Text size="sm" c="dimmed">
-                    Schedule price changes on the PTS-2 controller. Up to 10 slots. The controller
-                    applies them automatically even if this server is offline.
-                  </Text>
+                    <IconCalendarEvent size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />{uiText('forecourt.priceScheduler.priceSchedules')}</Text>
+                  <Text size="sm" c="dimmed">{uiText('forecourt.priceScheduler.priceSchedulesDesc')}</Text>
                 </div>
                 <Group gap="xs">
                   <Badge size="md" variant="light" color="blue">
-                    {editSchedules.filter((s) => s.Enabled).length} / 10 active
-                  </Badge>
+                    {editSchedules.filter((s) => s.Enabled).length}{' ' + uiText('ui.10_active')}</Badge>
                   <Button
                     size="xs"
                     variant="light"
                     leftSection={<IconPlus size={14} />}
                     onClick={addSlot}
                     disabled={editSchedules.length >= 10}
-                  >
-                    Add Slot
-                  </Button>
+                  >{uiText('forecourt.priceScheduler.addSlot')}</Button>
                 </Group>
               </Group>
 
               {editSchedules.length === 0 ? (
-                <Alert color="gray" icon={<IconAlertCircle size={16} />}>
-                  No schedules configured. Click "Add Slot" to create one.
-                </Alert>
+                <Alert color="gray" icon={<IconAlertCircle size={16} />}>{uiText('forecourt.priceScheduler.noSchedules')}</Alert>
               ) : (
                 <Stack gap="md">
                   {editSchedules.map((schedule) => (
                     <Card key={schedule.Id} padding="md" radius="sm" withBorder>
                       <Group justify="space-between" mb="sm">
                         <Group gap="sm">
-                          <Badge color={schedule.Enabled ? 'green' : 'gray'} variant="filled" size="sm">
-                            Slot {schedule.Id}
+                          <Badge color={schedule.Enabled ? 'green' : 'gray'} variant="filled" size="sm">{uiText('forecourt.priceScheduler.slot') + ' '}{schedule.Id}
                           </Badge>
                           <Switch
-                            label="Enabled"
+                            label={uiText('debtors.settingsTab.enabled')}
                             checked={schedule.Enabled}
                             onChange={(e) =>
                               updateSlot(schedule.Id, { Enabled: e.currentTarget.checked })
@@ -248,16 +231,14 @@ export function PriceSchedulerScreen() {
                           color="red"
                           variant="subtle"
                           onClick={() => removeSlot(schedule.Id)}
-                        >
-                          Remove
-                        </Button>
+                        >{uiText('forecourt.priceScheduler.remove')}</Button>
                       </Group>
 
                       {schedule.Enabled && (
                         <Stack gap="sm">
                           <Group grow>
                             <Select
-                              label="Fuel Grade"
+                              label={uiText('settings.fuelPrice.colGrade')}
                               data={fuelGradeOptions}
                               value={String(schedule.FuelGradeId)}
                               onChange={(val) =>
@@ -266,7 +247,7 @@ export function PriceSchedulerScreen() {
                               size="sm"
                             />
                             <NumberInput
-                              label="New Price (K)"
+                              label={`New Price (${stationCurrency.symbol})`}
                               value={schedule.Price}
                               onChange={(val) =>
                                 updateSlot(schedule.Id, { Price: (val as number) ?? 0 })
@@ -275,12 +256,12 @@ export function PriceSchedulerScreen() {
                               step={0.01}
                               decimalScale={2}
                               fixedDecimalScale
-                              prefix="K"
+                              prefix={stationCurrency.symbol}
                               size="sm"
                             />
                             <TextInput
-                              label="Date & Time"
-                              placeholder="YYYY-MM-DDThh:mm:ss"
+                              label={uiText('debtors.transactions.colDate')}
+                              placeholder={uiText('ui.YYYY_MM_DDThh_mm_ss')}
                               value={schedule.DateTime}
                               onChange={(e) =>
                                 updateSlot(schedule.Id, { DateTime: e.currentTarget.value })
@@ -289,7 +270,7 @@ export function PriceSchedulerScreen() {
                             />
                           </Group>
 
-                          <Divider label="Recurring (day-of-week)" labelPosition="left" />
+                          <Divider label={uiText('forecourt.priceScheduler.recurring')} labelPosition="left" />
 
                           <Group gap="md">
                             {DAYS.map((day, i) => (
@@ -320,17 +301,13 @@ export function PriceSchedulerScreen() {
                     setInitialized(false);
                     refetch();
                   }}
-                >
-                  Reset
-                </Button>
+                >{uiText('common.reset')}</Button>
                 <Button
                   color="green"
                   onClick={handleSave}
                   loading={setMutation.isPending}
                   leftSection={<IconCheck size={16} />}
-                >
-                  Save Schedules to PTS-2
-                </Button>
+                >{uiText('forecourt.priceScheduler.saveSchedules')}</Button>
               </Group>
             </Card>
           </Stack>
@@ -340,26 +317,24 @@ export function PriceSchedulerScreen() {
         <Tabs.Panel value="log">
           <Card shadow="sm" padding="lg" radius="md" withBorder>
             <Text fw={600} size="lg" mb="md">
-              <IconHistory size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-              Price Change History
-            </Text>
+              <IconHistory size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />{uiText('forecourt.priceScheduler.logTitle')}</Text>
 
             {logLoading ? (
               <Center h={200}>
                 <Loader />
               </Center>
             ) : logEntries.length === 0 ? (
-              <Alert color="gray">No price changes recorded yet</Alert>
+              <Alert color="gray">{uiText('forecourt.priceScheduler.noLog')}</Alert>
             ) : (
               <Table striped highlightOnHover withTableBorder withColumnBorders>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Date</Table.Th>
-                    <Table.Th>Type</Table.Th>
-                    <Table.Th>Fuel Grade</Table.Th>
-                    <Table.Th>New Price</Table.Th>
-                    <Table.Th>Changed By</Table.Th>
-                    <Table.Th>Scheduled At</Table.Th>
+                    <Table.Th>{uiText('common.date')}</Table.Th>
+                    <Table.Th>{uiText('common.type')}</Table.Th>
+                    <Table.Th>{uiText('settings.fuelPrice.colGrade')}</Table.Th>
+                    <Table.Th>{uiText('forecourt.priceScheduler.colNewPrice')}</Table.Th>
+                    <Table.Th>{uiText('settings.fuelPrice.colChangedBy')}</Table.Th>
+                    <Table.Th>{uiText('forecourt.priceScheduler.colScheduledAt')}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -383,7 +358,7 @@ export function PriceSchedulerScreen() {
                       <Table.Td>
                         {entry.fuel_grade_name || `Grade ${entry.fuel_grade_id}`}
                       </Table.Td>
-                      <Table.Td fw={600}>K{Number(entry.new_price).toFixed(2)}</Table.Td>
+                      <Table.Td fw={600}>{stationCurrency.symbol}{Number(entry.new_price).toFixed(2)}</Table.Td>
                       <Table.Td>{entry.changed_by}</Table.Td>
                       <Table.Td>
                         {entry.scheduled_at

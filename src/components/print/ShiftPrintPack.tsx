@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { PrintLayout } from './PrintLayout';
 import type { Shift, ShiftSummary } from '@/types/shifts';
 import { formatMoney, formatVolume } from '@/lib/utils/money';
@@ -9,43 +10,44 @@ interface ShiftPrintPackProps {
 }
 
 export function ShiftPrintPack({ shift, summary }: ShiftPrintPackProps) {
+  useUiLanguage();
   return (
     <PrintLayout
-      title={`Shift Report`}
+      title={uiText('ui.Shift_Report')}
       subtitle={`Attendant: ${shift.attendant?.name ?? 'Unknown'}`}
     >
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div>
-          <strong>Start:</strong> {formatDateTime(shift.startTime)}
+          <strong>{uiText('ui.Start')}</strong> {formatDateTime(shift.startTime)}
         </div>
         <div>
-          <strong>End:</strong> {shift.endTime ? formatDateTime(shift.endTime) : 'Active'}
+          <strong>{uiText('ui.End')}</strong> {shift.endTime ? formatDateTime(shift.endTime) : uiText('settings.attendantsPanel.tagActive')}
         </div>
       </div>
 
       <table className="w-full border-collapse mb-4">
         <thead>
           <tr className="border-b">
-            <th className="text-left py-1">Metric</th>
-            <th className="text-right py-1">Value</th>
+            <th className="text-left py-1">{uiText('ui.Metric')}</th>
+            <th className="text-right py-1">{uiText('reports.zReadFull.colValue')}</th>
           </tr>
         </thead>
         <tbody>
           <tr className="border-b">
-            <td className="py-1">Total Sales</td>
+            <td className="py-1">{uiText('monitoring.totalSales')}</td>
             <td className="text-right">{formatMoney(summary.totalAmount)}</td>
           </tr>
           <tr className="border-b">
-            <td className="py-1">Total Volume</td>
+            <td className="py-1">{uiText('reports.dailySales.totalVolume')}</td>
             <td className="text-right">{formatVolume(summary.totalVolume)}</td>
           </tr>
           <tr className="border-b">
-            <td className="py-1">Transactions</td>
+            <td className="py-1">{uiText('nav.transactions')}</td>
             <td className="text-right">{summary.transactionCount}</td>
           </tr>
           {shift.variance && (
             <tr className="border-b">
-              <td className="py-1">Variance</td>
+              <td className="py-1">{uiText('dashboard.variance')}</td>
               <td className="text-right">{formatMoney(shift.variance.variance)}</td>
             </tr>
           )}

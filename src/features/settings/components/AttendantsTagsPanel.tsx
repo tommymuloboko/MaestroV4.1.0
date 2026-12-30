@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useState, useEffect, useCallback } from 'react';
 import {
   Stack, Table, Button, Group, Text, Badge, ActionIcon,
@@ -19,6 +20,7 @@ function getErrorMessage(e: unknown): string {
 }
 
 export function AttendantsTagsPanel() {
+  useUiLanguage();
   const [attendants, setAttendants] = useState<Attendant[]>([]);
   const [tags, setTags] = useState<AttendantTag[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,7 +55,7 @@ export function AttendantsTagsPanel() {
       console.error('Failed to load attendants:', error);
       notifications.show({
         color: 'red',
-        title: 'Failed to load data',
+        title: uiText('ui.Failed_to_load_data'),
         message: getErrorMessage(error),
       });
     } finally {
@@ -72,13 +74,13 @@ export function AttendantsTagsPanel() {
     setSubmitting(true);
     try {
       await createAttendant({ name: formName.trim(), phone: formPhone.trim() || undefined } as any);
-      notifications.show({ color: 'green', title: 'Success', message: 'Attendant created.' });
+      notifications.show({ color: 'green', title: uiText('ui.Success'), message: uiText('ui.Attendant_created') });
       setAddAttendantOpen(false);
       setFormName('');
       setFormPhone('');
       await loadData();
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
+      notifications.show({ color: 'red', title: uiText('debtors.failed'), message: getErrorMessage(e) });
     } finally {
       setSubmitting(false);
     }
@@ -89,13 +91,13 @@ export function AttendantsTagsPanel() {
     setSubmitting(true);
     try {
       await updateAttendant(editingAttendant.id, { name: formName.trim(), phone: formPhone.trim() } as any);
-      notifications.show({ color: 'green', title: 'Updated', message: 'Attendant updated.' });
+      notifications.show({ color: 'green', title: uiText('ui.Updated'), message: uiText('ui.Attendant_updated') });
       setEditingAttendant(null);
       setFormName('');
       setFormPhone('');
       await loadData();
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
+      notifications.show({ color: 'red', title: uiText('debtors.failed'), message: getErrorMessage(e) });
     } finally {
       setSubmitting(false);
     }
@@ -105,10 +107,10 @@ export function AttendantsTagsPanel() {
     if (!confirm(`Delete attendant ${att.attendant_name ?? att.attendant_no}?`)) return;
     try {
       await deleteAttendant(att.id);
-      notifications.show({ color: 'green', title: 'Deleted', message: 'Attendant removed.' });
+      notifications.show({ color: 'green', title: uiText('debtors.deleted'), message: uiText('ui.Attendant_removed') });
       await loadData();
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
+      notifications.show({ color: 'red', title: uiText('debtors.failed'), message: getErrorMessage(e) });
     }
   };
 
@@ -125,13 +127,13 @@ export function AttendantsTagsPanel() {
         station_id: stationId,
         tag_number: tagNumber.trim(),
       });
-      notifications.show({ color: 'green', title: 'Success', message: 'Tag assigned.' });
+      notifications.show({ color: 'green', title: uiText('ui.Success'), message: uiText('ui.Tag_assigned') });
       setAssignTagOpen(false);
       setTagNumber('');
       setTagAttendantId(null);
       await loadData();
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
+      notifications.show({ color: 'red', title: uiText('debtors.failed'), message: getErrorMessage(e) });
     } finally {
       setSubmitting(false);
     }
@@ -141,20 +143,20 @@ export function AttendantsTagsPanel() {
     if (!confirm(`Revoke tag ${tag.tag_number}?`)) return;
     try {
       await attendantShiftsApi.revokeTag(tag.id);
-      notifications.show({ color: 'green', title: 'Revoked', message: `Tag ${tag.tag_number} revoked.` });
+      notifications.show({ color: 'green', title: uiText('settings.attendantsPanel.tagRevoked'), message: `Tag ${tag.tag_number} revoked.` });
       await loadData();
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
+      notifications.show({ color: 'red', title: uiText('debtors.failed'), message: getErrorMessage(e) });
     }
   };
 
   const handleActivateTag = async (tag: AttendantTag) => {
     try {
       await attendantShiftsApi.activateTag(tag.id);
-      notifications.show({ color: 'green', title: 'Activated', message: `Tag ${tag.tag_number} activated.` });
+      notifications.show({ color: 'green', title: uiText('ui.Activated'), message: `Tag ${tag.tag_number} activated.` });
       await loadData();
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
+      notifications.show({ color: 'red', title: uiText('debtors.failed'), message: getErrorMessage(e) });
     }
   };
 
@@ -170,9 +172,7 @@ export function AttendantsTagsPanel() {
 
   return (
     <Stack gap="xl">
-      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">
-        Manage attendants and their RFID tags. Tags are used for shift authentication on fuel pumps.
-      </Alert>
+      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">{uiText('ui.Manage_attendants_and_their_RFID_tags_Tags_are_used_for_shift_au')}</Alert>
 
       {/* ── Attendants ── */}
       <Paper p="md" radius="md" withBorder>
@@ -181,7 +181,7 @@ export function AttendantsTagsPanel() {
             <ThemeIcon size={32} radius="md" color="green" variant="light">
               <IconUserPlus size={16} stroke={1.5} />
             </ThemeIcon>
-            <Text fw={600} size="sm">Attendants</Text>
+            <Text fw={600} size="sm">{uiText('nav.attendants')}</Text>
           </Group>
           <Button
             size="sm"
@@ -192,20 +192,18 @@ export function AttendantsTagsPanel() {
               setFormPhone('');
               setAddAttendantOpen(true);
             }}
-          >
-            Add Attendant
-          </Button>
+          >{uiText('settings.attendantsPanel.addAttendant')}</Button>
         </Group>
 
         <ScrollArea>
           <Table striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>No.</Table.Th>
-                <Table.Th>Name</Table.Th>
-                <Table.Th>Phone</Table.Th>
-                <Table.Th>Status</Table.Th>
-                <Table.Th style={{ width: 100 }}>Actions</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colNo')}</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colName')}</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colPhone')}</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colStatus')}</Table.Th>
+                <Table.Th style={{ width: 100 }}>{uiText('settings.attendantsPanel.colActions')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -220,7 +218,7 @@ export function AttendantsTagsPanel() {
                   <Table.Td>{att.phone ?? '-'}</Table.Td>
                   <Table.Td>
                     <Badge color={att.is_active ? 'green' : 'gray'} variant="light">
-                      {att.is_active ? 'Active' : 'Inactive'}
+                      {att.is_active ? uiText('settings.attendantsPanel.tagActive') : uiText('common.inactive')}
                     </Badge>
                   </Table.Td>
                   <Table.Td>
@@ -254,9 +252,7 @@ export function AttendantsTagsPanel() {
         </ScrollArea>
 
         {attendants.length === 0 && (
-          <Text size="sm" c="dimmed" ta="center" py="md">
-            No attendants configured
-          </Text>
+          <Text size="sm" c="dimmed" ta="center" py="md">{uiText('ui.No_attendants_configured')}</Text>
         )}
       </Paper>
 
@@ -267,7 +263,7 @@ export function AttendantsTagsPanel() {
             <ThemeIcon size={32} radius="md" color="orange" variant="light">
               <IconTag size={16} stroke={1.5} />
             </ThemeIcon>
-            <Text fw={600} size="sm">RFID Tags</Text>
+            <Text fw={600} size="sm">{uiText('nav.rfidTags')}</Text>
           </Group>
           <Button
             size="sm"
@@ -278,20 +274,18 @@ export function AttendantsTagsPanel() {
               setTagAttendantId(null);
               setAssignTagOpen(true);
             }}
-          >
-            Assign Tag
-          </Button>
+          >{uiText('settings.attendantsPanel.assignTag')}</Button>
         </Group>
 
         <ScrollArea>
           <Table striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Tag Number</Table.Th>
-                <Table.Th>Attendant</Table.Th>
-                <Table.Th>Issued</Table.Th>
-                <Table.Th>Status</Table.Th>
-                <Table.Th style={{ width: 100 }}>Actions</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colTagNumber')}</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colAttendant')}</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colIssued')}</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colStatus')}</Table.Th>
+                <Table.Th style={{ width: 100 }}>{uiText('settings.attendantsPanel.colActions')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -308,7 +302,7 @@ export function AttendantsTagsPanel() {
                   </Table.Td>
                   <Table.Td>
                     <Badge color={tag.is_active ? 'green' : 'red'} variant="light">
-                      {tag.is_active ? 'Active' : 'Revoked'}
+                      {tag.is_active ? uiText('settings.attendantsPanel.tagActive') : uiText('settings.attendantsPanel.tagRevoked')}
                     </Badge>
                   </Table.Td>
                   <Table.Td>
@@ -317,7 +311,7 @@ export function AttendantsTagsPanel() {
                         variant="light"
                         size="sm"
                         color="red"
-                        title="Revoke tag"
+                        title={uiText('settings.attendantsPanel.revokeTag')}
                         onClick={() => handleRevokeTag(tag)}
                       >
                         <IconTagOff size={14} />
@@ -327,7 +321,7 @@ export function AttendantsTagsPanel() {
                         variant="light"
                         size="sm"
                         color="green"
-                        title="Activate tag"
+                        title={uiText('settings.attendantsPanel.activateTag')}
                         onClick={() => handleActivateTag(tag)}
                       >
                         <IconTag size={14} />
@@ -341,9 +335,7 @@ export function AttendantsTagsPanel() {
         </ScrollArea>
 
         {tags.length === 0 && (
-          <Text size="sm" c="dimmed" ta="center" py="md">
-            No RFID tags assigned
-          </Text>
+          <Text size="sm" c="dimmed" ta="center" py="md">{uiText('settings.attendantsPanel.noTags')}</Text>
         )}
       </Paper>
 
@@ -351,19 +343,19 @@ export function AttendantsTagsPanel() {
       <Modal
         opened={addAttendantOpen}
         onClose={() => setAddAttendantOpen(false)}
-        title="Add Attendant"
+        title={uiText('settings.attendantsPanel.addAttendant')}
         centered
       >
         <Stack gap="sm">
           <TextInput
-            label="Name"
-            placeholder="Full name"
+            label={uiText('settings.attendantsPanel.colName')}
+            placeholder={uiText('settings.attendantsPanel.namePlaceholder')}
             value={formName}
             onChange={(e) => setFormName(e.currentTarget.value)}
             required
           />
           <TextInput
-            label="Phone"
+            label={uiText('settings.attendantsPanel.colPhone')}
             placeholder="0977..."
             value={formPhone}
             onChange={(e) => setFormPhone(e.currentTarget.value)}
@@ -373,9 +365,7 @@ export function AttendantsTagsPanel() {
             loading={submitting}
             onClick={handleAddAttendant}
             disabled={!formName.trim()}
-          >
-            Create Attendant
-          </Button>
+          >{uiText('settings.attendantsPanel.createBtn')}</Button>
         </Stack>
       </Modal>
 
@@ -383,19 +373,19 @@ export function AttendantsTagsPanel() {
       <Modal
         opened={!!editingAttendant}
         onClose={() => setEditingAttendant(null)}
-        title="Edit Attendant"
+        title={uiText('settings.attendantsPanel.editTitle')}
         centered
       >
         <Stack gap="sm">
           <TextInput
-            label="Name"
-            placeholder="Full name"
+            label={uiText('settings.attendantsPanel.colName')}
+            placeholder={uiText('settings.attendantsPanel.namePlaceholder')}
             value={formName}
             onChange={(e) => setFormName(e.currentTarget.value)}
             required
           />
           <TextInput
-            label="Phone"
+            label={uiText('settings.attendantsPanel.colPhone')}
             placeholder="0977..."
             value={formPhone}
             onChange={(e) => setFormPhone(e.currentTarget.value)}
@@ -405,9 +395,7 @@ export function AttendantsTagsPanel() {
             loading={submitting}
             onClick={handleEditAttendant}
             disabled={!formName.trim()}
-          >
-            Save Changes
-          </Button>
+          >{uiText('settings.attendantsPanel.saveBtn')}</Button>
         </Stack>
       </Modal>
 
@@ -415,13 +403,13 @@ export function AttendantsTagsPanel() {
       <Modal
         opened={assignTagOpen}
         onClose={() => setAssignTagOpen(false)}
-        title="Assign RFID Tag"
+        title={uiText('settings.attendantsPanel.assignTitle')}
         centered
       >
         <Stack gap="sm">
           <Select
-            label="Attendant"
-            placeholder="Select attendant"
+            label={uiText('settings.attendantsPanel.colAttendant')}
+            placeholder={uiText('shifts.form.selectAttendant')}
             data={attendants.map((a) => ({
               value: a.id,
               label: `${a.attendant_no} - ${a.attendant_name ?? a.attendant_no}`,
@@ -431,7 +419,7 @@ export function AttendantsTagsPanel() {
             required
           />
           <TextInput
-            label="Tag Number"
+            label={uiText('settings.attendantsPanel.colTagNumber')}
             placeholder="e.g. 4B00B690"
             value={tagNumber}
             onChange={(e) => setTagNumber(e.currentTarget.value)}
@@ -442,9 +430,7 @@ export function AttendantsTagsPanel() {
             loading={submitting}
             onClick={handleAssignTag}
             disabled={!tagNumber.trim() || !tagAttendantId}
-          >
-            Assign Tag
-          </Button>
+          >{uiText('settings.attendantsPanel.assignTag')}</Button>
         </Stack>
       </Modal>
     </Stack>

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { Stack, Group, Text, Badge, Button, Paper, Box } from '@mantine/core';
 import { IconCheck, IconAlertTriangle, IconAlertCircle, IconInfoCircle } from '@tabler/icons-react';
 import { formatRelative } from '@/lib/utils/dates';
@@ -21,23 +22,20 @@ function getSeverityMeta(severity: string) {
 }
 
 export function TankAlertsPanel({ tankId }: TankAlertsPanelProps) {
+  useUiLanguage();
   const { data: allAlerts = [], isLoading } = useTankAlerts();
   const safeAlerts = Array.isArray(allAlerts) ? allAlerts : [];
   const alerts = safeAlerts.filter((alert) => alert.tankId === tankId);
 
   if (isLoading) {
     return (
-      <Text size="sm" c="dimmed" ta="center" py="md">
-        Loading alerts...
-      </Text>
+      <Text size="sm" c="dimmed" ta="center" py="md">{uiText('dashboard.loadingAlerts')}</Text>
     );
   }
 
   if (alerts.length === 0) {
     return (
-      <Text size="sm" c="dimmed" ta="center" py="md">
-        No active alerts
-      </Text>
+      <Text size="sm" c="dimmed" ta="center" py="md">{uiText('dashboard.noActiveAlerts')}</Text>
     );
   }
 
@@ -95,9 +93,7 @@ export function TankAlertsPanel({ tankId }: TankAlertsPanelProps) {
                 </Badge>
 
                 {!alert.isAcknowledged && (
-                  <Button size="xs" variant="subtle" leftSection={<IconCheck size={12} />}>
-                    Ack
-                  </Button>
+                  <Button size="xs" variant="subtle" leftSection={<IconCheck size={12} />}>{uiText('ui.Ack')}</Button>
                 )}
               </Group>
             </Group>

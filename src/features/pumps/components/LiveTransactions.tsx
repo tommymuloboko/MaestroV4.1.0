@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { useMediaQuery } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { IconBroadcast, IconCircleCheck, IconDroplet, IconGasStation, IconSearch } from '@tabler/icons-react';
@@ -37,6 +39,7 @@ function Elapsed({ start }: { start: string }) {
 }
 
 export function LiveTransactions({day,today,onDate,rows,pumps,prices,loading,pumpError}: Props) {
+  useUiLanguage();
   const [query,setQuery] = useState('');
   const [fuel,setFuel] = useState('');
   const [pump,setPump] = useState('');
@@ -89,16 +92,16 @@ export function LiveTransactions({day,today,onDate,rows,pumps,prices,loading,pum
       <div className="tx-grades">
         {['',...new Set([...counts.keys(),...(fuel ? [fuel] : [])])].map(name =>
           <button key={name} aria-pressed={fuel === name} onClick={() => {setFuel(name);setPage(0);}}>
-            {name || 'All Transactions'} ({name ? counts.get(name) ?? 0 : all.length})
+            {name || uiText('manageShifts.allTransactions')} ({name ? counts.get(name) ?? 0 : all.length})
           </button>)}
       </div>
-      <input aria-label="Transaction date" type="date" max={today} value={day} onChange={e => {
+      <input aria-label={uiText('ui.Transaction_date')} type="date" max={today} value={day} onChange={e => {
         if (e.target.validity.valid) {onDate(e.target.value); setPage(0); setFuel(''); setPump('');}
       }}/>
-      <label><IconSearch size={18}/><input type="search" aria-label="Search transactions" placeholder="Search transaction..."
+      <label><IconSearch size={18}/><input type="search" aria-label={uiText('ui.Search_transactions')} placeholder={uiText('ui.Search_transaction')}
         value={query} onChange={e => {setQuery(e.target.value);setPage(0);}}/></label>
-      <select aria-label="Filter by pump" value={pump} onChange={e => {setPump(e.target.value);setPage(0);}}>
-        <option value="">All Pumps</option>
+      <select aria-label={uiText('ui.Filter_by_pump')} value={pump} onChange={e => {setPump(e.target.value);setPage(0);}}>
+        <option value="">{uiText('reports.pumpTotals.allPumps')}</option>
         {pumpNumbers.map(n => <option key={n} value={n}>{pumpName(n)}</option>)}
       </select>
     </div>
@@ -106,7 +109,7 @@ export function LiveTransactions({day,today,onDate,rows,pumps,prices,loading,pum
       <section className="tx-sales">
         <div className="tx-scroll">
           <table>
-            <thead><tr>{['#','Time','Pump','Attendant','Fuel Grade','Volume (L)','Unit Price','Amount (ZMW)','Payment','Status'].map(title =>
+            <thead><tr>{['#','Time','Pump','Attendant','Fuel Grade','Volume (L)','Unit Price',`Amount (${stationCurrency.code})`,'Payment','Status'].map(title =>
               <th key={title}>{title}</th>)}</tr></thead>
             <tbody>{filtered.slice(index*size,index*size+size).map(row =>
               <tr key={row.id} data-live={row.fueling}>
@@ -115,34 +118,34 @@ export function LiveTransactions({day,today,onDate,rows,pumps,prices,loading,pum
                 <td title={row.name}>{row.name}</td><td><IconDroplet size={15}/>{row.grade}</td>
                 <td><b>{decimal(row.volume)}</b></td><td>{row.price == null ? '-' : decimal(Number(row.price))}</td>
                 <td><b>{decimal(row.amount)}</b></td><td>{row.payment}</td>
-                <td><span>{row.fueling ? 'Fueling' : 'Completed'}</span></td>
+                <td><span>{row.fueling ? uiText('pumps.status.fueling') : uiText('ui.Completed')}</span></td>
               </tr>)}</tbody>
           </table>
-          {!filtered.length && <p>{loading ? 'Loading transactions…' : !rows ? 'Transaction report unavailable' : 'No matching transactions'}</p>}
+          {!filtered.length && <p>{loading ? uiText('ui.Loading_transactions') : !rows ? uiText('ui.Transaction_report_unavailable') : uiText('ui.No_matching_transactions')}</p>}
         </div>
         {pages > 1 && <div className="tx-pagination">
-          <button disabled={index===0} onClick={()=>setPage(index-1)}>Previous</button>
-          {index*size+1}-{Math.min(filtered.length,(index+1)*size)} of {filtered.length}
-          <button disabled={index+1===pages} onClick={()=>setPage(index+1)}>Next</button>
+          <button disabled={index===0} onClick={()=>setPage(index-1)}>{uiText('ui.Previous')}</button>
+          {index*size+1}-{Math.min(filtered.length,(index+1)*size)}{' ' + uiText('shifts.attendantBalancing.of') + ' '}{filtered.length}
+          <button disabled={index+1===pages} onClick={()=>setPage(index+1)}>{uiText('ui.Next_2')}</button>
         </div>}
       </section>
       <section className="tx-sold">
-        <h2>Fuel Sold - {live ? 'Today' : day}</h2>
+        <h2>{uiText('ui.Fuel_Sold') + ' '}{live ? uiText('ui.Today') : day}</h2>
         <div>
           <div className="tx-ring" style={{background:total ? 'conic-gradient('+slices.map(s => s.color+' '+s.start+'% '+s.end+'%').join(',')+')' : '#e8ebf1'}}>
-            <div><b>{rows ? formatVolume(total) : '-'}</b>Total Sold</div>
+            <div><b>{rows ? formatVolume(total) : '-'}</b>{uiText('ui.Total_Sold')}</div>
           </div>
           <ul>{slices.map(s => <li key={s.grade}><i style={{background:s.color}}/>{s.grade}
             <strong>{formatVolume(s.volume)}</strong>({s.share.toFixed(1)}%)</li>)}</ul>
         </div>
       </section>
       <section className="tx-activity">
-        <h2><IconBroadcast/>{live ? 'Live Activity' : 'Recent Activity'}</h2>
-        {pumpError && live && <p>Live pump readings unavailable</p>}
-        {!all.length && <p>{loading ? 'Loading…' : 'No activity available'}</p>}
+        <h2><IconBroadcast/>{live ? uiText('ui.Live_Activity') : uiText('ui.Recent_Activity')}</h2>
+        {pumpError && live && <p>{uiText('ui.Live_pump_readings_unavailable')}</p>}
+        {!all.length && <p>{loading ? uiText('ui.Loading') : uiText('ui.No_activity_available')}</p>}
         {all.slice(0,3).map(row => <div key={row.id} data-live={row.fueling}>
           {row.fueling ? <IconGasStation/> : <IconCircleCheck/>}
-          <div><strong>{pumpName(row.pump)} - <em>{row.fueling ? 'Fueling' : 'Completed'}</em></strong>
+          <div><strong>{pumpName(row.pump)} - <em>{row.fueling ? uiText('pumps.status.fueling') : uiText('ui.Completed')}</em></strong>
             {row.grade} · {formatVolume(row.volume)} · {formatMoney(row.amount)}</div>
           <time>{row.fueling ? <Elapsed start={row.date}/> : time(row.date)}</time>
         </div>)}

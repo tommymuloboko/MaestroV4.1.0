@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useAccess } from '@/features/access/useAccess';
 import { useMemo, useState } from 'react';
 import { IconChartBar, IconDatabase } from '@tabler/icons-react';
@@ -15,6 +16,7 @@ export function DeliveryInsights({ tanks, range, deliveries }: {
   range: DateRange;
   deliveries: DetectedDelivery[];
 }) {
+  useUiLanguage();
   const {can}=useAccess();
   const [table, setTable] = useState(false);
   const days = useMemo(() => {
@@ -39,7 +41,7 @@ export function DeliveryInsights({ tanks, range, deliveries }: {
 
   return <div className="delivery-insights" style={can('tanks.levels')?undefined:{gridTemplateColumns:'100%'}}>
     {can('tanks.levels')&&<section className="tm-panel">
-      <h2><IconDatabase/>Tank Level Overview</h2>
+      <h2><IconDatabase/>{uiText('ui.Tank_Level_Overview')}</h2>
       <div className="delivery-gauges">
         {tanks.map((tank, i) => {
           const missing = ['offline','sensor_fault'].includes(tank.status);
@@ -56,8 +58,8 @@ export function DeliveryInsights({ tanks, range, deliveries }: {
                   transform="rotate(144 60 60)" strokeLinecap="round" pathLength="100"
                   strokeDasharray={(j ? level*.7 : 70)+' 100'} opacity={j && !level ? 0 : 1}/>)}
             </svg>
-            <div>Tank {tank.number}<strong>{missing ? 'Offline' : level.toFixed(1)+'%'}</strong>
-              <small>{missing ? 'Reading unavailable' : number(Math.round(tank.currentVolume))+' / '+number(tank.capacity)+' L'}</small>
+            <div>{uiText('common.tank') + ' '}{tank.number}<strong>{missing ? uiText('pumps.status.offline') : level.toFixed(1)+'%'}</strong>
+              <small>{missing ? uiText('ui.Reading_unavailable') : number(Math.round(tank.currentVolume))+' / '+number(tank.capacity)+' L'}</small>
             </div>
           </div>;
         })}
@@ -65,12 +67,12 @@ export function DeliveryInsights({ tanks, range, deliveries }: {
     </section>}
     <section className="tm-panel">
       <div className="tm-row">
-        <h2><IconChartBar/>Delivery Volume Trend</h2>
+        <h2><IconChartBar/>{uiText('ui.Delivery_Volume_Trend')}</h2>
         <div className="delivery-switch">{['Chart','Table'].map((label,i) =>
           <button key={label} aria-pressed={table === Boolean(i)} onClick={()=>setTable(Boolean(i))}>{label}</button>)}</div>
       </div>
       {table ? <div className="delivery-days tm-table"><table>
-        <thead><tr><th>Date</th><th>Delivered (L)</th></tr></thead>
+        <thead><tr><th>{uiText('common.date')}</th><th>{uiText('tankTrend.colDelivered')}</th></tr></thead>
         <tbody>{days.map(day=><tr key={day.key}><td>{day.key}</td><td>{number(day.volume)}</td></tr>)}</tbody>
       </table></div> : <EChart height="clamp(155px, 21vh, 310px)" option={{
         grid:{top:32,left:8,right:24,bottom:6,containLabel:true},

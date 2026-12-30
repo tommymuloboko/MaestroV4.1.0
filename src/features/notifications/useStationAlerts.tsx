@@ -1,12 +1,28 @@
-import { useEffect,useRef } from 'react';
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import { useCallback,useEffect,useLayoutEffect,useRef } from 'react';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from 'react-router-dom';
 import type { Notice } from './alerts';
 import { StationAlert } from './StationAlert';
 import { takeUnshown } from './shownAlerts';
 
-export function useStationAlerts(items:Notice[],station:string){
+export function useAlertNavigation(navigationLocked:boolean){
+  useUiLanguage();
   const navigate=useNavigate();
+  // A toast may have opened before the cashier added an item.
+  const locked=useRef(navigationLocked);
+  useLayoutEffect(()=>{locked.current=navigationLocked;},[navigationLocked]);
+  return useCallback((path:string)=>{
+    if(locked.current){
+      notifications.show({message:uiText('ui.Hold_or_finish_the_current_sale_before_opening_another_page')});
+      return;
+    }
+    navigate(path);
+  },[navigate]);
+}
+
+export function useStationAlerts(items:Notice[],station:string,navigationLocked=false){
+  const navigate=useAlertNavigation(navigationLocked);
   const visible=useRef(new Set<string>());
   useEffect(()=>{
     const groups=new Map<string,Notice[]>();

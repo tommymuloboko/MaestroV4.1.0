@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { Accordion, Text, Stack, Group, Button, Badge, List, ThemeIcon, Box } from '@mantine/core';
 import {
   IconLayoutDashboard,
@@ -15,6 +16,8 @@ import {
   IconPoint,
 } from '@tabler/icons-react';
 import { usePrint } from '@/hooks/usePrint';
+import { Link } from 'react-router-dom';
+import { paths } from '@/routes/paths';
 
 // ─── Print HTML generator ─────────────────────────────────────
 
@@ -407,23 +410,21 @@ const sections: GuideSection[] = [
 ];
 
 export function UserGuidePanel() {
+  useUiLanguage();
   const { isPrinting, printContent } = usePrint();
 
   return (
     <Stack gap="lg">
+      <Button component={Link} to={paths.support} color="#c70049">{uiText('ui.Open_illustrated_user_manual_in_Support')}</Button>
       {/* Action bar */}
       <Group justify="space-between" align="center">
-        <Text size="sm" c="dimmed">
-          This guide covers all features of Maestro-Lite. Use the Print button to save a professional PDF copy.
-        </Text>
+        <Text size="sm" c="dimmed">{uiText('ui.Quick_reference_for_station_operations_The_full_manual_in_Suppor')}</Text>
         <Button
           variant="light"
           leftSection={<IconPrinter size={16} />}
           onClick={() => printContent(buildGuideHtml(sections))}
           loading={isPrinting}
-        >
-          Print / Save as PDF
-        </Button>
+        >{uiText('ui.Print_Save_as_PDF')}</Button>
       </Group>
 
       {/* On-screen accordion */}

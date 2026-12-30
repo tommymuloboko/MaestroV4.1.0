@@ -1,5 +1,7 @@
+﻿import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { GradeDisclosure } from '../components/GradeTotals';
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Table, Text, Loader, Center, Badge, SimpleGrid, Grid, Group, Button,
@@ -105,7 +107,7 @@ export function DailySalesByPaymentReport() {
         },
       },
       grid: { left: '3%', right: '8%', bottom: '3%', containLabel: true },
-      xAxis: { type: 'value', axisLabel: { formatter: (v: number) => `K${(v / 1000).toFixed(1)}` } },
+      xAxis: { type: 'value', axisLabel: { formatter: (v: number) => `${stationCurrency.symbol}${(v / 1000).toFixed(1)}` } },
       yAxis: {
         type: 'category',
         data: [...top].reverse().map((a) => a.attendant_name ?? 'Untagged'),
@@ -215,7 +217,7 @@ export function DailySalesByPaymentReport() {
                   ))}
                 </Table.Tbody>
                 <Table.Tfoot><Table.Tr fw={700}>
-                  <Table.Td colSpan={2}>Grand total</Table.Td>
+                  <Table.Td colSpan={2}>{uiText('ui.Grand_total')}</Table.Td>
                   <Table.Td ta="right">{data.totals.transaction_count}</Table.Td>
                   <Table.Td ta="right">{formatVolume(data.totals.total_volume)}</Table.Td>
                   <Table.Td ta="right">{formatMoney(data.totals.total_amount)}</Table.Td>
@@ -224,20 +226,20 @@ export function DailySalesByPaymentReport() {
             </GradeDisclosure>
 
             {/* By Pump */}
-            <ReportSectionTitle>By Pump</ReportSectionTitle>
+            <ReportSectionTitle>{uiText('reports.pumpTotals.byPump')}</ReportSectionTitle>
             <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm" mb="lg">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('common.pump')}</Table.Th>
-                  <Table.Th ta="right">Transactions</Table.Th>
-                  <Table.Th ta="right">Volume</Table.Th>
-                  <Table.Th ta="right">Sales</Table.Th>
+                  <Table.Th ta="right">{uiText('nav.transactions')}</Table.Th>
+                  <Table.Th ta="right">{uiText('common.volume')}</Table.Th>
+                  <Table.Th ta="right">{uiText('dashboard.sales')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {data.by_pump.map((p) => (
                   <Table.Tr key={p.pump}>
-                    <Table.Td fw={500}>Pump {p.pump}</Table.Td>
+                    <Table.Td fw={500}>{uiText('common.pump') + ' '}{p.pump}</Table.Td>
                     <Table.Td ta="right">{p.count}</Table.Td>
                     <Table.Td ta="right">{formatVolume(p.volume)}</Table.Td>
                     <Table.Td ta="right" fw={600}>{formatMoney(p.amount)}</Table.Td>
@@ -252,17 +254,17 @@ export function DailySalesByPaymentReport() {
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('reports.shiftSummary.attendant')}</Table.Th>
-                  <Table.Th>Tag</Table.Th>
-                  <Table.Th ta="right">Transactions</Table.Th>
-                  <Table.Th ta="right">Volume</Table.Th>
-                  <Table.Th ta="right">Sales</Table.Th>
+                  <Table.Th>{uiText('shifts.tag')}</Table.Th>
+                  <Table.Th ta="right">{uiText('nav.transactions')}</Table.Th>
+                  <Table.Th ta="right">{uiText('common.volume')}</Table.Th>
+                  <Table.Th ta="right">{uiText('dashboard.sales')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {data.by_attendant.map((a) => (
                   <Table.Tr key={a.attendant_name ?? 'untagged'}>
                     <Table.Td fw={500}>
-                      {a.attendant_name ?? <Text span c="dimmed" fz="sm">UNTAGGED</Text>}
+                      {a.attendant_name ?? <Text span c="dimmed" fz="sm">{uiText('manageShifts.untagged')}</Text>}
                     </Table.Td>
                     <Table.Td>
                       {a.tag
@@ -287,7 +289,7 @@ export function DailySalesByPaymentReport() {
       {/* PRINT SECTION */}
       <div className="print-only">
         <ReportPrintWrapper
-          title="Daily Sales Report"
+          title={uiText('ui.Daily_Sales_Report')}
           stationName={stationName}
           dateRange={dateRangeLabel}
           generatedBy={user?.username}
@@ -300,15 +302,15 @@ export function DailySalesByPaymentReport() {
         >
           {data && (
             <>
-              <div className="report-print-section">By Fuel Grade</div>
+              <div className="report-print-section">{uiText('reports.dailySales.byFuelGrade')}</div>
               <table>
                 <thead>
                   <tr>
-                    <th>Fuel Grade</th>
-                    <th className="num">Price/L</th>
-                    <th className="num">Transactions</th>
-                    <th className="num">Volume</th>
-                    <th className="num">Sales</th>
+                    <th>{uiText('settings.fuelPrice.colGrade')}</th>
+                    <th className="num">{uiText('reports.dailySales.pricePerL')}</th>
+                    <th className="num">{uiText('nav.transactions')}</th>
+                    <th className="num">{uiText('common.volume')}</th>
+                    <th className="num">{uiText('dashboard.sales')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -322,25 +324,25 @@ export function DailySalesByPaymentReport() {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot><tr><th colSpan={2}>Grand total</th><th className="num">{data.totals.transaction_count}</th>
+                <tfoot><tr><th colSpan={2}>{uiText('ui.Grand_total')}</th><th className="num">{data.totals.transaction_count}</th>
                   <th className="num">{formatVolume(data.totals.total_volume)}</th>
                   <th className="num">{formatMoney(data.totals.total_amount)}</th></tr></tfoot>
               </table>
 
-              <div className="report-print-section">By Pump</div>
+              <div className="report-print-section">{uiText('reports.pumpTotals.byPump')}</div>
               <table>
                 <thead>
                   <tr>
-                    <th>Pump</th>
-                    <th className="num">Transactions</th>
-                    <th className="num">Volume</th>
-                    <th className="num">Sales</th>
+                    <th>{uiText('common.pump')}</th>
+                    <th className="num">{uiText('nav.transactions')}</th>
+                    <th className="num">{uiText('common.volume')}</th>
+                    <th className="num">{uiText('dashboard.sales')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.by_pump.map((p) => (
                     <tr key={p.pump}>
-                      <td className="bold">Pump {p.pump}</td>
+                      <td className="bold">{uiText('common.pump') + ' '}{p.pump}</td>
                       <td className="num">{p.count}</td>
                       <td className="num">{formatVolume(p.volume)}</td>
                       <td className="num bold">{formatMoney(p.amount)}</td>
@@ -349,21 +351,21 @@ export function DailySalesByPaymentReport() {
                 </tbody>
               </table>
 
-              <div className="report-print-section">By Attendant</div>
+              <div className="report-print-section">{uiText('reports.dailySales.byAttendant')}</div>
               <table>
                 <thead>
                   <tr>
-                    <th>Attendant</th>
-                    <th>Tag</th>
-                    <th className="num">Transactions</th>
-                    <th className="num">Volume</th>
-                    <th className="num">Sales</th>
+                    <th>{uiText('settings.attendantsPanel.colAttendant')}</th>
+                    <th>{uiText('shifts.tag')}</th>
+                    <th className="num">{uiText('nav.transactions')}</th>
+                    <th className="num">{uiText('common.volume')}</th>
+                    <th className="num">{uiText('dashboard.sales')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.by_attendant.map((a) => (
                     <tr key={a.attendant_name ?? 'untagged'}>
-                      <td className="bold">{a.attendant_name ?? 'UNTAGGED'}</td>
+                      <td className="bold">{a.attendant_name ?? uiText('manageShifts.untagged')}</td>
                       <td>{a.tag ?? '-'}</td>
                       <td className="num">{a.count}</td>
                       <td className="num">{formatVolume(a.volume)}</td>

@@ -1,20 +1,22 @@
+import { LANGUAGE_OPTIONS, setProfileLanguage, type SupportedLanguage, uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
 import { useState } from "react";
-import { useNavigate, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX, IconGasStation, IconDatabase, IconChartBar, IconSettings } from "@tabler/icons-react";
 import LoginForm from "../components/LoginForm";
 import { useAuth } from "@/hooks/useAuth";
 import { paths } from "@/routes/paths";
+import { isCashierOnly } from "@/features/access/policy";
 import "./login.css";
 
 export default function LoginScreen() {
-  const navigate = useNavigate();
-  const { login, isAuthenticated } = useAuth();
+  const language=useUiLanguage();
+  const { login, isAuthenticated, user } = useAuth();
   const [loading, setLoading] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to={paths.dashboard} replace />;
+    return <Navigate to={isCashierOnly(user?.role) ? paths.posTerminal : paths.dashboard} replace />;
   }
 
   const handleLogin = async (values: { username: string; password: string }) => {
@@ -23,8 +25,8 @@ export default function LoginScreen() {
     // Show loading notification
     const loadingId = notifications.show({
       id: 'login-loading',
-      title: "Signing in...",
-      message: "Authenticating with the server",
+      title: uiText('auth.signingIn'),
+      message: uiText('auth.authenticating'),
       color: "blue",
       loading: true,
       autoClose: false,
@@ -37,8 +39,8 @@ export default function LoginScreen() {
       // Update notification to success
       notifications.update({
         id: loadingId,
-        title: "Welcome back!",
-        message: "You have been signed in successfully",
+        title: uiText('auth.welcomeBack'),
+        message: uiText('auth.signedInSuccess'),
         color: "green",
         icon: <IconCheck size={18} />,
         loading: false,
@@ -46,17 +48,17 @@ export default function LoginScreen() {
         withCloseButton: true,
       });
 
-      navigate(paths.dashboard);
       return true;
     } catch (error) {
-      const errorMessage = error instanceof Error
-        ? error.message
-        : "Invalid username or password";
+      const unreachable = error instanceof Error && error.message === "Failed to fetch";
+      const errorMessage = unreachable
+        ? "Check your connection and station server address. If both are correct, ask the station administrator to check the server."
+        : error instanceof Error ? error.message : "Could not complete sign-in.";
 
       notifications.update({
         id: loadingId,
-        title: "Login failed",
-        message: errorMessage,
+        title: unreachable ? uiText('ui.Cannot_reach_station_server') : uiText('auth.loginFailed'),
+        message: uiLabel(errorMessage),
         color: "red",
         icon: <IconX size={18} />,
         loading: false,
@@ -84,8 +86,11 @@ export default function LoginScreen() {
       <path d="M0 380Q115 821 812 940H0Z" fill="url(#loginPink)"/>
       <path d="M0 543Q180 835 778 940H0Z" fill="#e60071"/>
     </svg>
+    <select className="login-language" aria-label={uiText('header.language')} value={language} onChange={e=>setProfileLanguage(e.target.value as SupportedLanguage)}>
+      {LANGUAGE_OPTIONS.map(({value,nativeLabel})=><option key={value} lang={value} value={value}>{nativeLabel}</option>)}
+    </select>
     <LoginForm onSubmit={handleLogin} loading={loading}/>
     <ul className="login-features">{features.map(([label,Icon])=>
-      <li key={label}><Icon stroke={1.7}/>{label}</li>)}</ul>
+      <li key={label}><Icon stroke={1.7}/>{uiLabel(label)}</li>)}</ul>
   </main>;
 }

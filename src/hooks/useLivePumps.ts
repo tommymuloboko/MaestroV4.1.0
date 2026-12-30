@@ -1,7 +1,7 @@
 import { useStationConfig } from './useStationConfig';
 import { useAuth } from './useAuth';
 import { getStoredStationId } from '@/lib/storage/secureStore';
-import { applyPumpConfiguration } from '@/features/pumps/api/pumps.normalizers';
+import { applyPumpConfiguration, reconcilePumpReadings } from '@/features/pumps/api/pumps.normalizers';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query/keys';
 import { pollingIntervals } from '@/config/ui';
@@ -40,9 +40,11 @@ export function useLivePumps() {
 
   const result=useQuery({
     queryKey: useSimulator ? simulatorKey : queryKeys.pumps.status(),
-    queryFn: () => useSimulator
-      ? tickSimPumps(queryClient.getQueryData<Pump[]>(simulatorKey) ?? createInitialSimPumps())
-      : getPumpStatus(),
+    queryFn: async () => {
+      if(useSimulator)return tickSimPumps(queryClient.getQueryData<Pump[]>(simulatorKey) ?? createInitialSimPumps())
+      const updates=await getPumpStatus()
+      return reconcilePumpReadings(queryClient.getQueryData<Pump[]>(queryKeys.pumps.status()),updates,'snapshot')
+    },
     initialData: useSimulator ? createInitialSimPumps : undefined,
     select: pumps => useSimulator ? pumps : applyPumpConfiguration(pumps,ids),
     refetchInterval: useSimulator ? 1000 : interval,

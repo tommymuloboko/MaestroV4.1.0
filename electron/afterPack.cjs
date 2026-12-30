@@ -3,7 +3,7 @@
  *
  * Runs after the app is packaged into release/win-unpacked but BEFORE the
  * NSIS installer is assembled.  Uses the bundled rcedit.exe to overwrite the
- * default Electron icon baked into Maestro-Lite.exe with our custom icon.ico.
+ * default Electron icon and file properties with the Maestro release details.
  *
  * Why we need this:
  *   electron-builder's built-in icon-embedding relies on winCodeSign, whose
@@ -24,7 +24,8 @@ exports.default = async function afterPack(context) {
   const rcedit = path.join(
     __dirname, '..', 'node_modules', 'electron-winstaller', 'vendor', 'rcedit.exe',
   );
-  const exe  = path.join(context.appOutDir, 'Maestro-Lite.exe');
+  const { productFilename, productName, version, companyName, copyright } = context.packager.appInfo;
+  const exe  = path.join(context.appOutDir, productFilename + '.exe');
   const icon = path.join(__dirname, '..', 'build', 'icon.ico');
 
   if (!fs.existsSync(rcedit)) {
@@ -40,7 +41,16 @@ exports.default = async function afterPack(context) {
     return;
   }
 
-  console.log('[afterPack] Patching exe icon with rcedit...');
-  execFileSync(rcedit, [exe, '--set-icon', icon]);
-  console.log('[afterPack] Icon patched successfully.');
+  console.log('[afterPack] Applying Windows icon and product information...');
+  execFileSync(rcedit, [
+    exe, '--set-icon', icon,
+    '--set-file-version', version,
+    '--set-product-version', version,
+    '--set-version-string', 'ProductName', productName,
+    '--set-version-string', 'FileDescription', productName,
+    '--set-version-string', 'OriginalFilename', path.basename(exe),
+    '--set-version-string', 'InternalName', productFilename,
+    '--set-version-string', 'CompanyName', companyName || 'Maestro Software',
+    '--set-version-string', 'LegalCopyright', copyright,
+  ]);
 };

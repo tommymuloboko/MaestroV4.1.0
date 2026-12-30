@@ -8,12 +8,16 @@
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
+    "build:training": "node scripts/build-training.cjs",
+    "build:manual": "node scripts/build-manual.cjs",
     "station:integrate": "node server/access/integrate.cjs",
     "station:test": "node --test server/access/postgres.test.cjs",
     "support:setup": "electron . --setup-support",
     "dev:electron": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron . --no-sandbox --disable-gpu --disable-software-rasterizer\"",
     "build": "tsc -b && vite build",
     "build:electron": "tsc -b && vite build && electron-builder --win --x64",
+    "build:installers": "npm run build:electron -- --publish never && npm run build:current-user",
+    "build:current-user": "electron-builder --win nsis --x64 --prepackaged release/win-unpacked --publish never --config.nsis.oneClick=true --config.nsis.perMachine=false --config.nsis.allowElevation=false --config.nsis.allowToChangeInstallationDirectory=false --config.nsis.runAfterFinish=false --config.win.artifactName=Maestro-Lite-Current-User-Setup-${version}.${ext}",
     "build:electron:dir": "tsc -b && vite build && electron-builder --win --x64 --dir",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -30,6 +34,10 @@
       "dist/**/*",
       "electron/**/*",
       "!electron/tsconfig.json"
+    ],
+    "extraResources": [
+      "scripts/station-backup.cjs",
+      "docs/backup.md"
     ],
     "win": {
       "target": [
@@ -63,6 +71,7 @@
     ]
   },
   "dependencies": {
+    "@e965/xlsx": "0.20.3",
     "@mantine/modals": "^8.3.14",
     "escpos": "^3.0.0-alpha.6",
     "escpos-usb": "^3.0.0-alpha.4",

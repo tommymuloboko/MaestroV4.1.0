@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import {
   Stack,
   Text,
@@ -44,6 +45,7 @@ const statusLabel: Record<TankStatus, string> = {
 };
 
 export function TanksConfigPanel() {
+  useUiLanguage();
   const { data: tanks, isLoading, error } = useTanks();
 
   if (isLoading) {
@@ -56,17 +58,13 @@ export function TanksConfigPanel() {
 
   if (error) {
     return (
-      <Alert icon={<IconAlertTriangle size={18} />} color="red" variant="light" radius="md">
-        Failed to load tank configuration. Please check your server connection.
-      </Alert>
+      <Alert icon={<IconAlertTriangle size={18} />} color="red" variant="light" radius="md">{uiText('ui.Failed_to_load_tank_configuration_Please_check_your_server_conne')}</Alert>
     );
   }
 
   if (!tanks || tanks.length === 0) {
     return (
-      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">
-        No tanks found. Tanks will appear here once the PTS controller is connected.
-      </Alert>
+      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">{uiText('ui.No_tanks_found_Tanks_will_appear_here_once_the_PTS_controller_is')}</Alert>
     );
   }
 
@@ -77,9 +75,7 @@ export function TanksConfigPanel() {
         color="blue"
         variant="light"
         radius="md"
-      >
-        Tank configuration is managed by the PTS ATG controller. The values below reflect the current live configuration.
-      </Alert>
+      >{uiText('ui.Tank_configuration_is_managed_by_the_PTS_ATG_controller_The_valu')}</Alert>
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
         {tanks.map((tank) => {
@@ -101,7 +97,7 @@ export function TanksConfigPanel() {
                     </ThemeIcon>
                     <div>
                       <Text fw={600} size="sm" lineClamp={1}>{tank.name}</Text>
-                      <Text size="xs" c="dimmed">Tank #{tank.number}</Text>
+                      <Text size="xs" c="dimmed">{uiText('ui.Tank')}{tank.number}</Text>
                     </div>
                   </Group>
                   <Badge color={statusColor[tank.status]} variant="light" size="sm">
@@ -111,14 +107,14 @@ export function TanksConfigPanel() {
 
                 {/* Fuel type */}
                 <Group gap="xs">
-                  <Text size="xs" c="dimmed" fw={500}>Fuel Type:</Text>
+                  <Text size="xs" c="dimmed" fw={500}>{uiText('ui.Fuel_Type')}</Text>
                   <Text size="xs" fw={600}>{tank.fuelType || '-'}</Text>
                 </Group>
 
                 {/* Fill level */}
                 <div>
                   <Group justify="space-between" mb={4}>
-                    <Text size="xs" c="dimmed">Fill Level</Text>
+                    <Text size="xs" c="dimmed">{uiText('ui.Fill_Level')}</Text>
                     <Text size="xs" fw={600}>{fillPct.toFixed(1)}%</Text>
                   </Group>
                   <Progress value={fillPct} color={fillColor} size="sm" radius="xl" />
@@ -138,18 +134,14 @@ export function TanksConfigPanel() {
                     <Table.Tr>
                       <Table.Td c="dimmed" style={{ width: '50%' }}>
                         <Group gap={4} wrap="nowrap">
-                          <IconRulerMeasure size={12} />
-                          Capacity
-                        </Group>
+                          <IconRulerMeasure size={12} />{uiText('pos.fleet.colCapacity')}</Group>
                       </Table.Td>
                       <Table.Td fw={500}>{tank.capacity.toLocaleString()} L</Table.Td>
                     </Table.Tr>
                     <Table.Tr>
                       <Table.Td c="dimmed">
                         <Group gap={4} wrap="nowrap">
-                          <IconAlertTriangle size={12} />
-                          Low Threshold
-                        </Group>
+                          <IconAlertTriangle size={12} />{uiText('ui.Low_Threshold')}</Group>
                       </Table.Td>
                       <Table.Td fw={500}>
                         <Tooltip label={`${tank.lowThreshold} L`} withArrow>
@@ -160,7 +152,7 @@ export function TanksConfigPanel() {
                       </Table.Td>
                     </Table.Tr>
                     <Table.Tr>
-                      <Table.Td c="dimmed">Critical Threshold</Table.Td>
+                      <Table.Td c="dimmed">{uiText('ui.Critical_Threshold')}</Table.Td>
                       <Table.Td fw={500}>
                         <Badge color="red" variant="dot" size="xs">
                           {tank.criticalThreshold.toLocaleString()} L
@@ -168,7 +160,7 @@ export function TanksConfigPanel() {
                       </Table.Td>
                     </Table.Tr>
                     <Table.Tr>
-                      <Table.Td c="dimmed">High Threshold</Table.Td>
+                      <Table.Td c="dimmed">{uiText('ui.High_Threshold')}</Table.Td>
                       <Table.Td fw={500}>
                         <Badge color="orange" variant="dot" size="xs">
                           {tank.highThreshold.toLocaleString()} L
@@ -178,16 +170,14 @@ export function TanksConfigPanel() {
                     <Table.Tr>
                       <Table.Td c="dimmed">
                         <Group gap={4} wrap="nowrap">
-                          <IconTemperature size={12} />
-                          Temperature
-                        </Group>
+                          <IconTemperature size={12} />{uiText('ui.Temperature')}</Group>
                       </Table.Td>
                       <Table.Td fw={500}>
                         {tank.temperature !== undefined ? `${tank.temperature.toFixed(1)} °C` : '-'}
                       </Table.Td>
                     </Table.Tr>
                     <Table.Tr>
-                      <Table.Td c="dimmed">ATG Source</Table.Td>
+                      <Table.Td c="dimmed">{uiText('ui.ATG_Source')}</Table.Td>
                       <Table.Td fw={500}>{tank.atgSource || '-'}</Table.Td>
                     </Table.Tr>
                   </Table.Tbody>

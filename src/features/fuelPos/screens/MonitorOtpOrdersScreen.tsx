@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { useState, useMemo, useEffect } from 'react';
 import {
   Stack, Group, Badge, Text, Paper, SimpleGrid, ThemeIcon, Box,
@@ -23,6 +25,7 @@ const STATUS_COLOR: Record<OtpOrderStatus, string> = {
 };
 
 function TimeRemaining({ expiresAt, status }: { expiresAt: string; status: OtpOrderStatus }) {
+  useUiLanguage();
   const [, setTick] = useState(0);
   useEffect(() => {
     if (status !== 'pending') return;
@@ -32,7 +35,7 @@ function TimeRemaining({ expiresAt, status }: { expiresAt: string; status: OtpOr
 
   if (status !== 'pending') return null;
   const ms = new Date(expiresAt).getTime() - Date.now();
-  if (ms <= 0) return <Badge color="red" size="sm" variant="light">Expired</Badge>;
+  if (ms <= 0) return <Badge color="red" size="sm" variant="light">{uiText('pos.otpOrders.statExpired')}</Badge>;
   const mins = Math.floor(ms / 60000);
   const secs = Math.floor((ms % 60000) / 1000);
   const color = mins < 5 ? 'red' : 'orange';
@@ -40,6 +43,7 @@ function TimeRemaining({ expiresAt, status }: { expiresAt: string; status: OtpOr
 }
 
 export function MonitorOtpOrdersScreen() {
+  useUiLanguage();
   const accounts = AccountsStore.list();
   const accountOptions = [
     { value: '', label: 'All Accounts' },
@@ -86,7 +90,7 @@ export function MonitorOtpOrdersScreen() {
   const handleFulfill = () => {
     if (!fulfillTarget) return;
     if (enteredOtp.trim() !== fulfillTarget.otp_code) {
-      notifications.show({ color: 'red', title: 'Invalid OTP', message: 'The OTP code you entered does not match. Please check and try again.' });
+      notifications.show({ color: 'red', title: uiText('ui.Invalid_OTP'), message: uiText('ui.The_OTP_code_you_entered_does_not_match_Please_check_and_try_aga') });
       return;
     }
     const updated: OtpOrder = {
@@ -102,13 +106,13 @@ export function MonitorOtpOrdersScreen() {
     setEnteredOtp('');
     setPumpNumber('');
     setAttendantName('');
-    notifications.show({ color: 'green', title: 'Order Fulfilled', message: `Order ${updated.order_number} has been fulfilled successfully.` });
+    notifications.show({ color: 'green', title: uiText('ui.Order_Fulfilled'), message: `Order ${updated.order_number} has been fulfilled successfully.` });
   };
 
   const handleCancel = (o: OtpOrder) => {
     OtpOrdersStore.update({ ...o, status: 'cancelled' });
     setOrders(OtpOrdersStore.list());
-    notifications.show({ color: 'gray', title: 'Order Cancelled', message: `Order ${o.order_number} has been cancelled.` });
+    notifications.show({ color: 'gray', title: uiText('ui.Order_Cancelled'), message: `Order ${o.order_number} has been cancelled.` });
   };
 
   const columns = useMemo(() => [
@@ -135,7 +139,7 @@ export function MonitorOtpOrdersScreen() {
         <Stack gap={2}>
           <Badge color={o.product === 'diesel' ? 'orange' : 'blue'} variant="light" size="sm">{o.product.toUpperCase()}</Badge>
           <Text size="xs" c="dimmed">
-            {o.requested_litres ? `${o.requested_litres} L` : o.requested_amount ? `K ${o.requested_amount.toLocaleString()}` : '-'}
+            {o.requested_litres ? `${o.requested_litres} L` : o.requested_amount ? `${stationCurrency.symbol} ${o.requested_amount.toLocaleString()}` : '-'}
           </Text>
         </Stack>
       ),
@@ -168,7 +172,7 @@ export function MonitorOtpOrdersScreen() {
       key: 'pump', header: 'Pump / Attendant',
       render: (o: OtpOrder) => o.status === 'fulfilled' ? (
         <Stack gap={2}>
-          {o.pump_number && <Text size="xs">Pump {o.pump_number}</Text>}
+          {o.pump_number && <Text size="xs">{uiText('common.pump') + ' '}{o.pump_number}</Text>}
           {o.attendant_name && <Text size="xs" c="dimmed">{o.attendant_name}</Text>}
         </Stack>
       ) : <Text size="xs" c="dimmed">-</Text>,
@@ -177,12 +181,12 @@ export function MonitorOtpOrdersScreen() {
       key: 'actions', header: '',
       render: (o: OtpOrder) => o.status === 'pending' ? (
         <Group gap={6} wrap="nowrap">
-          <Tooltip label="Fulfil order - enter OTP to confirm">
+          <Tooltip label={uiText('pos.otpOrders.tooltipFulfil')}>
             <ActionIcon color="green" variant="light" size="sm" onClick={e => { e.stopPropagation(); setFulfillTarget(o); setEnteredOtp(''); }}>
               <IconCheck size={14} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label="Cancel order">
+          <Tooltip label={uiText('pos.otpOrders.tooltipCancel')}>
             <ActionIcon color="red" variant="light" size="sm" onClick={e => { e.stopPropagation(); handleCancel(o); }}>
               <IconX size={14} />
             </ActionIcon>
@@ -194,9 +198,9 @@ export function MonitorOtpOrdersScreen() {
 
   return (
     <Screen
-      title="Monitor OTP Orders"
+      title={uiText('nav.monitorOtpOrders')}
       actions={
-        <Tooltip label="Refresh orders">
+        <Tooltip label={uiText('ui.Refresh_orders')}>
           <ActionIcon variant="light" size="lg" onClick={() => setOrders(OtpOrdersStore.list())}>
             <IconRefresh size={18} />
           </ActionIcon>
@@ -205,39 +209,37 @@ export function MonitorOtpOrdersScreen() {
     >
       <Stack gap="md">
         {pending > 0 && (
-          <Alert icon={<IconAlertTriangle size={16} />} color="orange" variant="light" title={`${pending} Pending OTP Order${pending > 1 ? 's' : ''} Awaiting Fulfilment`}>
-            Customers are waiting at the pump. Verify the OTP code from the customer and click the green tick to fulfil.
-          </Alert>
+          <Alert icon={<IconAlertTriangle size={16} />} color="orange" variant="light" title={`${pending} Pending OTP Order${pending > 1 ? 's' : ''} Awaiting Fulfilment`}>{uiText('ui.Customers_are_waiting_at_the_pump_Verify_the_OTP_code_from_the_c')}</Alert>
         )}
 
         <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
           <Paper withBorder p="md" radius="md">
             <Group><ThemeIcon size={40} radius="xl" color="orange" variant="light"><IconKey size={20} /></ThemeIcon>
-              <Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">Pending</Text><Text size="xl" fw={800}>{pending}</Text></Box>
+              <Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">{uiText('common.pending')}</Text><Text size="xl" fw={800}>{pending}</Text></Box>
             </Group>
           </Paper>
           <Paper withBorder p="md" radius="md">
             <Group><ThemeIcon size={40} radius="xl" color="green" variant="light"><IconCheck size={20} /></ThemeIcon>
-              <Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">Fulfilled Today</Text><Text size="xl" fw={800}>{fulfilled}</Text></Box>
+              <Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">{uiText('pos.otpOrders.statFulfilledToday')}</Text><Text size="xl" fw={800}>{fulfilled}</Text></Box>
             </Group>
           </Paper>
           <Paper withBorder p="md" radius="md">
             <Group><ThemeIcon size={40} radius="xl" color="gray" variant="light"><IconClock size={20} /></ThemeIcon>
-              <Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">Expired</Text><Text size="xl" fw={800}>{expired}</Text></Box>
+              <Box><Text size="xs" c="dimmed" fw={600} tt="uppercase">{uiText('pos.otpOrders.statExpired')}</Text><Text size="xl" fw={800}>{expired}</Text></Box>
             </Group>
           </Paper>
         </SimpleGrid>
 
         <Group gap="sm">
           <TextInput
-            placeholder="Search order, account, vehicle, OTP..."
+            placeholder={uiText('pos.otpOrders.searchPlaceholder')}
             leftSection={<IconSearch size={14} />}
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={{ flex: 1 }}
           />
           <Select
-            placeholder="All Accounts"
+            placeholder={uiText('pos.posTransactions.allAccounts')}
             data={accountOptions}
             value={filterAccount}
             onChange={v => setFilterAccount(v ?? '')}
@@ -245,7 +247,7 @@ export function MonitorOtpOrdersScreen() {
             style={{ width: 200 }}
           />
           <Select
-            placeholder="All Statuses"
+            placeholder={uiText('pos.otpOrders.allStatuses')}
             data={[
               { value: 'pending', label: 'Pending' },
               { value: 'fulfilled', label: 'Fulfilled' },
@@ -264,7 +266,7 @@ export function MonitorOtpOrdersScreen() {
           columns={columns}
           isLoading={false}
           getRowKey={o => o.id}
-          emptyMessage="No OTP orders found."
+          emptyMessage={uiText('ui.No_OTP_orders_found')}
           exportFilename="otp-orders"
           printTitle="OTP Orders Monitor"
         />
@@ -274,7 +276,7 @@ export function MonitorOtpOrdersScreen() {
       <Modal
         opened={!!fulfillTarget}
         onClose={() => setFulfillTarget(null)}
-        title={<Group gap={8}><IconKey size={18} /><Text fw={700}>Fulfil OTP Order</Text></Group>}
+        title={<Group gap={8}><IconKey size={18} /><Text fw={700}>{uiText('pos.otpOrders.fulfilTitle')}</Text></Group>}
         size="md"
         centered
       >
@@ -283,16 +285,16 @@ export function MonitorOtpOrdersScreen() {
             <Paper withBorder p="sm" radius="md" bg="var(--mantine-color-orange-0)">
               <Group justify="space-between">
                 <div>
-                  <Text size="xs" c="dimmed">Order</Text>
+                  <Text size="xs" c="dimmed">{uiText('ui.Order')}</Text>
                   <Text fw={700}>{fulfillTarget.order_number}</Text>
                 </div>
                 <div>
-                  <Text size="xs" c="dimmed">Account</Text>
+                  <Text size="xs" c="dimmed">{uiText('banking.colAccount')}</Text>
                   <Text fw={600} size="sm">{fulfillTarget.account_name}</Text>
                 </div>
                 <div>
-                  <Text size="xs" c="dimmed">Qty</Text>
-                  <Text size="sm">{fulfillTarget.requested_litres ? `${fulfillTarget.requested_litres} L` : fulfillTarget.requested_amount ? `K ${fulfillTarget.requested_amount.toLocaleString()}` : '-'}</Text>
+                  <Text size="xs" c="dimmed">{uiText('ui.Qty')}</Text>
+                  <Text size="sm">{fulfillTarget.requested_litres ? `${fulfillTarget.requested_litres} L` : fulfillTarget.requested_amount ? `${stationCurrency.symbol} ${fulfillTarget.requested_amount.toLocaleString()}` : '-'}</Text>
                 </div>
               </Group>
               {(fulfillTarget.vehicle_plate || fulfillTarget.driver_name) && (
@@ -305,9 +307,9 @@ export function MonitorOtpOrdersScreen() {
             </Paper>
 
             <TextInput
-              label="Enter OTP Code from Customer"
-              description="Ask the customer to read out their OTP code"
-              placeholder="6-digit OTP"
+              label={uiText('pos.otpOrders.enterOtp')}
+              description={uiText('pos.otpOrders.otpHint')}
+              placeholder={uiText('ui.6_digit_OTP')}
               value={enteredOtp}
               onChange={e => setEnteredOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
               maxLength={6}
@@ -316,7 +318,7 @@ export function MonitorOtpOrdersScreen() {
               styles={{ input: { fontSize: 22, letterSpacing: 8, fontWeight: 700, textAlign: 'center' } }}
             />
             <NumberInput
-              label="Pump Number"
+              label={uiText('pos.otpOrders.pumpNumber')}
               placeholder="e.g. 2"
               value={pumpNumber}
               onChange={setPumpNumber}
@@ -324,22 +326,20 @@ export function MonitorOtpOrdersScreen() {
               leftSection={<IconDroplet size={14} />}
             />
             <TextInput
-              label="Attendant Name"
-              placeholder="Your name"
+              label={uiText('reports.zReadFull.attendantName')}
+              placeholder={uiText('pos.otpOrders.attendantPlaceholder')}
               value={attendantName}
               onChange={e => setAttendantName(e.target.value)}
             />
             <Divider />
             <Group justify="flex-end">
-              <Button variant="default" onClick={() => setFulfillTarget(null)}>Cancel</Button>
+              <Button variant="default" onClick={() => setFulfillTarget(null)}>{uiText('common.cancel')}</Button>
               <Button
                 leftSection={<IconCheck size={16} />}
                 onClick={handleFulfill}
                 disabled={enteredOtp.length !== 6}
                 style={{ backgroundColor: '#16a34a', border: 'none' }}
-              >
-                Confirm Fulfilment
-              </Button>
+              >{uiText('pos.otpOrders.confirmFulfilment')}</Button>
             </Group>
           </Stack>
         )}

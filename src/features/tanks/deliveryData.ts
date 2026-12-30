@@ -6,37 +6,61 @@ export interface DetectedDelivery {
   fuelGrade: string;
   startTime: string;
   endTime: string;
-  volumeBefore: number;
-  volumeAfter: number;
+  volumeBefore: number | null;
+  volumeAfter: number | null;
   volumeDelivered: number;
-  durationMinutes: number;
+  durationMinutes: number | null;
   source: 'pts-delivery' | 'pts-scan';
 }
 
 export const DELIVERY_THRESHOLD_L = 200; // min volume rise to count as a delivery
 
-/** Map a PtsTankDelivery row (direct PTS-2 report) to DetectedDelivery */
-export function mapPtsDelivery(d: PtsTankDelivery, fuelGradeFallback: string): DetectedDelivery {
-  const startMs = new Date(d.StartDateTime).getTime();
-  const endMs = new Date(d.EndDateTime).getTime();
+function litres(value: unknown) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** Ignore unusable records before deciding whether to scan the gauge readings. */
+export function mapPtsDelivery(d: PtsTankDelivery, fuelGradeFallback: string): DetectedDelivery | null {
+  if (!d || typeof d.StartDateTime !== 'string' || typeof d.EndDateTime !== 'string') return null;
+  const startMs = Date.parse(d.StartDateTime);
+  const endMs = Date.parse(d.EndDateTime);
+  const volumeDelivered = litres(d.VolumeDelivered);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs || volumeDelivered == null) return null;
+  const volumeBefore = litres(d.VolumeStart);
+  const volumeAfter = litres(d.VolumeEnd);
   return {
     driver:d.DriverName, noteRef:d.DeliveryNote,
     tank: d.Tank,
     fuelGrade: d.FuelGradeName || fuelGradeFallback,
     startTime: d.StartDateTime,
     endTime: d.EndDateTime,
-    volumeBefore: d.VolumeStart,
-    volumeAfter: d.VolumeEnd,
-    volumeDelivered: Number(d.VolumeDelivered),
-    durationMinutes: Math.round((endMs - startMs) / 60_000),
+    volumeBefore, volumeAfter, volumeDelivered,
+    durationMinutes: startMs === endMs && volumeBefore == null && volumeAfter == null
+      ? null : Math.round((endMs - startMs) / 60_000),
     source: 'pts-delivery',
   };
+}
+
+export function deliveriesForTank(rows: PtsTankDelivery[], tank: {number: number; fuelType: string}): DetectedDelivery[] {
+  const results: DetectedDelivery[] = [];
+  for (const row of rows) {
+    if (!row || (row.Tank != null && Number(row.Tank) !== tank.number)) continue;
+    const delivery = mapPtsDelivery({...row, Tank:tank.number}, tank.fuelType);
+    if (delivery) results.push(delivery);
+  }
+  return results;
 }
 
 export function detectDeliveries(measurements: PtsTankMeasurement[]): DetectedDelivery[] {
   if (measurements.length < 2) return [];
 
-  const sorted = [...measurements].sort((a, b) => a.DateTime.localeCompare(b.DateTime));
+  const sorted = measurements.flatMap(m => {
+    if (typeof m?.DateTime !== 'string' || !Number.isFinite(Date.parse(m.DateTime))) return [];
+    const volume = litres(m.ProductVolume);
+    return volume == null ? [] : [{...m, ProductVolume:volume}];
+  }).sort((a,b) => Date.parse(a.DateTime) - Date.parse(b.DateTime));
   const deliveries: DetectedDelivery[] = [];
 
   let i = 0;

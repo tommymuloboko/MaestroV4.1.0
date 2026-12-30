@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 /**
  * Enhanced Cashup Component
  * Allows selecting specific PTS transactions for debtor accounts during cashup
@@ -58,6 +59,7 @@ export function EnhancedCashupModal({
     pumpName = `Pump ${pumpId}`,
     attendantId,
 }: EnhancedCashupModalProps) {
+  useUiLanguage();
     const [selectedTransactions, setSelectedTransactions] = useState<SelectedTransaction[]>([]);
     
     const form = useForm<Pick<EnhancedCashupRequest, 'declared_card' | 'declared_mobile' | 'declared_cash'>>({
@@ -139,8 +141,8 @@ export function EnhancedCashupModal({
             
             if (invalidTransactions.length > 0) {
                 notifications.show({
-                    title: 'Validation Error',
-                    message: 'Please complete all debtor transaction details',
+                    title: uiText('debtors.cashup.validationError'),
+                    message: uiText('debtors.cashup.validationMsg'),
                     color: 'red',
                     icon: <IconX size={16} />,
                 });
@@ -153,8 +155,8 @@ export function EnhancedCashupModal({
             
             if (duplicates.length > 0) {
                 notifications.show({
-                    title: 'Validation Error',
-                    message: 'Cannot assign the same PTS transaction to multiple debtors',
+                    title: uiText('debtors.cashup.validationError'),
+                    message: uiText('debtors.cashup.duplicatePts'),
                     color: 'red',
                     icon: <IconX size={16} />,
                 });
@@ -186,7 +188,7 @@ export function EnhancedCashupModal({
             });
 
             notifications.show({
-                title: 'Cashup Submitted',
+                title: uiText('debtors.cashup.submitted'),
                 message: `Enhanced cashup for ${pumpName} completed successfully`,
                 color: 'green',
                 icon: <IconCheck size={16} />,
@@ -195,8 +197,8 @@ export function EnhancedCashupModal({
             onClose();
         } catch (error) {
             notifications.show({
-                title: 'Error',
-                message: error instanceof Error ? error.message : 'Failed to submit cashup',
+                title: uiText('attendants.missingContextTitle'),
+                message: error instanceof Error ? error.message : uiText('ui.Failed_to_submit_cashup'),
                 color: 'red',
                 icon: <IconX size={16} />,
             });
@@ -221,33 +223,33 @@ export function EnhancedCashupModal({
                     <Card withBorder>
                         <Grid>
                             <Grid.Col span={6}>
-                                <Text size="sm" c="dimmed">System Total</Text>
+                                <Text size="sm" c="dimmed">{uiText('shifts.attendantBalancing.systemTotal')}</Text>
                                 <Text size="lg" fw={600}>R {ptsTotal.toFixed(2)}</Text>
                             </Grid.Col>
                             <Grid.Col span={6}>
-                                <Text size="sm" c="dimmed">Declared Total</Text>
+                                <Text size="sm" c="dimmed">{uiText('shifts.closeDeclaration.declaredTotal')}</Text>
                                 <Text size="lg" fw={600}>R {declaredTotal.toFixed(2)}</Text>
                             </Grid.Col>
                         </Grid>
                         <Divider my="sm" />
                         <Group justify="space-between" align="center">
-                            <Text size="sm" c="dimmed">Variance</Text>
+                            <Text size="sm" c="dimmed">{uiText('dashboard.variance')}</Text>
                             <Badge
                                 color={variance === 0 ? 'green' : variance > 0 ? 'orange' : 'red'}
                                 size="lg"
                             >
-                                R {variance.toFixed(2)} {variance === 0 ? '(Matched)' : variance > 0 ? '(Over)' : '(Short)'}
+                                R {variance.toFixed(2)} {variance === 0 ? uiText('debtors.cashup.matched') : variance > 0 ? uiText('debtors.cashup.over') : uiText('debtors.cashup.short')}
                             </Badge>
                         </Group>
                     </Card>
 
                     {/* Declared Amounts */}
                     <Card withBorder>
-                        <Text fw={600} mb="md">Declared Amounts</Text>
+                        <Text fw={600} mb="md">{uiText('debtors.cashup.declaredAmounts')}</Text>
                         <Grid>
                             <Grid.Col span={4}>
                                 <NumberInput
-                                    label="Card Sales"
+                                    label={uiText('debtors.cashup.cardSales')}
                                     placeholder="0.00"
                                     decimalScale={2}
                                     leftSection="R"
@@ -256,7 +258,7 @@ export function EnhancedCashupModal({
                             </Grid.Col>
                             <Grid.Col span={4}>
                                 <NumberInput
-                                    label="Mobile Money"
+                                    label={uiText('common.mobileMoney')}
                                     placeholder="0.00"
                                     decimalScale={2}
                                     leftSection="R"
@@ -265,7 +267,7 @@ export function EnhancedCashupModal({
                             </Grid.Col>
                             <Grid.Col span={4}>
                                 <NumberInput
-                                    label="Cash Sales"
+                                    label={uiText('shifts.cashUp.cashSales')}
                                     placeholder="0.00"
                                     decimalScale={2}
                                     leftSection="R"
@@ -278,22 +280,18 @@ export function EnhancedCashupModal({
                     {/* Debtor Transactions */}
                     <Card withBorder>
                         <Group justify="space-between" mb="md">
-                            <Text fw={600}>Debtor Transactions</Text>
+                            <Text fw={600}>{uiText('shifts.cashUpModal.debtorTransactions')}</Text>
                             <Button
                                 leftSection={<IconPlus size={16} />}
                                 size="sm"
                                 variant="light"
                                 onClick={addDebtorTransaction}
                                 disabled={unusedPtsTransactions.length === 0}
-                            >
-                                Add Debtor Sale
-                            </Button>
+                            >{uiText('debtors.cashup.addDebtorSale')}</Button>
                         </Group>
 
                         {selectedTransactions.length === 0 ? (
-                            <Alert icon={<IconAlertCircle size={16} />}>
-                                No debtor transactions added. Use the "Add Debtor Sale" button to assign PTS transactions to debtor accounts.
-                            </Alert>
+                            <Alert icon={<IconAlertCircle size={16} />}>{uiText('debtors.cashup.noDebtorTx')}</Alert>
                         ) : (
                             <Stack gap="md">
                                 {selectedTransactions.map((tx, index) => (
@@ -301,8 +299,8 @@ export function EnhancedCashupModal({
                                         <Grid align="end">
                                             <Grid.Col span={3}>
                                                 <Select
-                                                    label="PTS Transaction"
-                                                    placeholder="Select transaction"
+                                                    label={uiText('shifts.cashUpModal.ptsTransaction')}
+                                                    placeholder={uiText('shifts.cashUpModal.selectTransaction')}
                                                     data={unusedPtsTransactions.concat(
                                                         tx.transaction_id ? [availablePts.find(pts => pts.transaction_id === tx.transaction_id)!] : []
                                                     ).filter(Boolean).map(pts => ({
@@ -315,8 +313,8 @@ export function EnhancedCashupModal({
                                             </Grid.Col>
                                             <Grid.Col span={3}>
                                                 <Select
-                                                    label="Debtor Account"
-                                                    placeholder="Select debtor"
+                                                    label={uiText('shifts.cashUpModal.debtorAccount')}
+                                                    placeholder={uiText('shifts.cashUpModal.selectDebtor')}
                                                     data={debtors.map(debtor => ({
                                                         value: debtor.id,
                                                         label: `${debtor.companyName} (${debtor.accountNumber})`,
@@ -327,14 +325,14 @@ export function EnhancedCashupModal({
                                             </Grid.Col>
                                             <Grid.Col span={3}>
                                                 <TextInput
-                                                    label="Driver Name"
-                                                    placeholder="Enter driver name"
+                                                    label={uiText('shifts.cashUpModal.driverName')}
+                                                    placeholder={uiText('shifts.cashUpModal.driverNamePlaceholder')}
                                                     value={tx.driver_name}
                                                     onChange={(e) => updateDebtorTransaction(index, 'driver_name', e.target.value)}
                                                 />
                                             </Grid.Col>
                                             <Grid.Col span={2}>
-                                                <Text size="sm" c="dimmed">Amount</Text>
+                                                <Text size="sm" c="dimmed">{uiText('common.amount')}</Text>
                                                 <Text fw={600}>R {tx.amount.toFixed(2)}</Text>
                                             </Grid.Col>
                                             <Grid.Col span={1}>
@@ -351,7 +349,7 @@ export function EnhancedCashupModal({
                                 ))}
                                 
                                 <Group justify="space-between">
-                                    <Text c="dimmed">Total Debtor Sales:</Text>
+                                    <Text c="dimmed">{uiText('shifts.cashUpModal.totalDebtorSales')}</Text>
                                     <Text fw={600} size="lg">R {debtorTotal.toFixed(2)}</Text>
                                 </Group>
                             </Stack>
@@ -360,16 +358,12 @@ export function EnhancedCashupModal({
 
                     {/* Actions */}
                     <Group justify="flex-end">
-                        <Button variant="outline" onClick={onClose}>
-                            Cancel
-                        </Button>
+                        <Button variant="outline" onClick={onClose}>{uiText('common.cancel')}</Button>
                         <Button
                             type="submit"
                             loading={submitCashup.isPending}
                             disabled={declaredTotal === 0}
-                        >
-                            Submit Cashup
-                        </Button>
+                        >{uiText('debtors.cashup.submit')}</Button>
                     </Group>
                 </Stack>
             </form>

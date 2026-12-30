@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { Table, Text, Loader, Center } from '@mantine/core';
 import type { FuelTransaction } from '@/types/fuel';
 import { formatMoney, formatVolume } from '@/lib/utils/money';
@@ -9,6 +10,7 @@ interface PumpTransactionsTableProps {
 }
 
 export function PumpTransactionsTable({ transactions, isLoading }: PumpTransactionsTableProps) {
+  useUiLanguage();
   if (isLoading) {
     return (
       <Center py="xl">
@@ -19,9 +21,7 @@ export function PumpTransactionsTable({ transactions, isLoading }: PumpTransacti
 
   if (transactions.length === 0) {
     return (
-      <Text size="sm" c="dimmed" ta="center" py="xl">
-        No transactions found
-      </Text>
+      <Text size="sm" c="dimmed" ta="center" py="xl">{uiText('dashboard.noTransactions')}</Text>
     );
   }
 
@@ -29,11 +29,11 @@ export function PumpTransactionsTable({ transactions, isLoading }: PumpTransacti
     <Table striped highlightOnHover>
       <Table.Thead>
         <Table.Tr>
-          <Table.Th>Time</Table.Th>
-          <Table.Th>Fuel</Table.Th>
-          <Table.Th>Volume</Table.Th>
-          <Table.Th>Amount</Table.Th>
-          <Table.Th>Attendant</Table.Th>
+          <Table.Th>{uiText('common.time')}</Table.Th>
+          <Table.Th>{uiText('common.fuel')}</Table.Th>
+          <Table.Th>{uiText('common.volume')}</Table.Th>
+          <Table.Th>{uiText('common.amount')}</Table.Th>
+          <Table.Th>{uiText('settings.attendantsPanel.colAttendant')}</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>

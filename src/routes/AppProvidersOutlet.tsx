@@ -1,4 +1,5 @@
 import { AccessGate } from '@/features/access/AccessGate';
+import { NozzleProvider } from '@/features/security/NozzleProvider';
 import { Outlet } from 'react-router-dom';
 import { StationConfigProvider } from '@/context/StationConfigContext';
 import { ConnectivityProvider } from '@/context/ConnectivityContext';
@@ -11,7 +12,7 @@ export function AppProvidersOutlet() {
       <WebSocketProvider>
         <ConnectivityProvider>
           <DataSourceProvider>
-            <Outlet />
+            <NozzleProvider><Outlet /></NozzleProvider>
           </DataSourceProvider>
         </ConnectivityProvider>
       </WebSocketProvider>

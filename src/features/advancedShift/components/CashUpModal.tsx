@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * CashUpModal - declare cash/card/mobile/debtor for one attendant.
  */
@@ -11,18 +13,7 @@ import { useSubmitCashup } from '../api/rfidShifts.hooks';
 import type { AttendantGroup } from '../api/rfidShifts.api';
 
 // ── Cash Count denomination definitions ──────────────────────────────────────
-const DENOMINATIONS = [
-  { label: '50 Ngwee (Coin)',   value: 0.50,  type: 'coin' },
-  { label: '1 Kwacha (Coin)',   value: 1.00,  type: 'coin' },
-  { label: '2 Kwacha (Coin)',   value: 2.00,  type: 'coin' },
-  { label: '5 Kwacha (Note)',   value: 5.00,  type: 'note' },
-  { label: '10 Kwacha (Note)',  value: 10.00, type: 'note' },
-  { label: '20 Kwacha (Note)',  value: 20.00, type: 'note' },
-  { label: '50 Kwacha (Note)',  value: 50.00, type: 'note' },
-  { label: '100 Kwacha (Note)', value: 100.00, type: 'note' },
-  { label: '200 Kwacha (Note)', value: 200.00, type: 'note' },
-  { label: '500 Kwacha (Note)', value: 500.00, type: 'note' },
-] as const;
+import { denominations as stationDenominations } from '@/features/banking/denominations';
 
 // ── Cash Count inner modal ────────────────────────────────────────────────────
 interface CashCountModalProps {
@@ -32,6 +23,7 @@ interface CashCountModalProps {
 }
 
 function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
+  useUiLanguage();
   const [qtys, setQtys] = useState<Record<string, number>>({});
 
   const setQty = (label: string, qty: number) =>
@@ -42,7 +34,7 @@ function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
 
   const subtotalNotes = useMemo(
     () =>
-      DENOMINATIONS.filter((d) => d.type === 'note').reduce(
+      stationDenominations().filter((d) => d.type === 'note').reduce(
         (sum, d) => sum + rowTotal(d.label, d.value),
         0,
       ),
@@ -50,7 +42,7 @@ function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
   );
 
   const grandTotal = useMemo(
-    () => DENOMINATIONS.reduce((sum, d) => sum + rowTotal(d.label, d.value), 0),
+    () => stationDenominations().reduce((sum, d) => sum + rowTotal(d.label, d.value), 0),
     [qtys],
   );
 
@@ -66,8 +58,7 @@ function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
       opened={opened}
       onClose={onClose}
       title={
-        <Text fw={700} size="sm">
-          CASH COUNT TABLE (ZMW)
+        <Text fw={700} size="sm">{uiText('ui.CASH_COUNT_TABLE')}{stationCurrency.code})
         </Text>
       }
       size="lg"
@@ -77,14 +68,14 @@ function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
         <Table striped highlightOnHover withTableBorder withColumnBorders fz="sm">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Denomination</Table.Th>
-              <Table.Th style={{ textAlign: 'right' }}>Value (ZMW)</Table.Th>
-              <Table.Th style={{ textAlign: 'center', width: 120 }}>Counted Qty</Table.Th>
-              <Table.Th style={{ textAlign: 'right' }}>Total (ZMW)</Table.Th>
+              <Table.Th>{uiText('banking.colDenomination')}</Table.Th>
+              <Table.Th style={{ textAlign: 'right' }}>{uiText('ui.Value')}{stationCurrency.code})</Table.Th>
+              <Table.Th style={{ textAlign: 'center', width: 120 }}>{uiText('banking.colCountedQty')}</Table.Th>
+              <Table.Th style={{ textAlign: 'right' }}>{uiText('ui.Total')}{stationCurrency.code})</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {DENOMINATIONS.map((d) => (
+            {stationDenominations().map((d) => (
               <Table.Tr key={d.label}>
                 <Table.Td>{d.label}</Table.Td>
                 <Table.Td style={{ textAlign: 'right' }}>{d.value.toFixed(2)}</Table.Td>
@@ -109,7 +100,7 @@ function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
             {/* Subtotal - Notes */}
             <Table.Tr style={{ fontWeight: 700 }}>
               <Table.Td colSpan={3}>
-                <Text fw={700} size="sm">Subtotal - Notes</Text>
+                <Text fw={700} size="sm">{uiText('banking.subtotalNotes')}</Text>
               </Table.Td>
               <Table.Td style={{ textAlign: 'right' }}>
                 <Text fw={700} size="sm">{subtotalNotes.toFixed(2)}</Text>
@@ -119,11 +110,11 @@ function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
             {/* Grand Total */}
             <Table.Tr style={{ background: 'var(--mantine-color-blue-light)' }}>
               <Table.Td colSpan={3}>
-                <Text fw={700} size="sm" c="blue">Grand Total (Cash)</Text>
+                <Text fw={700} size="sm" c="blue">{uiText('advancedShift.cashUp.grandTotal')}</Text>
               </Table.Td>
               <Table.Td style={{ textAlign: 'right' }}>
                 <Badge color="blue" size="md" variant="filled">
-                  ZMW {grandTotal.toFixed(2)}
+                  {stationCurrency.code} {grandTotal.toFixed(2)}
                 </Badge>
               </Table.Td>
             </Table.Tr>
@@ -132,15 +123,9 @@ function CashCountModal({ opened, onClose, onApply }: CashCountModalProps) {
       </ScrollArea>
 
       <Group justify="flex-end" mt="md" gap="sm">
-        <Button variant="subtle" color="gray" onClick={handleReset}>
-          Reset
-        </Button>
-        <Button variant="default" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button color="green" onClick={handleApply}>
-          Apply to Cash
-        </Button>
+        <Button variant="subtle" color="gray" onClick={handleReset}>{uiText('common.reset')}</Button>
+        <Button variant="default" onClick={onClose}>{uiText('common.cancel')}</Button>
+        <Button color="green" onClick={handleApply}>{uiText('advancedShift.cashUp.applyToCash')}</Button>
       </Group>
     </Modal>
   );
@@ -154,6 +139,7 @@ interface Props {
 }
 
 export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
+  useUiLanguage();
   const [cash, setCash] = useState('');
   const [card, setCard] = useState('');
   const [mobile, setMobile] = useState('');
@@ -181,10 +167,10 @@ export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
         declared_debtor: parseFloat(debtor) || 0,
         notes: notes || undefined,
       });
-      notifications.show({ color: 'green', title: 'Cash-Up Saved', message: `${attendant.attendant_name ?? 'Untagged'} cashed up.` });
+      notifications.show({ color: 'green', title: uiText('advancedShift.cashUp.cashUpSaved'), message: `${attendant.attendant_name ?? 'Untagged'} cashed up.` });
       onClose();
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: e instanceof Error ? e.message : 'Unknown error' });
+      notifications.show({ color: 'red', title: uiText('debtors.failed'), message: e instanceof Error ? e.message : uiText('common.unknownError') });
     }
   };
 
@@ -206,15 +192,15 @@ export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
         <Stack gap="sm">
           {/* PTS Summary */}
           <Group justify="space-between">
-            <Text size="sm" c="dimmed">System Total:</Text>
+            <Text size="sm" c="dimmed">{uiText('advancedShift.cashUp.systemTotal')}</Text>
             <Text fw={700}>{formatMoney(attendant.total_amount)}</Text>
           </Group>
           <Group justify="space-between">
-            <Text size="sm" c="dimmed">Volume:</Text>
+            <Text size="sm" c="dimmed">{uiText('forecourt.unitMaster.volume')}</Text>
             <Text>{formatVolume(attendant.total_volume)}</Text>
           </Group>
           <Group justify="space-between">
-            <Text size="sm" c="dimmed">Transactions:</Text>
+            <Text size="sm" c="dimmed">{uiText('stationShifts.shiftDetails.transactions')}</Text>
             <Text>{attendant.count}</Text>
           </Group>
 
@@ -224,7 +210,7 @@ export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
           <Stack gap={4}>
             <Group align="flex-end" gap="xs">
               <TextInput
-                label="Cash"
+                label={uiText('common.cash')}
                 type="number"
                 min={0}
                 step="0.01"
@@ -239,13 +225,11 @@ export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
                 leftSection={<IconCalculator size={16} />}
                 onClick={() => setCashCountOpen(true)}
                 style={{ marginBottom: 1 }}
-              >
-                Count Cash
-              </Button>
+              >{uiText('banking.stepCountCash')}</Button>
             </Group>
           </Stack>
           <TextInput
-            label="Card"
+            label={uiText('shifts.cashUpModal.card')}
             type="number"
             min={0}
             step="0.01"
@@ -254,7 +238,7 @@ export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
             placeholder="0.00"
           />
           <TextInput
-            label="Mobile Money"
+            label={uiText('common.mobileMoney')}
             type="number"
             min={0}
             step="0.01"
@@ -263,7 +247,7 @@ export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
             placeholder="0.00"
           />
           <TextInput
-            label="Debtor"
+            label={uiText('debtors.transactions.colDebtor')}
             type="number"
             min={0}
             step="0.01"
@@ -272,29 +256,27 @@ export function CashUpModal({ shiftId, attendant, opened, onClose }: Props) {
             placeholder="0.00"
           />
           <TextInput
-            label="Notes"
+            label={uiText('common.notes')}
             value={notes}
             onChange={(e) => setNotes(e.currentTarget.value)}
-            placeholder="Optional notes..."
+            placeholder={uiText('advancedShift.cashUp.notesPlaceholder')}
           />
 
           <Divider my="xs" />
 
           {/* Totals */}
           <Group justify="space-between">
-            <Text size="sm" fw={600}>Declared Total:</Text>
+            <Text size="sm" fw={600}>{uiText('shifts.cashUpModal.declaredTotal')}</Text>
             <Text fw={700}>{formatMoney(declared)}</Text>
           </Group>
           <Group justify="space-between">
-            <Text size="sm" fw={600}>Variance:</Text>
+            <Text size="sm" fw={600}>{uiText('advancedShift.cashUp.variance')}</Text>
             <Text fw={700} c={variance < 0 ? 'red' : variance > 0 ? 'green' : undefined}>
               {formatMoney(variance)}
             </Text>
           </Group>
 
-          <Button fullWidth mt="sm" onClick={handleSubmit} loading={mutation.isPending}>
-            Submit Cash-Up
-          </Button>
+          <Button fullWidth mt="sm" onClick={handleSubmit} loading={mutation.isPending}>{uiText('shifts.cashUp.submit')}</Button>
         </Stack>
       </Modal>
     </>

@@ -1,5 +1,7 @@
-import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
+import { activateLocale } from '../lib/i18n';
+import { useLayoutEffect, createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import {record,tillId} from '@/features/access/activity';
 import type { AuthState, LoginCredentials, AuthTokens } from '@/types/auth';
 import { storeTokens, getStoredTokens, clearAllStorage, storeUser, getStoredUser, storeStationId } from '@/lib/storage/secureStore';
 import { login as apiLogin, logout as apiLogout, refreshToken as apiRefreshToken } from '@/features/auth/api/auth.api';
@@ -40,6 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: false,
     };
   });
+
+  useLayoutEffect(() => activateLocale(state.user), [state.user]);
 
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scheduleRefreshRef = useRef<(tokens: AuthTokens) => void>(() => {});
@@ -100,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     storeTokens(tokens);
     storeUser(user);
+    record('Sign in',tillId(),'completed',user);
 
     // Store stationId if available for X-Station-Id header
     if (user.stationId) {
@@ -118,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     clearRefreshTimer();
+    record('Sign out',tillId());
 
     // Fire-and-forget server logout (don't wait for response)
     apiLogout().catch((err) => {

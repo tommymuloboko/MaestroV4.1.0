@@ -1,4 +1,5 @@
-﻿import type { PtsLiveTransaction } from './api/ptsLiveReports.api';
+﻿import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
+import type { PtsLiveTransaction } from './api/ptsLiveReports.api';
 import type { PriceChangeLog } from '@/features/forecourt/api/forecourt.types';
 import { getLocalDayKey } from '@/lib/utils/dayKey';
 import type { FuelReport } from './fuelLibrary';
@@ -75,14 +76,14 @@ export function priceSheet(log:PriceChangeLog[],range:Range): Sheet {
     ]);
     previous.set(row.fuel_grade_id,price);
   }
-  return {headers:['Fuel grade','Previous price (K/L)','New price (K/L)','Effective date','Authorized user','Change type'],
+  return {headers:['Fuel grade',`Previous price (${stationCurrency.symbol}/L)`,`New price (${stationCurrency.symbol}/L)`,'Effective date','Authorized user','Change type'],
     rows:rows.reverse(),note:'Previous price uses the preceding log entry for the same grade. Scheduled dates show the intended change time. A dash means the log has no value.'};
 }
 
 export function salesSheet(slug:FuelReport['slug'],sales:PtsLiveTransaction[],range:Range,
   interval:Interval,costs:Record<string,string>): Sheet {
   const products=aggregate(sales,grade);
-  const headings=['Transactions','Litres sold','Revenue (ZMW)','Average price (K/L)'];
+  const headings=['Transactions','Litres sold',`Revenue (${stationCurrency.code})`,`Average price (${stationCurrency.symbol}/L)`];
   const summary = (label:string,groups:typeof products):Sheet=>({
     headers:[label,...headings],
     rows:groups.map(g=>[g.name,g.count,g.volume,g.amount,g.volume?round(g.amount/g.volume):null]),
@@ -103,13 +104,13 @@ export function salesSheet(slug:FuelReport['slug'],sales:PtsLiveTransaction[],ra
         chart:{label:'Litres sold',values:groups.map(g=>[g.name,g.volume])}};
     }
     case 'fuel-transactions': return {
-      headers:['Date and time','Transaction','Pump','Nozzle','Fuel grade','Attendant','Litres','Price (K/L)','Amount (ZMW)','Payment status'],
+      headers:['Date and time','Transaction','Pump','Nozzle','Fuel grade','Attendant','Litres',`Price (${stationCurrency.symbol}/L)`,`Amount (${stationCurrency.code})`,'Payment status'],
       rows:[...sales].sort((a,b)=>Date.parse(b.date_time)-Date.parse(a.date_time)).map(r=>[
         r.date_time.replace('T',' '),r.transaction_no,r.pump,r.nozzle,grade(r),r.attendant_name,r.volume,r.price,r.amount,
         r.is_paid?'Paid':'Unpaid']),
     };
     case 'fuel-profitability': return {
-      headers:['Fuel grade','Litres','Cost (K/L)','Average selling price (K/L)','Revenue (ZMW)','Total cost (ZMW)','Gross profit (ZMW)','Margin (%)'],
+      headers:['Fuel grade','Litres',`Cost (${stationCurrency.symbol}/L)`,`Average selling price (${stationCurrency.symbol}/L)`,`Revenue (${stationCurrency.code})`,`Total cost (${stationCurrency.code})`,`Gross profit (${stationCurrency.code})`,'Margin (%)'],
       rows:products.map(g=>{
         const value=costs[g.name];
         const cost=value && Number.isFinite(Number(value)) && Number(value)>=0 ? Number(value) : null;
@@ -130,7 +131,7 @@ export function compareSales(a:PtsLiveTransaction[],b:PtsLiveTransaction[],range
   const diff=(name:string,x:number,y:number)=>[name,x,y,round(x-y),y?round((x-y)*100/y):null];
   const label=(r:Range)=>r.start?periodLabel(r):r.from+' - '+r.to;
   return {headers:['Metric',label(range),label(other),'Difference','Change (%)'],rows:[
-    diff('Litres sold',first.volume,second.volume),diff('Revenue (ZMW)',first.amount,second.amount),
+    diff('Litres sold',first.volume,second.volume),diff(`Revenue (${stationCurrency.code})`,first.amount,second.amount),
     diff('Transactions',first.count,second.count)],
     note:'Difference is the selected period less the comparison period. Percentage change is unavailable when the comparison value is zero.'};
 }

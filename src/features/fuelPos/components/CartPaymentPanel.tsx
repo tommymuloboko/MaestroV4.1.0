@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * Cart Payment Panel
  * Displays cart items and payment processing UI
@@ -48,6 +50,7 @@ export function CartPaymentPanel({
   onRemoveItem,
   isProcessing = false,
 }: CartPaymentPanelProps) {
+  useUiLanguage();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [provider,setProvider]=useState('');
   const [reference, setReference] = useState('');
@@ -61,7 +64,7 @@ export function CartPaymentPanel({
       // Verify split payments add up to total
       const splitTotal = splitPayments.reduce((sum, p) => sum + p.amount, 0);
       if (Math.abs(splitTotal - total) > 0.01) {
-        alert(`Split payments total (K ${splitTotal.toFixed(2)}) does not match cart total (K ${total.toFixed(2)})`);
+        alert(`Split payments total (${stationCurrency.symbol} ${splitTotal.toFixed(2)}) does not match cart total (${stationCurrency.symbol} ${total.toFixed(2)})`);
         return;
       }
     }
@@ -80,7 +83,7 @@ export function CartPaymentPanel({
     const remaining = total - currentSplitTotal;
 
     if (tempSplitAmount > remaining + 0.01) {
-      alert(`Amount exceeds remaining balance (K ${remaining.toFixed(2)})`);
+      alert(`Amount exceeds remaining balance (${stationCurrency.symbol} ${remaining.toFixed(2)})`);
       return;
     }
 
@@ -99,13 +102,12 @@ export function CartPaymentPanel({
     <Stack gap="md" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       {/* Cart Items */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        <Text fw={700} size="sm" mb={10}>
-          Cart Items ({items.length})
+        <Text fw={700} size="sm" mb={10}>{uiText('ui.Cart_Items')}{items.length})
         </Text>
 
         {items.length === 0 ? (
           <Center py="xl" style={{ color: '#8993a4' }}>
-            <Text size="sm">Cart is empty</Text>
+            <Text size="sm">{uiText('pos.cart.empty')}</Text>
           </Center>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
@@ -127,12 +129,11 @@ export function CartPaymentPanel({
                     {item.description}
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {item.quantity} transaction(s)
-                  </Text>
+                    {item.quantity}{' ' + uiText('ui.transaction_s')}</Text>
                 </div>
                 <div style={{ textAlign: 'right', marginRight: 12 }}>
                   <Text fw={700} size="sm">
-                    K {item.amount.toFixed(2)}
+                    {stationCurrency.symbol} {item.amount.toFixed(2)}
                   </Text>
                   <Badge size="xs" color="blue">
                     {item.status}
@@ -156,27 +157,21 @@ export function CartPaymentPanel({
       {/* Totals */}
       <div style={{ borderTop: '1px solid #dfe1e6', paddingTop: 12 }}>
         <Group justify="space-between" mb={4}>
-          <Text size="sm" c="dimmed">
-            Subtotal
-          </Text>
+          <Text size="sm" c="dimmed">{uiText('pos.cart.subtotal')}</Text>
           <Text fw={600} size="sm">
-            K {subtotal.toFixed(2)}
+            {stationCurrency.symbol} {subtotal.toFixed(2)}
           </Text>
         </Group>
         <Group justify="space-between" mb={10}>
-          <Text size="sm" c="dimmed">
-            VAT (16%)
-          </Text>
+          <Text size="sm" c="dimmed">{uiText('ui.VAT')}</Text>
           <Text fw={600} size="sm">
-            K {vat.toFixed(2)}
+            {stationCurrency.symbol} {vat.toFixed(2)}
           </Text>
         </Group>
         <Group justify="space-between" style={{ borderTop: '1px solid #dfe1e6', paddingTop: 8 }}>
-          <Text fw={700} size="lg">
-            Total Due
-          </Text>
+          <Text fw={700} size="lg">{uiText('pos.cart.totalDue')}</Text>
           <Text fw={800} size="xl" color="#0052cc">
-            K {total.toFixed(2)}
+            {stationCurrency.symbol} {total.toFixed(2)}
           </Text>
         </Group>
       </div>
@@ -199,11 +194,8 @@ export function CartPaymentPanel({
           {/* Cash Tab */}
           <Tabs.Panel value="cash" pt="md">
             <Stack gap="sm">
-              <Text size="sm" c="dimmed">
-                No additional details required for cash payment.
-              </Text>
-              <Text size="sm" fw={600}>
-                Amount to collect: <span style={{ color: '#00875a', fontSize: 16 }}>K {total.toFixed(2)}</span>
+              <Text size="sm" c="dimmed">{uiText('pos.cart.cashInfo')}</Text>
+              <Text size="sm" fw={600}>{uiText('pos.cart.amountToCollect') + ' '}<span style={{ color: '#00875a', fontSize: 16 }}>{stationCurrency.symbol} {total.toFixed(2)}</span>
               </Text>
             </Stack>
           </Tabs.Panel>
@@ -212,13 +204,12 @@ export function CartPaymentPanel({
           <Tabs.Panel value="card" pt="md">
             <Stack gap="sm">
               <TextInput
-                label="Card Reference"
-                placeholder="E.g., card last 4 digits or auth code"
+                label={uiText('pos.cart.cardRef')}
+                placeholder={uiText('pos.cart.cardRefPlaceholder')}
                 value={reference}
                 onChange={(e) => setReference(e.currentTarget.value)}
               />
-              <Text size="sm" fw={600}>
-                Amount to charge: <span style={{ color: '#0052cc', fontSize: 16 }}>K {total.toFixed(2)}</span>
+              <Text size="sm" fw={600}>{uiText('pos.cart.amountToCharge') + ' '}<span style={{ color: '#0052cc', fontSize: 16 }}>{stationCurrency.symbol} {total.toFixed(2)}</span>
               </Text>
             </Stack>
           </Tabs.Panel>
@@ -227,15 +218,14 @@ export function CartPaymentPanel({
           <Tabs.Panel value="mobile_money" pt="md">
             <Stack gap="sm">
               <TextInput
-                label="Provider" placeholder="Airtel Money, MTN MoMo or other" value={provider} onChange={e=>setProvider(e.currentTarget.value)}/>
+                label={uiText('ui.Provider')} placeholder={uiText('ui.Airtel_Money_MTN_MoMo_or_other')} value={provider} onChange={e=>setProvider(e.currentTarget.value)}/>
               <TextInput
-                label="Mobile Money Reference"
-                placeholder="E.g., transaction ID or phone number"
+                label={uiText('pos.cart.mobileRef')}
+                placeholder={uiText('pos.cart.mobileRefPlaceholder')}
                 value={reference}
                 onChange={(e) => setReference(e.currentTarget.value)}
               />
-              <Text size="sm" fw={600}>
-                Amount to charge: <span style={{ color: '#7950f2', fontSize: 16 }}>K {total.toFixed(2)}</span>
+              <Text size="sm" fw={600}>{uiText('pos.cart.amountToCharge') + ' '}<span style={{ color: '#7950f2', fontSize: 16 }}>{stationCurrency.symbol} {total.toFixed(2)}</span>
               </Text>
             </Stack>
           </Tabs.Panel>
@@ -243,14 +233,12 @@ export function CartPaymentPanel({
           {/* Split Payment Tab */}
           <Tabs.Panel value="split_payment" pt="md">
             <Stack gap="sm">
-              <Text size="sm" c="dimmed">
-                Split the payment across multiple methods.
-              </Text>
+              <Text size="sm" c="dimmed">{uiText('pos.cart.splitInfo')}</Text>
 
               <Group grow>
                 <Select
-                  label="Method"
-                  placeholder="Select method"
+                  label={uiText('pos.cart.method')}
+                  placeholder={uiText('ui.Select_method')}
                   value={tempSplitMethod}
                   onChange={(val) => setTempSplitMethod(val as PaymentMethod)}
                   data={PAYMENT_METHODS.filter((m) => m.value !== 'split_payment').map((m) => ({
@@ -259,7 +247,7 @@ export function CartPaymentPanel({
                   }))}
                 />
                 <NumberInput
-                  label="Amount (K)"
+                  label={`Amount (${stationCurrency.symbol})`}
                   placeholder="0.00"
                   value={tempSplitAmount || ''}
                   onChange={(val) => setTempSplitAmount(typeof val === 'number' ? val : Number(val) || 0)}
@@ -269,15 +257,11 @@ export function CartPaymentPanel({
                 />
               </Group>
 
-              <Button onClick={addSplitPayment} size="sm" variant="light">
-                Add to Split
-              </Button>
+              <Button onClick={addSplitPayment} size="sm" variant="light">{uiText('pos.cart.addToSplit')}</Button>
 
               {splitPayments.length > 0 && (
                 <Stack gap="xs">
-                  <Text size="sm" fw={600}>
-                    Payments:
-                  </Text>
+                  <Text size="sm" fw={600}>{uiText('pos.cart.payments')}</Text>
                   {splitPayments.map((payment, idx) => (
                     <Group key={idx} justify="space-between" style={{ padding: 8, background: '#f4f5f7', borderRadius: 4 }}>
                       <div>
@@ -285,7 +269,7 @@ export function CartPaymentPanel({
                           {PAYMENT_METHODS.find((m) => m.value === payment.method)?.label}
                         </Text>
                         <Text size="xs" c="dimmed">
-                          K {payment.amount.toFixed(2)}
+                          {stationCurrency.symbol} {payment.amount.toFixed(2)}
                         </Text>
                       </div>
                       <Button size="xs" variant="subtle" color="red" onClick={() => removeSplitPayment(idx)}>
@@ -296,10 +280,9 @@ export function CartPaymentPanel({
                   <div style={{ padding: 8, background: '#deebff', borderRadius: 4, border: '1px solid #4c9aff' }}>
                     <Group justify="space-between">
                       <Text size="sm">
-                        <strong>Total Collected:</strong> K {splitTotal.toFixed(2)}
+                        <strong>{uiText('pos.cart.totalCollected')}</strong> {stationCurrency.symbol} {splitTotal.toFixed(2)}
                       </Text>
-                      <Text size="sm" fw={700} color={splitRemaining <= 0 ? '#00875a' : '#bf2600'}>
-                        Remaining: K {Math.max(0, splitRemaining).toFixed(2)}
+                      <Text size="sm" fw={700} color={splitRemaining <= 0 ? '#00875a' : '#bf2600'}>{uiText('pos.cart.remaining') + ' '}{stationCurrency.symbol} {Math.max(0, splitRemaining).toFixed(2)}
                       </Text>
                     </Group>
                   </div>
@@ -312,13 +295,12 @@ export function CartPaymentPanel({
           <Tabs.Panel value="account_customer" pt="md">
             <Stack gap="sm">
               <TextInput
-                label="Customer Account ID"
-                placeholder="E.g., customer ID or account number"
+                label={uiText('pos.cart.accountId')}
+                placeholder={uiText('pos.cart.accountIdPlaceholder')}
                 value={accountCustomerId}
                 onChange={(e) => setAccountCustomerId(e.currentTarget.value)}
               />
-              <Text size="sm" fw={600}>
-                Amount to charge to account: <span style={{ color: '#0891b2', fontSize: 16 }}>K {total.toFixed(2)}</span>
+              <Text size="sm" fw={600}>{uiText('ui.Amount_to_charge_to_account') + ' '}<span style={{ color: '#0891b2', fontSize: 16 }}>{stationCurrency.symbol} {total.toFixed(2)}</span>
               </Text>
             </Stack>
           </Tabs.Panel>
@@ -334,9 +316,7 @@ export function CartPaymentPanel({
             leftSection={<IconX size={14} />}
             onClick={onCancelCart}
             disabled={isProcessing}
-          >
-            Cancel Cart
-          </Button>
+          >{uiText('pos.cart.cancelCart')}</Button>
 
           <Button
             color="green"
@@ -351,9 +331,7 @@ export function CartPaymentPanel({
             }
             style={{ position: 'relative' }}
           >
-            {isProcessing && <Loader size={14} style={{ marginRight: 8 }} />}
-            Complete Sale
-          </Button>
+            {isProcessing && <Loader size={14} style={{ marginRight: 8 }} />}{uiText('pos.cart.completeSale')}</Button>
         </Group>
       )}
     </Stack>

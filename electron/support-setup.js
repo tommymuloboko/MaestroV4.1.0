@@ -13,15 +13,18 @@ function mode(reset,configured=true){
   old.required=!existing.hidden;
   recovery.hidden=!reset;
   username.required=password.required=reset;
-  toggle.textContent=reset?'Use current support password':'Forgot support password?';
+  toggle.textContent=reset?'Use current support password':'Reset with administrator password';
   submit.textContent=reset?'Verify administrator and reset':'Save support password';
   message.textContent='';
   (reset?username:configured?old:next).focus();
 }
 toggle.onclick=()=>mode(!resetting);
 Promise.all([window.setup.configured(),window.setup.canRecover()]).then(([configured,canRecover])=>{
-  mode(false,configured);
-  toggle.hidden=!configured||!canRecover;
+  if(canRecover?.address){
+    document.getElementById('destination').textContent='Verify your administrator account at '+canRecover.address+'. Only this PC?s support password will change.';
+  }
+  mode(!!canRecover?.login,configured);
+  toggle.hidden=!configured||!canRecover||canRecover?.login;
   submit.disabled=false;
 }).catch(()=>{message.textContent='Close this window and reopen password settings.';});
 form.onsubmit=async event=>{

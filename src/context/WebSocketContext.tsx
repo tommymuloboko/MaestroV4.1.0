@@ -21,7 +21,7 @@ import type { Tank, TankAlert } from '@/types/tanks';
 import { queryKeys } from '@/lib/query/keys';
 import { env } from '@/config/env';
 import { normalizePtsTank } from '@/lib/api/realApiService';
-import { mergeEquipment, normalizePump, normalizePumpsResponse, normalizePumpStatus } from '@/features/pumps/api/pumps.normalizers';
+import { mergeEquipment, mergePumpStatus, normalizePump, normalizePumpsResponse, reconcilePumpReadings } from '@/features/pumps/api/pumps.normalizers';
 
 // ─── Context value ───────────────────────────────────────────
 
@@ -73,15 +73,17 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
 
             // ─── Pump events → React Query cache ─────────────────
 
-            client.on('pump:status', (pumps) => {
-                queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(),prev=>mergeEquipment(prev,normalizePumpsResponse(pumps)));
-            });
+            const updatePumps=(updates:Pump[])=>queryClient.setQueryData<Pump[]>(
+                queryKeys.pumps.status(),prev=>mergeEquipment(prev,reconcilePumpReadings(prev,updates)));
+            client.on('pump:status', (pumps) => { updatePumps(normalizePumpsResponse(pumps)); });
 
             client.on<Pump>('pump:update', (pump) => {
                 if (!pump || !pump.id) return;
                 queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(), (prev) => {
                     if (!prev) return prev;
-                    return prev.map((p) => (p.id === pump.id ? { ...p, ...pump, configurationConfirmed:p.configurationConfirmed, statusUnknown:pump.status ? false : p.statusUnknown } : p));
+                    return prev.map((p) => (p.id === pump.id ? { ...p, ...pump, sampledAt:Date.now(),fromStatusStream:true,
+                        ...(pump.status==='idle'?{nozzleLifted:pump.nozzleLifted??false,deliveryFinished:!!pump.deliveryFinished}:{}),
+                        configurationConfirmed:p.configurationConfirmed, statusUnknown:pump.status ? false : p.statusUnknown } : p));
                 });
             });
 
@@ -99,22 +101,16 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
                         : envelope;
                     if ((d.status && typeof d.status === 'object') || d.Data) {
                         const updated = normalizePump(d.Data ? d : d.status);
-                        queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(),prev=>mergeEquipment(prev,[updated]));
-                        return;
-                    }
-                    const status = normalizePumpStatus(d.status);
-                    if (!status) {
-                        console.warn('[WS] Unrecognized pump status; refreshing controller data');
-                        void queryClient.invalidateQueries({ queryKey: queryKeys.pumps.status() });
+                        updatePumps([updated]);
                         return;
                     }
                     queryClient.setQueryData<Pump[]>(queryKeys.pumps.status(), (prev) => {
                         if (!prev) return prev;
-                        const pumpNum = Number(d.pump ?? d.pumpNumber);
+                        const pumpNum = Number(d.pump ?? d.pumpNumber ?? d.Pump ?? d.number);
                         if (!pumpNum) return prev;
                         return prev.map((p) =>
                             p.number === pumpNum
-                                ? { ...p, status, currentTransaction:status==='fueling' && p.status!=='fueling'?undefined:p.currentTransaction, statusUnknown:false, lastUpdated: new Date().toISOString() }
+                                ? mergePumpStatus(p,d)
                                 : p
                         );
                     });

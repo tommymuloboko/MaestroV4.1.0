@@ -1,4 +1,7 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { useAccess } from '@/features/access/useAccess';
+import { useNozzles } from '@/features/security/nozzleContext';
 import {
   Card,
   Group,
@@ -52,7 +55,9 @@ const STATE_COLORS: Record<string, string> = {
 };
 
 export function UnitMasterScreen() {
+  useUiLanguage();
   const {can}=useAccess();
+  const monitor=useNozzles();
   const { data, isLoading, isError, error, refetch, isFetching } = usePumps();
   const lockMut = useLockPump();
   const unlockMut = useUnlockPump();
@@ -68,9 +73,7 @@ export function UnitMasterScreen() {
     modals.openConfirmModal({
       title: '🚨 EMERGENCY STOP ALL PUMPS',
       children: (
-        <Text size="sm">
-          This will immediately stop ALL pumps on the forecourt. Are you sure you want to proceed?
-        </Text>
+        <Text size="sm">{uiText('ui.This_will_immediately_stop_ALL_pumps_on_the_forecourt_Are_you_su')}</Text>
       ),
       labels: { confirm: 'EMERGENCY STOP ALL', cancel: 'Cancel' },
       confirmProps: { color: 'red' },
@@ -78,14 +81,14 @@ export function UnitMasterScreen() {
         try {
           await emergencyAllMut.mutateAsync();
           notifications.show({
-            title: 'Emergency Stop',
-            message: 'Emergency stop sent to all pumps',
+            title: uiText('forecourt.unitMaster.emergencyStopPump'),
+            message: uiText('ui.Emergency_stop_sent_to_all_pumps'),
             color: 'red',
             icon: <IconAlertTriangle size={16} />,
           });
         } catch (err) {
           notifications.show({
-            title: 'Error',
+            title: uiText('attendants.missingContextTitle'),
             message: (err as Error).message,
             color: 'red',
           });
@@ -97,19 +100,19 @@ export function UnitMasterScreen() {
   const handleEmergencyStop = (pump: number) => {
     modals.openConfirmModal({
       title: `Emergency Stop Pump ${pump}`,
-      children: <Text size="sm">Are you sure you want to emergency stop Pump {pump}?</Text>,
+      children: <Text size="sm">{uiText('ui.Are_you_sure_you_want_to_emergency_stop_Pump') + ' '}{pump}?</Text>,
       labels: { confirm: 'Emergency Stop', cancel: 'Cancel' },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
           await emergencyMut.mutateAsync(pump);
           notifications.show({
-            title: 'Emergency Stop',
+            title: uiText('forecourt.unitMaster.emergencyStopPump'),
             message: `Pump ${pump} emergency stopped`,
             color: 'red',
           });
         } catch (err) {
-          notifications.show({ title: 'Error', message: (err as Error).message, color: 'red' });
+          notifications.show({ title: uiText('attendants.missingContextTitle'), message: (err as Error).message, color: 'red' });
         }
       },
     });
@@ -118,33 +121,35 @@ export function UnitMasterScreen() {
   const handleLock = async (pump: number) => {
     try {
       await lockMut.mutateAsync(pump);
-      notifications.show({ title: 'Pump Locked', message: `Pump ${pump} locked`, color: 'yellow' });
+      notifications.show({ title: uiText('forecourt.unitMaster.pumpLocked'), message: `Pump ${pump} locked`, color: 'yellow' });
     } catch (err) {
-      notifications.show({ title: 'Error', message: (err as Error).message, color: 'red' });
+      notifications.show({ title: uiText('attendants.missingContextTitle'), message: (err as Error).message, color: 'red' });
     }
   };
 
   const handleUnlock = async (pump: number) => {
     try {
+      const row=monitor?.rows.find(r=>r.pump===pump);
+      if(row?.blocked||row?.offline)throw Error('Wait for the pump to reconnect and the previous transaction to close.');
       await unlockMut.mutateAsync(pump);
-      notifications.show({ title: 'Pump Unlocked', message: `Pump ${pump} unlocked`, color: 'green' });
+      notifications.show({ title: uiText('forecourt.unitMaster.pumpUnlocked'), message: `Pump ${pump} unlocked`, color: 'green' });
     } catch (err) {
-      notifications.show({ title: 'Error', message: (err as Error).message, color: 'red' });
+      notifications.show({ title: uiText('attendants.missingContextTitle'), message: (err as Error).message, color: 'red' });
     }
   };
 
   const handleStop = (pump: number) => {
     modals.openConfirmModal({
       title: `Stop Pump ${pump}`,
-      children: <Text size="sm">Stop dispensing on Pump {pump}?</Text>,
+      children: <Text size="sm">{uiText('ui.Stop_dispensing_on_Pump') + ' '}{pump}?</Text>,
       labels: { confirm: 'Stop', cancel: 'Cancel' },
       confirmProps: { color: 'orange' },
       onConfirm: async () => {
         try {
           await stopMut.mutateAsync(pump);
-          notifications.show({ title: 'Pump Stopped', message: `Pump ${pump} stopped`, color: 'orange' });
+          notifications.show({ title: uiText('forecourt.unitMaster.pumpStopped'), message: `Pump ${pump} stopped`, color: 'orange' });
         } catch (err) {
-          notifications.show({ title: 'Error', message: (err as Error).message, color: 'red' });
+          notifications.show({ title: uiText('attendants.missingContextTitle'), message: (err as Error).message, color: 'red' });
         }
       },
     });
@@ -153,24 +158,24 @@ export function UnitMasterScreen() {
   const handleSuspend = async (pump: number) => {
     try {
       await suspendMut.mutateAsync(pump);
-      notifications.show({ title: 'Pump Suspended', message: `Pump ${pump} filling paused`, color: 'violet' });
+      notifications.show({ title: uiText('forecourt.unitMaster.pumpSuspended'), message: `Pump ${pump} filling paused`, color: 'violet' });
     } catch (err) {
-      notifications.show({ title: 'Error', message: (err as Error).message, color: 'red' });
+      notifications.show({ title: uiText('attendants.missingContextTitle'), message: (err as Error).message, color: 'red' });
     }
   };
 
   const handleResume = async (pump: number) => {
     try {
       await resumeMut.mutateAsync(pump);
-      notifications.show({ title: 'Pump Resumed', message: `Pump ${pump} filling resumed`, color: 'green' });
+      notifications.show({ title: uiText('forecourt.unitMaster.pumpResumed'), message: `Pump ${pump} filling resumed`, color: 'green' });
     } catch (err) {
-      notifications.show({ title: 'Error', message: (err as Error).message, color: 'red' });
+      notifications.show({ title: uiText('attendants.missingContextTitle'), message: (err as Error).message, color: 'red' });
     }
   };
 
   if (isLoading) {
     return (
-      <Screen title="Unit Master">
+      <Screen title={uiText('forecourt.unitMaster.title')}>
         <Center h={300}>
           <Loader size="lg" />
         </Center>
@@ -180,9 +185,9 @@ export function UnitMasterScreen() {
 
   if (isError) {
     return (
-      <Screen title="Unit Master">
-        <Alert icon={<IconAlertCircle size={16} />} color="red" title="Error">
-          {(error as Error)?.message || 'Could not connect to PTS-2 controller'}
+      <Screen title={uiText('forecourt.unitMaster.title')}>
+        <Alert icon={<IconAlertCircle size={16} />} color="red" title={uiText('attendants.missingContextTitle')}>
+          {(error as Error)?.message || uiText('forecourt.fuelPrices.couldNotConnect')}
         </Alert>
       </Screen>
     );
@@ -190,7 +195,7 @@ export function UnitMasterScreen() {
 
   return (
     <Screen
-      title="Unit Master"
+      title={uiText('forecourt.unitMaster.title')}
       actions={
         <Group gap="xs">
           <Button
@@ -198,40 +203,33 @@ export function UnitMasterScreen() {
             leftSection={<IconRefresh size={16} />}
             onClick={() => refetch()}
             loading={isFetching}
-          >
-            Refresh
-          </Button>
+          >{uiText('common.refresh')}</Button>
           <Button
             color="red"
             variant="filled"
             leftSection={<IconAlertTriangle size={16} />}
             disabled={!can('pumps.stop')} onClick={handleEmergencyStopAll}
             loading={emergencyAllMut.isPending}
-          >
-            EMERGENCY STOP ALL
-          </Button>
+          >{uiText('forecourt.unitMaster.emergencyStop')}</Button>
         </Group>
       }
     >
       <Stack gap="lg">
         <Group gap="xs">
-          <Text size="sm" c="dimmed">
-            Live pump status - auto-refreshes every 3 seconds
-          </Text>
+          <Text size="sm" c="dimmed">{uiText('forecourt.unitMaster.liveStatus')}</Text>
           <Badge size="sm" variant="light" color="blue">
-            {pumps.length} pump{pumps.length !== 1 ? 's' : ''}
+            {pumps.length}{' ' + uiText('ui.pump')}{pumps.length !== 1 ? 's' : ''}
           </Badge>
         </Group>
 
         {pumps.length === 0 ? (
-          <Alert icon={<IconAlertCircle size={16} />} color="yellow">
-            No pumps detected from PTS-2 controller
-          </Alert>
+          <Alert icon={<IconAlertCircle size={16} />} color="yellow">{uiText('forecourt.unitMaster.noPumps')}</Alert>
         ) : (
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 4 }} spacing="md">
             {pumps.map((pump) => {
-              const pumpNum = pump.number ?? (pump as any).Pump ?? 0;
-              const state = pump.state ?? (pump as any).State ?? 'Unknown';
+              const raw=pump as {Pump?:number;State?:string;Data?:{Pump?:number;State?:string}};
+              const pumpNum = pump.number ?? raw.Pump ?? raw.Data?.Pump ?? 0;
+              const state = pump.state ?? raw.State ?? raw.Data?.State ?? 'Unknown';
               const color = STATE_COLORS[state] ?? 'gray';
 
               return (
@@ -242,8 +240,7 @@ export function UnitMasterScreen() {
                         <IconGasStation size={22} />
                       </ThemeIcon>
                       <div>
-                        <Text fw={700} size="md">
-                          Pump {pumpNum}
+                        <Text fw={700} size="md">{uiText('common.pump') + ' '}{pumpNum}
                         </Text>
                         <Badge color={color} size="sm" variant="filled">
                           {state}
@@ -254,18 +251,15 @@ export function UnitMasterScreen() {
 
                   {/* Pump info */}
                   {pump.fuelGrade && (
-                    <Text size="sm" c="dimmed" mb={4}>
-                      Grade: {pump.fuelGrade}
+                    <Text size="sm" c="dimmed" mb={4}>{uiText('forecourt.unitMaster.grade') + ' '}{pump.fuelGrade}
                     </Text>
                   )}
                   {pump.volume != null && pump.volume > 0 && (
-                    <Text size="sm" c="dimmed" mb={4}>
-                      Volume: {Number(pump.volume).toFixed(2)}L
+                    <Text size="sm" c="dimmed" mb={4}>{uiText('forecourt.unitMaster.volume') + ' '}{Number(pump.volume).toFixed(2)}L
                     </Text>
                   )}
                   {pump.amount != null && pump.amount > 0 && (
-                    <Text size="sm" c="dimmed" mb={4}>
-                      Amount: K{Number(pump.amount).toFixed(2)}
+                    <Text size="sm" c="dimmed" mb={4}>{uiText('forecourt.unitMaster.amount') + ' '}{stationCurrency.symbol}{Number(pump.amount).toFixed(2)}
                     </Text>
                   )}
 
@@ -273,7 +267,7 @@ export function UnitMasterScreen() {
 
                   {/* Control buttons */}
                   <Group gap="xs" justify="center">
-                    <Tooltip label="Lock Pump">
+                    <Tooltip label={uiText('forecourt.unitMaster.lockPump')}>
                       <ActionIcon
                         variant="light"
                         color="yellow"
@@ -285,7 +279,7 @@ export function UnitMasterScreen() {
                       </ActionIcon>
                     </Tooltip>
 
-                    <Tooltip label="Unlock Pump">
+                    <Tooltip label={uiText('forecourt.unitMaster.unlockPump')}>
                       <ActionIcon
                         variant="light"
                         color="green"
@@ -297,7 +291,7 @@ export function UnitMasterScreen() {
                       </ActionIcon>
                     </Tooltip>
 
-                    <Tooltip label="Suspend (Pause Filling)">
+                    <Tooltip label={uiText('forecourt.unitMaster.suspend')}>
                       <ActionIcon
                         variant="light"
                         color="violet"
@@ -309,7 +303,7 @@ export function UnitMasterScreen() {
                       </ActionIcon>
                     </Tooltip>
 
-                    <Tooltip label="Resume Filling">
+                    <Tooltip label={uiText('forecourt.unitMaster.resume')}>
                       <ActionIcon
                         variant="light"
                         color="teal"
@@ -321,7 +315,7 @@ export function UnitMasterScreen() {
                       </ActionIcon>
                     </Tooltip>
 
-                    <Tooltip label="Stop Pump">
+                    <Tooltip label={uiText('forecourt.unitMaster.stopPump')}>
                       <ActionIcon
                         variant="light"
                         color="orange"
@@ -332,7 +326,7 @@ export function UnitMasterScreen() {
                       </ActionIcon>
                     </Tooltip>
 
-                    <Tooltip label="Emergency Stop">
+                    <Tooltip label={uiText('forecourt.unitMaster.emergencyStopPump')}>
                       <ActionIcon
                         variant="filled"
                         color="red"

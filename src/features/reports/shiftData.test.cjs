@@ -10,7 +10,7 @@ function load(name, imports = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const out = {};
-  new Function('exports', 'require', outputText)(out, id => imports[id]);
+  new Function('exports', 'require', outputText)(out, id => id === '@/config/stationDefaults' ? {defaultCurrency: require('../../../server/access/countryProfiles.json').ZM.currency} : imports[id]);
   return out;
 }
 
@@ -42,4 +42,18 @@ test('day end marks incomplete dates provisional and avoids partial totals',()=>
   const total=shiftSheet('day-end',[closed,{shift:{id:'B',status:'open'},book}]).rows.at(-1);
   assert.equal(total[1],'Provisional');
   assert.equal(total[4],null);
+});
+
+test('X-Read requests the current opening window and checks pump counts before reporting',async()=>{
+  const {xReadData}=load('shiftData.ts',{'@/features/banking/denominations':load('../banking/denominations.ts')});
+  const active={...shift,status:'open',start_datetime:'2026-12-27T14:21:54.705Z',end_datetime:null};
+  const sales={transactions:[{pump:2,volume:3.18,amount:110}],pump_totals:[{pump:2,txn_count:1,total_volume:3.18,total_amount:110}]};
+  const data=await xReadData(active,async(id,opened)=>{
+    assert.equal(id,active.id);
+    assert.equal(opened,active.start_datetime);
+    return sales;
+  });
+  assert.deepEqual(shiftSheet('x-read',[data],()=> '001').rows.at(-1),['001','Total fuel',1,3.18,110]);
+  await assert.rejects(xReadData(active,async()=>({...sales,pump_totals:[]})),/Incomplete pump totals/);
+  await assert.rejects(xReadData(shift,async()=>sales),/open shift/);
 });

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import {
@@ -37,6 +38,7 @@ function fuelBadgeColor(name: string): string {
 // ─── Component ──────────────────────────────────────────────
 
 export function PumpTransactionsScreen() {
+  useUiLanguage();
   const { id } = useParams<{ id: string }>();
   const pumpNumber = id ?? '1';
 
@@ -127,11 +129,11 @@ export function PumpTransactionsScreen() {
           <Group gap="md" align="flex-end" wrap="wrap">
             <Group gap={6} align="center">
               <IconGasStation size={20} />
-              <Text fw={700} size="lg">Pump {pumpNumber}</Text>
+              <Text fw={700} size="lg">{uiText('common.pump') + ' '}{pumpNumber}</Text>
             </Group>
 
             <DatePickerInput
-              label="Date From"
+              label={uiText('pumpTransactions.dateFrom')}
               value={dateFrom}
               onChange={(d) => setDateFrom(d ? new Date(d) : null)}
               size="sm"
@@ -139,7 +141,7 @@ export function PumpTransactionsScreen() {
               clearable={false}
             />
             <Box>
-              <Text size="xs" fw={500} mb={4}>Time From</Text>
+              <Text size="xs" fw={500} mb={4}>{uiText('pumpTransactions.timeFrom')}</Text>
               <TimeInput
                 value={timeFrom}
                 onChange={(e) => setTimeFrom(e.currentTarget.value)}
@@ -149,7 +151,7 @@ export function PumpTransactionsScreen() {
             </Box>
 
             <DatePickerInput
-              label="Date To"
+              label={uiText('pumpTransactions.dateTo')}
               value={dateTo}
               onChange={(d) => setDateTo(d ? new Date(d) : null)}
               size="sm"
@@ -157,7 +159,7 @@ export function PumpTransactionsScreen() {
               clearable={false}
             />
             <Box>
-              <Text size="xs" fw={500} mb={4}>Time To</Text>
+              <Text size="xs" fw={500} mb={4}>{uiText('pumpTransactions.timeTo')}</Text>
               <TimeInput
                 value={timeTo}
                 onChange={(e) => setTimeTo(e.currentTarget.value)}
@@ -172,15 +174,15 @@ export function PumpTransactionsScreen() {
         {transactions.length > 0 && (
           <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
             <Paper p="sm" radius="md" withBorder>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Transactions</Text>
+              <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{uiText('nav.transactions')}</Text>
               <Text size="xl" fw={800}>{summary.txCount}</Text>
             </Paper>
             <Paper p="sm" radius="md" withBorder>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Total Volume</Text>
+              <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{uiText('reports.dailySales.totalVolume')}</Text>
               <Text size="xl" fw={800}>{summary.totalVolume.toFixed(2)} L</Text>
             </Paper>
             <Paper p="sm" radius="md" withBorder>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Total Sales</Text>
+              <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{uiText('monitoring.totalSales')}</Text>
               <Text size="xl" fw={800}>{formatMoney(summary.totalAmount)}</Text>
             </Paper>
             {[...summary.byFuel.entries()].map(([fuel, totals]) => (
@@ -190,7 +192,7 @@ export function PumpTransactionsScreen() {
                   <Text size="xs" c="dimmed" tt="uppercase" fw={600}>{fuel}</Text>
                 </Group>
                 <Text size="lg" fw={700}>{totals.volume.toFixed(2)} L</Text>
-                <Text size="xs" c="dimmed">{formatMoney(totals.amount)} · {totals.count} txns</Text>
+                <Text size="xs" c="dimmed">{formatMoney(totals.amount)} · {totals.count}{' ' + uiText('ui.txns')}</Text>
               </Paper>
             ))}
           </SimpleGrid>
@@ -215,13 +217,13 @@ export function PumpTransactionsScreen() {
               <Table striped highlightOnHover withTableBorder withColumnBorders>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Time</Table.Th>
-                    <Table.Th>Fuel</Table.Th>
-                    <Table.Th>Tx #</Table.Th>
-                    <Table.Th ta="right">Volume (L)</Table.Th>
-                    <Table.Th ta="right">Price</Table.Th>
-                    <Table.Th ta="right">Amount</Table.Th>
-                    <Table.Th ta="right">Totalizer</Table.Th>
+                    <Table.Th>{uiText('common.time')}</Table.Th>
+                    <Table.Th>{uiText('common.fuel')}</Table.Th>
+                    <Table.Th>{uiText('ui.Tx')}</Table.Th>
+                    <Table.Th ta="right">{uiText('reports.pumpTotals.volumeL')}</Table.Th>
+                    <Table.Th ta="right">{uiText('common.price')}</Table.Th>
+                    <Table.Th ta="right">{uiText('common.amount')}</Table.Th>
+                    <Table.Th ta="right">{uiText('ui.Totalizer')}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -267,9 +269,7 @@ export function PumpTransactionsScreen() {
 
         {/* ── Empty state ── */}
         {!isLoading && transactions.length === 0 && !error && (
-          <Text size="sm" c="dimmed" ta="center" py="xl">
-            No transactions found for the selected period
-          </Text>
+          <Text size="sm" c="dimmed" ta="center" py="xl">{uiText('pumpTransactions.noTransactions')}</Text>
         )}
       </Stack>
     </Screen>

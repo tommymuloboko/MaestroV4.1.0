@@ -1,3 +1,4 @@
+import { uiText } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -131,7 +132,7 @@ export function DebtorsTransactionsReport() {
           <DateRangePicker clearable value={dateRange} onChange={setDateRange} label={t('reports.period')} />
           <Select
             label={t('reports.debtorsTransactions.allDebtors')}
-            placeholder="All debtors"
+            placeholder={uiText('debtors.transactions.allDebtors')}
             data={debtorOptions}
             value={debtorId}
             onChange={setDebtorId}
@@ -169,7 +170,7 @@ export function DebtorsTransactionsReport() {
               <Grid.Col span={{ base: 12, sm: 7 }} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
                 <ReportSectionTitle>{t('reports.debtorsTransactions.transactionRecords')}</ReportSectionTitle>
                 <Text size="sm" c="dimmed">
-                  {summary.records} transaction{summary.records !== 1 ? 's' : ''} across {summary.uniqueDebtors} debtor{summary.uniqueDebtors !== 1 ? 's' : ''} totalling {formatMoney(summary.totalAmount)}
+                  {summary.records}{' ' + uiText('ui.transaction')}{summary.records !== 1 ? 's' : ''}{' ' + uiText('ui.across') + ' '}{summary.uniqueDebtors}{' ' + uiText('ui.debtor')}{summary.uniqueDebtors !== 1 ? 's' : ''}{' ' + uiText('ui.totalling') + ' '}{formatMoney(summary.totalAmount)}
                 </Text>
               </Grid.Col>
             </Grid>
@@ -180,8 +181,8 @@ export function DebtorsTransactionsReport() {
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('common.date')}</Table.Th>
-                  <Table.Th>Debtor</Table.Th>
-                  <Table.Th>Shift</Table.Th>
+                  <Table.Th>{uiText('debtors.transactions.colDebtor')}</Table.Th>
+                  <Table.Th>{uiText('ui.Shift')}</Table.Th>
                   <Table.Th>{t('common.pump')}</Table.Th>
                   <Table.Th>{t('reports.shiftSummary.attendant')}</Table.Th>
                   <Table.Th ta="right">{t('reports.debtorsTransactions.debtorAmt')}</Table.Th>
@@ -221,7 +222,7 @@ export function DebtorsTransactionsReport() {
       {/* PRINT SECTION */}
       <div className="print-only">
         <ReportPrintWrapper
-          title="Debtor Transactions Report"
+          title={uiText('ui.Debtor_Transactions_Report')}
           stationName={stationName}
           dateRange={dateRangeLabel}
           generatedBy={user?.username}
@@ -234,18 +235,18 @@ export function DebtorsTransactionsReport() {
         >
           {data.length > 0 && (
             <>
-              <div className="report-print-section">Transaction Detail</div>
+              <div className="report-print-section">{uiText('reports.debtorsTransactions.transactionDetail')}</div>
               <table>
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Debtor</th>
-                    <th>Shift</th>
-                    <th>Pump</th>
-                    <th>Attendant</th>
-                    <th className="num">Debtor Amt</th>
-                    <th className="num">Declared</th>
-                    <th className="num">Variance</th>
+                    <th>{uiText('common.date')}</th>
+                    <th>{uiText('debtors.transactions.colDebtor')}</th>
+                    <th>{uiText('ui.Shift')}</th>
+                    <th>{uiText('common.pump')}</th>
+                    <th>{uiText('settings.attendantsPanel.colAttendant')}</th>
+                    <th className="num">{uiText('reports.debtorsTransactions.debtorAmt')}</th>
+                    <th className="num">{uiText('shifts.variancePanel.declared')}</th>
+                    <th className="num">{uiText('dashboard.variance')}</th>
                   </tr>
                 </thead>
                 <tbody>

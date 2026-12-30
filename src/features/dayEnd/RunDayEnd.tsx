@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { rememberOpenDay } from './lock';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -17,6 +18,7 @@ import { preview } from './preview';
 import '../reports/screens/fuelReports.css';
 
 export function RunDayEnd(){
+  useUiLanguage();
   const {user}=useAuth();
   const {stationId,stationName}=useStationConfig();
   const station=user?.stationId||stationId||'';
@@ -24,13 +26,14 @@ export function RunDayEnd(){
   const today=catStamp(new Date().getTime()).slice(0,10);
   const selected=params.get('day')||'';
   const current=useDayEnd(station);
-  if(!station)return <Alert>Select a station to run Day End.</Alert>;
+  if(!station)return <Alert>{uiText('ui.Select_a_station_to_run_Day_End')}</Alert>;
   const day=/^\d{4}-\d\d-\d\d$/.test(selected)&&selected<=today?selected:current.data?.day||schedule(station).day;
   return <ClosingPage key={[station,day,user?.id].join('/')} station={station} name={stationName||station} day={day}
     today={today} select={next=>setParams({day:next})}/>;
 }
 
 function ClosingPage({station,name,day,today,select}:{station:string;name:string;day:string;today:string;select:(day:string)=>void}){
+  useUiLanguage();
   const client=useQueryClient();
   const {user}=useAuth();
   const {printById}=usePrint();
@@ -94,66 +97,63 @@ function ClosingPage({station,name,day,today,select}:{station:string;name:string
     }catch{setMessage('Could not save the schedule.');}
     finally{setBusy(false);}
   }
-  if(denied)return <Alert color="red">Your station account does not have Day End access.</Alert>;
+  if(denied)return <Alert color="red">{uiText('ui.Your_station_account_does_not_have_Day_End_access')}</Alert>;
   return <div className="fuel-reports" id="report-content">
-    <div className="fr-head"><div><h1>{result?'Daily Station Closing Report':'Run Day End'}</h1>
-      <span>{name} · {day} · CAT</span></div>
+    <div className="fr-head"><div><h1>{result?uiText('ui.Daily_Station_Closing_Report'):uiText('ui.Run_Day_End')}</h1>
+      <span>{name} · {day}{' ' + uiText('ui.CAT')}</span></div>
       <Group className="no-print">
-        {result&&<Button variant="default" leftSection={<IconPrinter/>} onClick={()=>void printById('report-content')}>Print report</Button>}
+        {result&&<Button variant="default" leftSection={<IconPrinter/>} onClick={()=>void printById('report-content')}>{uiText('ui.Print_report')}</Button>}
         {!report&&<Button color="pink" leftSection={<IconCalendarCheck/>} loading={busy}
-          disabled={state.isLoading||day>today||!!server&&server.day!==day} onClick={()=>void validate()}>{result?'Validate again':'Run Day End'}</Button>}
+          disabled={state.isLoading||day>today||!!server&&server.day!==day} onClick={()=>void validate()}>{result?uiText('ui.Validate_again'):uiText('ui.Run_Day_End')}</Button>}
       </Group>
     </div>
     <div className="fr-tools fr-box no-print">
-      <label>Business day <input type="date" max={today} value={day} disabled={busy} onChange={e=>{if(e.target.value&&e.target.validity.valid)select(e.target.value);}}/></label>
-      {server&&day!==server.day&&<button onClick={()=>select(server.day)}>Open day · {server.day}</button>}
-      <label>{server?'Station closing time':'Device reminder'} <input type="time" value={time||closing} disabled={busy||state.isLoading||!!server&&!server.canClose} onChange={e=>setTime(e.target.value)}/></label>
-      <button disabled={!time||busy||!!server&&!server.canClose} onClick={()=>void saveSchedule()}>Save time</button>
-      <button onClick={()=>void refresh()}>Refresh status</button>
-      <span>Reminder 10 minutes before close · CAT</span>
+      <label>{uiText('ui.Business_day') + ' '}<input type="date" max={today} value={day} disabled={busy} onChange={e=>{if(e.target.value&&e.target.validity.valid)select(e.target.value);}}/></label>
+      {server&&day!==server.day&&<button onClick={()=>select(server.day)}>{uiText('ui.Open_day') + ' '}{server.day}</button>}
+      <label>{server?uiText('ui.Station_closing_time'):uiText('ui.Device_reminder')} <input type="time" value={time||closing} disabled={busy||state.isLoading||!!server&&!server.canClose} onChange={e=>setTime(e.target.value)}/></label>
+      <button disabled={!time||busy||!!server&&!server.canClose} onClick={()=>void saveSchedule()}>{uiText('ui.Save_time')}</button>
+      <button onClick={()=>void refresh()}>{uiText('ui.Refresh_status')}</button>
+      <span>{uiText('ui.Reminder_10_minutes_before_close_CAT')}</span>
     </div>
-    {(state.isError||review?.version==='')&&!report&&<Alert color="orange" title="Preview only · Station closing service unavailable">
-      Local records and available station reports cover the calendar date. Device reminders run while Maestro is open. Closure, locking, management escalation and Central sync require the station service.
-    </Alert>}
-    {day>today&&<Alert color="green">The next business day is ready. Select a previous date to view its report.</Alert>}
-    {server&&!report&&day!==server.day&&<Alert color="orange">Close the oldest open day first · {server.day}</Alert>}
-    {server&&!report&&!server.canClose&&<Alert>Only an authorized station manager can approve exceptions and close a day.</Alert>}
-    {server&&server.pending>0&&<Alert color="orange">{server.pending} closing report(s) awaiting Maestro Central acknowledgment.</Alert>}
+    {(state.isError||review?.version==='')&&!report&&<Alert color="orange" title={uiText('ui.Preview_only_Station_closing_service_unavailable')}>{uiText('ui.Local_records_and_available_station_reports_cover_the_calendar_d')}</Alert>}
+    {day>today&&<Alert color="green">{uiText('ui.The_next_business_day_is_ready_Select_a_previous_date_to_view_it')}</Alert>}
+    {server&&!report&&day!==server.day&&<Alert color="orange">{uiText('ui.Close_the_oldest_open_day_first') + ' '}{server.day}</Alert>}
+    {server&&!report&&!server.canClose&&<Alert>{uiText('ui.Only_an_authorized_station_manager_can_approve_exceptions_and_cl')}</Alert>}
+    {server&&server.pending>0&&<Alert color="orange">{server.pending}{' ' + uiText('ui.closing_report_s_awaiting_Maestro_Central_acknowledgment')}</Alert>}
     {message&&<Alert color="red">{message}</Alert>}
-    {report&&<Alert color="green" title="Business day locked">
-      Closed by {report.manager} · {catStamp(Date.parse(report.closedAt)).replace('T',' ')} CAT · Balances carried to {report.next} · {server?.syncedAt?'Central acknowledged':'Central sync pending'}
+    {report&&<Alert color="green" title={uiText('ui.Business_day_locked')}>{uiText('ui.Closed_by') + ' '}{report.manager} · {catStamp(Date.parse(report.closedAt)).replace('T',' ')}{' ' + uiText('ui.CAT_Balances_carried_to') + ' '}{report.next} · {server?.syncedAt?uiText('ui.Central_acknowledged'):uiText('ui.Central_sync_pending')}
     </Alert>}
     {!result&&!report&&<Paper p="lg" withBorder radius="lg"><Stack gap="xs">
-      <Text fw={800}>Station closing checks</Text>
-      <Text>Review cashier shifts, outstanding fuel tickets, shop sales, payments, pump meters, tank movements, supplier deliveries and accounts.</Text>
-      <Text size="sm" c="dimmed">Running checks keeps the day open. Final confirmation locks the records and prepares the next day.</Text>
+      <Text fw={800}>{uiText('ui.Station_closing_checks')}</Text>
+      <Text>{uiText('ui.Review_cashier_shifts_outstanding_fuel_tickets_shop_sales_paymen')}</Text>
+      <Text size="sm" c="dimmed">{uiText('ui.Running_checks_keeps_the_day_open_Final_confirmation_locks_the_r')}</Text>
     </Stack></Paper>}
     {result&&<>
       <SimpleGrid cols={{base:2,md:4}}>{[
         ['Fuel sold',formatVolume(result.litresSold)],['Net sales',formatMoney(result.net)],['Payments',formatMoney(result.payments)],
         ['Exceptions',result.issues.length+' · '+blockers+' blocking'],
       ].map(([label,value])=><Paper key={label} radius="md" p="md" withBorder><Text size="sm">{label}</Text><Text fw={800} size="xl">{value}</Text></Paper>)}</SimpleGrid>
-      <section className="fr-box"><h2>Operational exceptions</h2>
-        {!result.issues.length&&<Text c="green">All checks passed.</Text>}
+      <section className="fr-box"><h2>{uiText('ui.Operational_exceptions')}</h2>
+        {!result.issues.length&&<Text c="green">{uiText('ui.All_checks_passed')}</Text>}
         {result.issues.map((issue,i)=><Group key={i} justify="space-between" py={6}>
-          <div><Text fw={700} c={issue.blocking?'red':'orange'}>{issue.area} · {issue.blocking?'Resolve before closing':report?'Approved':'Approval required'}</Text>
+          <div><Text fw={700} c={issue.blocking?'red':'orange'}>{issue.area} · {issue.blocking?uiText('ui.Resolve_before_closing'):report?uiText('common.approved'):uiText('ui.Approval_required')}</Text>
           <Text size="sm">{issue.message}</Text></div>
-          {report?<Text>{report.approvals[i]}</Text>:!issue.blocking&&authorized&&<TextInput aria-label={'Approval reason '+(i+1)} placeholder="Manager approval reason" value={reasons[i]||''}
+          {report?<Text>{report.approvals[i]}</Text>:!issue.blocking&&authorized&&<TextInput aria-label={'Approval reason '+(i+1)} placeholder={uiText('ui.Manager_approval_reason')} value={reasons[i]||''}
             onChange={e=>{const next=reasons.slice();next[i]=e.target.value;setReasons(next);}}/>}
         </Group>)}
       </section>
       {!report&&<Group justify="flex-end" className="no-print">
-        <Button color="pink" disabled={!canClose} leftSection={<IconLock/>} onClick={()=>setConfirm(true)}>Review and confirm Day End</Button>
+        <Button color="pink" disabled={!canClose} leftSection={<IconLock/>} onClick={()=>setConfirm(true)}>{uiText('ui.Review_and_confirm_Day_End')}</Button>
       </Group>}
       {result.sections.map(section=><section key={section.title} className="fr-box">
-        <h2>{section.title}</h2>{section.rows.length?<ReportTable sheet={section}/>:<Text size="sm">No records available.</Text>}
+        <h2>{section.title}</h2>{section.rows.length?<ReportTable sheet={section}/>:<Text size="sm">{uiText('ui.No_records_available')}</Text>}
       </section>)}
     </>}
-    <Modal opened={confirm} onClose={()=>{if(!busy){setConfirm(false);setAck(false);}}} title="Confirm Run Day End" centered>
-      <Stack><Text>{name} · {day} · {formatMoney(result?.net??0)} net sales</Text>
-        <Checkbox label="I approve the recorded exceptions and confirm the closing balances. Lock this business day." checked={ack} onChange={e=>setAck(e.target.checked)}/>
-        <Group justify="flex-end"><Button variant="default" disabled={busy} onClick={()=>{setConfirm(false);setAck(false);}}>Cancel</Button>
-          <Button color="pink" loading={busy} disabled={!canClose||!ack} onClick={()=>void close()}>Close and lock day</Button></Group>
+    <Modal opened={confirm} onClose={()=>{if(!busy){setConfirm(false);setAck(false);}}} title={uiText('ui.Confirm_Run_Day_End')} centered>
+      <Stack><Text>{name} · {day} · {formatMoney(result?.net??0)}{' ' + uiText('ui.net_sales')}</Text>
+        <Checkbox label={uiText('ui.I_approve_the_recorded_exceptions_and_confirm_the_closing_balanc')} checked={ack} onChange={e=>setAck(e.target.checked)}/>
+        <Group justify="flex-end"><Button variant="default" disabled={busy} onClick={()=>{setConfirm(false);setAck(false);}}>{uiText('common.cancel')}</Button>
+          <Button color="pink" loading={busy} disabled={!canClose||!ack} onClick={()=>void close()}>{uiText('ui.Close_and_lock_day')}</Button></Group>
       </Stack>
     </Modal>
   </div>;

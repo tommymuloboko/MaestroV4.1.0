@@ -1,11 +1,12 @@
 /**
  * SecurityScreen - Security and Compliance management.
- * Placeholder screen for security features.
  */
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Paper, Text, Title, Stack, Group, ThemeIcon, SimpleGrid } from '@mantine/core';
+import { Anchor, Paper, Text, Stack, Group, ThemeIcon, SimpleGrid } from '@mantine/core';
+import { Link } from 'react-router-dom';
+import { useAccess } from '@/features/access/useAccess';
 import {
   IconShieldCheck,
   IconLock,
@@ -21,9 +22,10 @@ interface SecurityCardProps {
   title: string;
   description: string;
   color: string;
+  to?: string;
 }
 
-function SecurityCard({ icon: Icon, title, description, color }: SecurityCardProps) {
+function SecurityCard({ icon: Icon, title, description, color, to }: SecurityCardProps) {
   return (
     <Paper p="lg" radius="md" withBorder>
       <Group gap="md" align="flex-start">
@@ -32,7 +34,7 @@ function SecurityCard({ icon: Icon, title, description, color }: SecurityCardPro
         </ThemeIcon>
         <Stack gap={4} style={{ flex: 1 }}>
           <Text fw={600} size="sm">
-            {title}
+            {to ? <Anchor component={Link} to={to} inherit c="pink">{title} →</Anchor> : title}
           </Text>
           <Text size="xs" c="dimmed">
             {description}
@@ -45,32 +47,21 @@ function SecurityCard({ icon: Icon, title, description, color }: SecurityCardPro
 
 export function SecurityScreen() {
   const { t } = useTranslation();
+  const { allows } = useAccess();
+  const link = (path: string) => allows(path) ? path : undefined;
   return (
     <Screen title={t('security.title')} showBack={false}>
-      <Stack gap="lg">
-        <Paper p="lg" radius="md" withBorder bg="var(--brand-green-light)">
-          <Group gap="md">
-            <ThemeIcon size={56} radius="md" color="green" variant="filled">
-              <IconShieldCheck size={28} stroke={1.5} />
-            </ThemeIcon>
-            <Stack gap={4}>
-              <Title order={4}>{t('security.systemSecurityStatus')}</Title>
-              <Text size="sm" c="dimmed">
-                {t('security.allProtocolsActive')}
-              </Text>
-            </Stack>
-          </Group>
-        </Paper>
-
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
           <SecurityCard
             icon={IconLock}
+            to={link('/settings/roles') ?? link('/settings/users')}
             title={t('security.accessControl')}
             description={t('security.accessControlDesc')}
             color="blue"
           />
           <SecurityCard
             icon={IconUserCheck}
+            to={link('/settings/audit')}
             title={t('security.userAudit')}
             description={t('security.userAuditDesc')}
             color="green"
@@ -89,6 +80,7 @@ export function SecurityScreen() {
           />
           <SecurityCard
             icon={IconHistory}
+            to={link('/fuel-pos/transactions')}
             title={t('security.transactionLogs')}
             description={t('security.transactionLogsDesc')}
             color="grape"
@@ -100,7 +92,6 @@ export function SecurityScreen() {
             color="teal"
           />
         </SimpleGrid>
-      </Stack>
     </Screen>
   );
 }

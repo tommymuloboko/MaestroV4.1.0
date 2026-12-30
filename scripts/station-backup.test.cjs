@@ -1,0 +1,51 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const path=require('node:path')
+const os=require('node:os')
+const {randomUUID}=require('node:crypto')
+const {execFileSync}=require('node:child_process')
+const net=require('node:net')
+
+test('PostgreSQL backup, verify and recovery into a separate database', {timeout:90000},async t=>{
+  const bin=process.env.PG_BIN||'C:/Program Files/PostgreSQL/16/bin'
+  if (!fs.existsSync(bin)) return t.skip('Set PG_BIN to run the isolated PostgreSQL test')
+  const listener=net.createServer()
+  await new Promise((resolve,reject)=>listener.once('error',reject).listen(0,'127.0.0.1',resolve))
+  const port=String(listener.address().port)
+  await new Promise(resolve=>listener.close(resolve))
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'maestro-backup-test-'))
+  const cluster=path.join(dir,'cluster')
+  const archive=path.join(dir,'sample station.dump')
+  const password=path.join(dir,'password')
+  const env={...process.env,PG_BIN:bin,PGHOST:'127.0.0.1',PGHOSTADDR:'127.0.0.1',PGPORT:port,
+    PGUSER:'maestrotest',PGPASSWORD:randomUUID(),PGDATABASE:'postgres'}
+  delete env.PGSERVICE
+  const run=(exe,args)=>execFileSync(exe,args,{env,cwd:dir,stdio:exe.endsWith('pg_ctl')?'ignore':'pipe',encoding:'utf8',windowsHide:true})
+  const pg=(exe,...args)=>run(path.join(bin,exe),args)
+  const cli=(...args)=>run(process.execPath,[path.join(__dirname,'station-backup.cjs'),...args])
+  const query=(db,sql)=>pg('psql','-X','-At','-v','ON_ERROR_STOP=1','-d',db,'-c',sql).trim()
+  let started=false
+  t.after(()=>{
+    if (started) pg('pg_ctl','-D',cluster,'stop','-m','fast','-w')
+    fs.rmSync(dir,{recursive:true,force:true})
+  })
+  fs.writeFileSync(password,env.PGPASSWORD,{mode:0o600})
+  pg('initdb','-D',cluster,'--no-sync','--locale=C','--encoding=UTF8','-U',env.PGUSER,'-A','scram-sha-256','--pwfile='+password)
+  pg('pg_ctl','-D',cluster,'-l',path.join(dir,'log'),'-o','-h 127.0.0.1 -p '+port,'start','-w')
+  started=true
+  pg('createdb','station')
+  query('station','CREATE TABLE expenses (id serial primary key, amount numeric); INSERT INTO expenses(amount) VALUES (12.34)')
+  cli('backup','station',archive)
+  assert.equal(fs.readFileSync(archive).subarray(0,5).toString(),'PGDMP')
+  cli('verify',archive)
+  query('station','INSERT INTO expenses(amount) VALUES (50)')
+  assert.throws(()=>cli('backup','station',archive),/EEXIST/)
+  assert.throws(()=>cli('restore',archive,'station'),/createdb failed/)
+  assert.throws(()=>cli('restore',archive,'--invalid'),/plain PostgreSQL/)
+  cli('restore',archive,'recovered')
+  assert.equal(query('recovered','SELECT SUM(amount) FROM expenses'),'12.34')
+  assert.equal(query('station','SELECT SUM(amount) FROM expenses'),'62.34')
+  fs.truncateSync(archive,10)
+  assert.throws(()=>cli('verify',archive),/pg_restore failed/)
+})

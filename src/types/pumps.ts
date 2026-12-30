@@ -8,10 +8,19 @@ export interface Pump {
   configurationConfirmed?: boolean;
   configurationInferred?: boolean;
   statusUnknown?: boolean;
+  nozzleLifted?: boolean;
+  nozzleNumber?: number;
+  deliveryFinished?: boolean;
+  authorized?: boolean;
+  initialVolume?: number;
+  initialAmount?: number;
+  meterIncomplete?: boolean;
   offlineSince?: string;
   nozzles: Nozzle[];
   currentTransaction?: CurrentTransaction;
   lastUpdated: string;
+  sampledAt?: number;
+  fromStatusStream?: boolean;
 }
 
 export interface Nozzle {
@@ -23,6 +32,8 @@ export interface Nozzle {
 }
 
 export interface CurrentTransaction {
+  flowRate?: number;
+  suspended?: boolean;
   nozzle?: number;
   price?: number;
   targetVolume?: number;

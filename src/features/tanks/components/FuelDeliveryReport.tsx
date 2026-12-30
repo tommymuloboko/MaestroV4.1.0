@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { GradeTotals } from '../../reports/components/GradeTotals';
 import { gradeTotals,appendTotals } from '../../reports/gradeTotals';
 import { useAccess } from '@/features/access/useAccess';
@@ -18,7 +19,7 @@ import { formatDateTime } from '@/lib/utils/dates';
 
 // ─── Types ──────────────────────────────────────────────────
 
-import { detectDeliveries, mapPtsDelivery, DELIVERY_THRESHOLD_L, type DetectedDelivery } from '../deliveryData';
+import { detectDeliveries, deliveriesForTank, DELIVERY_THRESHOLD_L, type DetectedDelivery } from '../deliveryData';
 export type { DetectedDelivery } from '../deliveryData';
 // ─── Helpers ────────────────────────────────────────────────
 
@@ -28,7 +29,8 @@ function fmtDate(d: Date, endOfDay = false) {
   return `${y}-${m}-${day}T${pad(d.getHours())+':'+pad(d.getMinutes())+(endOfDay?':59':':00')}`;
 }
 
-function fmtDuration(minutes: number) {
+function fmtDuration(minutes: number | null) {
+  if (minutes == null) return '—';
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
@@ -45,8 +47,8 @@ function buildReportHtml(deliveries: DetectedDelivery[], dateRange: DateRange, t
       <td>${d.fuelGrade}</td>
       <td>${new Date(d.startTime).toLocaleString()}</td>
       <td>${new Date(d.endTime).toLocaleString()}</td>
-      <td class="num">${d.volumeBefore.toLocaleString()}</td>
-      <td class="num">${d.volumeAfter.toLocaleString()}</td>
+      <td class="num">${d.volumeBefore?.toLocaleString() ?? '—'}</td>
+      <td class="num">${d.volumeAfter?.toLocaleString() ?? '—'}</td>
       <td class="num green">+${d.volumeDelivered.toLocaleString()}</td>
       <td class="num">${fmtDuration(d.durationMinutes)}</td>
       <td>${simulated ? 'Sim' : d.source === 'pts-delivery' ? 'PTS-2' : 'Scan'}</td>
@@ -133,6 +135,7 @@ interface FuelDeliveryReportProps {
 }
 
 export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false }: FuelDeliveryReportProps) {
+  useUiLanguage();
   const {can}=useAccess();
   const startOfDay = useMemo(() => { const d = new Date(); if (dashboard) d.setDate(d.getDate() - 8); d.setHours(0, 0, 0, 0); return d; }, [dashboard]);
   const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
@@ -191,19 +194,17 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
             }
             return;
           }
-          const ptsDeliveries = await api.getTankDeliveries(tank.number, start, end);
+          const ptsDeliveries = deliveriesForTank(await api.getTankDeliveries(tank.number, start, end),tank);
 
           if (ptsDeliveries.length > 0) {
-            allDeliveries.push(
-              ...ptsDeliveries.map((d) => mapPtsDelivery(d, tank.fuelType))
-            );
+            allDeliveries.push(...ptsDeliveries);
             return;
           }
 
           // ── Stage 2: fall back to scanning measurement readings ──
           const measurements = await api.getTankMeasurements(tank.number, start, end);
           // Ensure FuelGradeName is populated
-          const enriched = measurements.map((m) => ({
+          const enriched = measurements.filter(m => m && Number(m.Tank) === tank.number).map((m) => ({
             ...m,
             FuelGradeName: m.FuelGradeName || tank.fuelType,
           }));
@@ -212,7 +213,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
       );
 
       // Sort newest first
-      allDeliveries.sort((a, b) => b.startTime.localeCompare(a.startTime));
+      allDeliveries.sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime));
       setDeliveries(allDeliveries);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch delivery data');
@@ -264,8 +265,8 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
             <IconTruck size={dashboard ? 30 : 16} />
           </ThemeIcon>
           <Stack gap={0}>
-            <Text fw={700} size={dashboard ? "lg" : "sm"}>Fuel Delivery Report</Text>
-            <Text size="xs" c="dimmed">Auto-detected from tank level readings</Text>
+            <Text fw={700} size={dashboard ? "lg" : "sm"}>{uiText('reports.fuelDelivery.title')}</Text>
+            <Text size="xs" c="dimmed">{uiText('ui.Auto_detected_from_tank_level_readings')}</Text>
           </Stack>
         </Group>
         {(dashboard || deliveries.length > 0) && (
@@ -277,9 +278,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
               color={dashboard ? "pink" : "orange"}
               leftSection={<IconEye size={13} />}
               onClick={() => setReportOpen(true)}
-            >
-              View Report
-            </Button>
+            >{uiText('ui.View_Report')}</Button>
             <Button
               size={dashboard ? "sm" : "xs"}
               disabled={loading || !deliveries.length}
@@ -297,8 +296,8 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
       {/* Filters */}
       <Group className="delivery-filters" align="flex-end" gap="sm" mb="md" wrap="wrap">
         <Select
-          label="Tank"
-          placeholder="All tanks"
+          label={uiText('common.tank')}
+          placeholder={uiText('ui.All_tanks')}
           data={tankOptions}
           value={selectedTankId}
           onChange={setSelectedTankId}
@@ -306,7 +305,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
           size="sm"
           w={220}
         />
-        <DateRangePicker value={dateRange} onChange={setDateRange} label="Period" />
+        <DateRangePicker value={dateRange} onChange={setDateRange} label={uiText('common.period')} />
         <Button
           size="sm"
           variant={dashboard ? "filled" : "light"}
@@ -315,14 +314,12 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
           leftSection={<IconSearch size={14} />}
           onClick={fetchDeliveries}
           loading={loading}
-        >
-          Search
-        </Button>
+        >{uiText('common.search')}</Button>
       </Group>
 
       {dashboard && <div className="delivery-totals">
-        <IconTruck/><div>Deliveries<strong>{loading || error ? '-' : deliveries.length}</strong></div>
-        <IconDatabase/><div>Total Received<strong>{loading || error ? '-' : totalDelivered.toLocaleString('en-US') + ' L'}</strong></div>
+        <IconTruck/><div>{uiText('ui.Deliveries')}<strong>{loading || error ? '-' : deliveries.length}</strong></div>
+        <IconDatabase/><div>{uiText('ui.Total_Received')}<strong>{loading || error ? '-' : totalDelivered.toLocaleString('en-US') + ' L'}</strong></div>
       </div>}
       {/* Results */}
       {loading && (
@@ -339,8 +336,8 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
         <Center py="xl">
           <Stack align="center" gap="xs">
             <IconTruck size={32} color="#cbd5e1" />
-            <Text c="dimmed" size="sm">No deliveries detected in this period</Text>
-            <Text size="xs" c="dimmed">Deliveries are detected when tank volume rises by ≥{DELIVERY_THRESHOLD_L} L</Text>
+            <Text c="dimmed" size="sm">{uiText('ui.No_deliveries_detected_in_this_period')}</Text>
+            <Text size="xs" c="dimmed">{uiText('ui.Deliveries_are_detected_when_tank_volume_rises_by')}{DELIVERY_THRESHOLD_L} L</Text>
           </Stack>
         </Center>
       )}
@@ -350,11 +347,11 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
           {/* Summary row */}
           {!dashboard && <Group gap="xl" mb="sm" px="xs">
             <Box>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>Deliveries</Text>
+              <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>{uiText('ui.Deliveries')}</Text>
               <Text fw={700} size="lg">{deliveries.length}</Text>
             </Box>
             <Box>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>Total Received</Text>
+              <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: '0.5px' }}>{uiText('ui.Total_Received')}</Text>
               <Text fw={700} size="lg" c="green">{totalDelivered.toLocaleString()} L</Text>
             </Box>
           </Group>}
@@ -363,39 +360,37 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
           <Table striped={!dashboard} highlightOnHover fz="xs" withTableBorder>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Tank</Table.Th>
-                <Table.Th>Fuel Grade</Table.Th>
-                <Table.Th>Start Time</Table.Th>
-                <Table.Th>End Time</Table.Th>
-                <Table.Th ta="right">Before (L)</Table.Th>
-                <Table.Th ta="right">After (L)</Table.Th>
-                <Table.Th ta="right">Delivered (L)</Table.Th>
-                <Table.Th ta="right">Duration</Table.Th>
-                <Table.Th>Source</Table.Th>
+                <Table.Th>{uiText('common.tank')}</Table.Th>
+                <Table.Th>{uiText('settings.fuelPrice.colGrade')}</Table.Th>
+                <Table.Th>{uiText('pumpTransactions.colStartTime')}</Table.Th>
+                <Table.Th>{uiText('pumpTransactions.colEndTime')}</Table.Th>
+                <Table.Th ta="right">{uiText('ui.Before_L')}</Table.Th>
+                <Table.Th ta="right">{uiText('ui.After_L')}</Table.Th>
+                <Table.Th ta="right">{uiText('tankTrend.colDelivered')}</Table.Th>
+                <Table.Th ta="right">{uiText('reports.shiftSummary.duration')}</Table.Th>
+                <Table.Th>{uiText('ui.Source')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {deliveries.map((d, i) => (
                 <Table.Tr key={i}>
                   <Table.Td>
-                    <Badge size="xs" variant="dot" color={dashboard ? productColor(d.fuelGrade) : "blue"}>Tank {d.tank}</Badge>
+                    <Badge size="xs" variant="dot" color={dashboard ? productColor(d.fuelGrade) : "blue"}>{uiText('common.tank') + ' '}{d.tank}</Badge>
                   </Table.Td>
                   <Table.Td>{d.fuelGrade}</Table.Td>
                   <Table.Td>{formatDateTime(d.startTime)}</Table.Td>
                   <Table.Td>{formatDateTime(d.endTime)}</Table.Td>
-                  <Table.Td ta="right">{d.volumeBefore.toLocaleString()}</Table.Td>
-                  <Table.Td ta="right">{d.volumeAfter.toLocaleString()}</Table.Td>
+                  <Table.Td ta="right">{d.volumeBefore?.toLocaleString() ?? '—'}</Table.Td>
+                  <Table.Td ta="right">{d.volumeAfter?.toLocaleString() ?? '—'}</Table.Td>
                   <Table.Td ta="right">
                     <Text fw={700} c="green">+{d.volumeDelivered.toLocaleString()}</Text>
                   </Table.Td>
                   <Table.Td ta="right">
-                    {d.durationMinutes < 60
-                      ? `${d.durationMinutes} min`
-                      : `${Math.floor(d.durationMinutes / 60)}h ${d.durationMinutes % 60}m`}
+                    {fmtDuration(d.durationMinutes)}
                   </Table.Td>
                   <Table.Td>
                     <Badge size="xs" variant="light" color={d.source === 'pts-delivery' ? 'teal' : dashboard ? 'violet' : 'gray'}>
-                      {simulated ? 'Sim' : d.source === 'pts-delivery' ? 'PTS-2' : 'Scan'}
+                      {simulated ? uiText('ui.Sim') : d.source === 'pts-delivery' ? 'PTS-2' : uiText('ui.Scan')}
                     </Badge>
                   </Table.Td>
                 </Table.Tr>
@@ -413,7 +408,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
       <Modal
         opened={reportOpen}
         onClose={() => setReportOpen(false)}
-        title={<Text fw={700}>Fuel Delivery Report</Text>}
+        title={<Text fw={700}>{uiText('reports.fuelDelivery.title')}</Text>}
         size="xl"
         scrollAreaComponent={ScrollArea.Autosize}
       >
@@ -426,9 +421,7 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
             hidden={!can('reports.print')} leftSection={<IconPrinter size={15} />}
             onClick={handlePrint}
             loading={printing}
-          >
-            Print
-          </Button>
+          >{uiText('common.print')}</Button>
           <Button
             size="sm"
             variant="light"
@@ -436,27 +429,21 @@ export function FuelDeliveryReport({ tanks, dashboard = false, simulated = false
             hidden={!can('reports.print')} leftSection={<IconFileTypePdf size={15} />}
             onClick={handlePrint}
             loading={printing}
-          >
-            Save as PDF
-          </Button>
+          >{uiText('ui.Save_as_PDF')}</Button>
           <Button
             size="sm"
             variant="light"
             color="teal"
             hidden={!can('reports.export')} leftSection={<IconMail size={15} />}
             onClick={handleEmail}
-          >
-            Email
-          </Button>
+          >{uiText('attendants.email')}</Button>
           <Button
             size="sm"
             variant="subtle"
             color="gray"
             hidden={!can('reports.export')} leftSection={<IconDownload size={15} />}
             onClick={() => exportCsv(deliveries, simulated)}
-          >
-            Export CSV
-          </Button>
+          >{uiText('reports.exportCsv')}</Button>
         </Group>
 
         <Divider mb="md" />

@@ -1,5 +1,7 @@
-﻿import { Select } from '@mantine/core';
+﻿import { uiText, useUiLanguage } from '@/lib/i18n';
+import { Select } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
+import { IconChevronDown, IconMapPin } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/lib/api/client';
@@ -8,6 +10,7 @@ import type { User, AuthTokens } from '@/types/auth';
 import { useAccess } from './useAccess';
 
 export function StationSelector(){
+  useUiLanguage();
   const {user}=useAuth();
   const {session}=useAccess();
   const change=useMutation({
@@ -22,7 +25,9 @@ export function StationSelector(){
     },
     onError:error=>notifications.show({color:'red',message:error.message})
   });
-  return <Select aria-label="Active station" w={180} allowDeselect={false} value={user?.stationId}
+  return <Select aria-label={uiText('ui.Active_station')} className="station-switch" allowDeselect={false} value={user?.stationId}
+    leftSection={<IconMapPin/>} rightSection={<IconChevronDown/>} rightSectionPointerEvents="none"
+    comboboxProps={{width:260,position:'bottom-start'}}
     data={session.data?.stations.map(s=>({value:s.id,label:s.name}))}
     disabled={change.isPending} onChange={v=>v&&v!==user?.stationId&&change.mutate(v)}/>;
 }

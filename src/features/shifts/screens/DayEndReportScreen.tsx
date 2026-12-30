@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * DayEndReportScreen - Z-Read / Day-End bundle combining Day + Night shifts.
  *
@@ -36,7 +38,7 @@ function loadDayEnd(date: string): DayEndReport | null {
 function fmt(v: number): string {
   const abs = Math.abs(v);
   const sign = v < 0 ? '-' : '';
-  return `${sign}K ${abs.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${sign}${stationCurrency.symbol} ${abs.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function fmtDate(iso: string): string {
@@ -58,13 +60,14 @@ function fmtShortDate(dateStr: string): string {
 // ─── Shift summary mini-table ─────────────────────────────────────────────────
 
 function ShiftSummaryPanel({ xread, label, icon, t }: { xread: XReadReport; label: string; icon: ReactNode; t: (key: string) => string }) {
+  useUiLanguage();
   const c = xread.cashup;
   return (
     <Paper withBorder radius="md" p="md">
       <Group mb="sm" gap="xs">
         {icon}
         <Title order={5}>{label}</Title>
-        <Badge variant="light" size="sm">X-Read</Badge>
+        <Badge variant="light" size="sm">{uiText('stationShifts.xRead')}</Badge>
       </Group>
       <Table>
         <Table.Tbody>
@@ -153,9 +156,7 @@ export function DayEndReportScreen() {
               <Text size="sm" c="gray.4">{fmtShortDate(report.date)}</Text>
               <Text size="xs" c="gray.5">{t('dayEndReport.generated')}: {fmtDate(report.generatedAt)}</Text>
             </Stack>
-            <Badge size="xl" color="violet" leftSection={<IconBuildingStore size={14} />}>
-              Z-READ
-            </Badge>
+            <Badge size="xl" color="violet" leftSection={<IconBuildingStore size={14} />}>{uiText('ui.Z_READ')}</Badge>
           </Group>
         </Paper>
 
@@ -200,11 +201,11 @@ export function DayEndReportScreen() {
         <Paper withBorder radius="md" p="md" style={{ borderColor: 'var(--mantine-color-violet-6)', borderWidth: 2 }}>
           <Title order={4} mb="md">{t('dayEndReport.combinedTotals')}</Title>
           <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md" mb="md">
-            <CombinedKpi label="Total Sales" value={fmt(comb.totalSales)} color="blue" />
-            <CombinedKpi label="Cash Sales" value={fmt(comb.cashSales)} color="teal" />
-            <CombinedKpi label="Expected Cash" value={fmt(comb.expectedCash)} color="indigo" />
+            <CombinedKpi label={uiText('monitoring.totalSales')} value={fmt(comb.totalSales)} color="blue" />
+            <CombinedKpi label={uiText('shifts.cashUp.cashSales')} value={fmt(comb.cashSales)} color="teal" />
+            <CombinedKpi label={uiText('banking.colExpectedCash')} value={fmt(comb.expectedCash)} color="indigo" />
             <CombinedKpi
-              label="Cash Variance"
+              label={uiText('xReadReport.cashVariance')}
               value={fmt(overallVariance)}
               color={overallVariance < 0 ? 'red' : overallVariance > 0 ? 'orange' : 'green'}
             />
@@ -260,9 +261,9 @@ export function DayEndReportScreen() {
         {/* ── Footer ── */}
         <Paper withBorder radius="md" p="sm" bg="gray.0">
           <Group justify="space-between">
-            <Text size="xs" c="dimmed">Maestro-Lite Z-Read / Day End Report</Text>
-            <Text size="xs" c="dimmed">Date: {report.date}</Text>
-            <Text size="xs" c="dimmed">Printed: {new Date().toLocaleString()}</Text>
+            <Text size="xs" c="dimmed">{uiText('ui.Maestro_Lite_Z_Read_Day_End_Report')}</Text>
+            <Text size="xs" c="dimmed">{uiText('ui.Date') + ' '}{report.date}</Text>
+            <Text size="xs" c="dimmed">{uiText('pos.statements.printed') + ' '}{new Date().toLocaleString()}</Text>
           </Group>
         </Paper>
 

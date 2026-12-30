@@ -23,14 +23,14 @@ test('Money Sold is compared once with all four payment types in cents', () => {
 test('Closing dips follow tank IDs even for the same grade and reordered tanks', () => {
   const tank = {fuelType:'Diesel',capacity:500,currentVolume:300,productHeight:80};
   const tanks = [{...tank,id:'a'},{...tank,id:'b',status:'offline'}];
-  const dips = {a:{height:78,litres:290},b:{height:0,litres:0}};
+  const dips = {a:{height:78,litres:290,version:1,chartTank:'a',remarks:'checked'},b:{height:0,litres:0,version:1,chartTank:'b',remarks:'offline'}};
   assert.equal(closing.completeDips([],dips),false);
   assert.equal(closing.completeDips(tanks,{a:dips.a}),false);
   assert.equal(closing.completeDips(tanks,{...dips,b:{height:1,litres:501}}),false);
   const entries = closing.closingEntries(tanks.reverse(),dips);
   assert.equal(entries[0].manual_volume_litres,0);
   assert.equal(entries[0].measured,false);
-  assert.equal(entries[1].variance_litres,10);
+  assert.equal(entries[1].variance_litres,-10);
 });
 
 test('Automatic closing snapshots preserve ATG and pump electronic readings', () => {

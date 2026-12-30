@@ -10,7 +10,7 @@ function load(name, imports = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const out = {};
-  new Function('exports', 'require', outputText)(out, id => imports[id]);
+  new Function('exports', 'require', outputText)(out, id => id === '@/config/stationDefaults' ? {defaultCurrency: require('../../../server/access/countryProfiles.json').ZM.currency} : imports[id]);
   return out;
 }
 
@@ -42,6 +42,17 @@ test('sales summary and category count receipt references once across products',
   assert.equal(rows('product-sales',sold).length,3);
   assert.equal(shopSheet('product-sales',sold,'2025-01-01','2025-12-31',date,30).rows.length,0);
 });
+test('untracked services count towards shop sales without triggering a stock warning',()=>{
+ const engine=load('../inventory/stockroom.ts')
+ const {asInventory}=load('../inventory/stockReport.ts',{'./stockroom':engine})
+ const book=engine.emptyBook(),at=date+'T12:00:00Z'
+ engine.post(book,'productEntry',{name:'Wash',unit:'Each',category:'Services',newCategory:'1',price:'100',service:'1',min:'0'},'Operator',at)
+ engine.sell(book,engine.shopItems(book,at),0,'receipt','Cashier',at)
+ const data=asInventory(book)
+ assert.equal(rows('shop-sales-summary',data)[0][3],100)
+ for(const report of ['low-stock','stock-on-hand','stock-movement'])assert.deepEqual(rows(report,data),[])
+})
+
 test('count snapshot survives adjustment and does not change system stock',()=>{
   const counted=move(lots,'Stocktake',0);
   assert.equal(counted.products[0].stock,5);
@@ -57,3 +68,16 @@ test('expired inventory and missing cost do not give fabricated margins',()=>{
   const unknown=move(move(start,'Stock in',1,{unitCost:''}),'Sale',1);
   assert.deepEqual(rows('product-profitability',unknown)[0].slice(-3),[null,null,null]);
 });
+
+test('cashier stock reports reconcile net cents, batch cost and profit after discount',()=>{
+ const engine=load('../inventory/stockroom.ts')
+ const {asInventory}=load('../inventory/stockReport.ts',{'./stockroom':engine})
+ const b=engine.emptyBook(),at=date+'T12:00:00Z'
+ b.products.push({...product,unit:'Each',price:1000,min:3})
+ engine.post(b,'adjust',{sku:'A',location:'Shop',qty:'8',direction:'Add',cost:'5',ref:'Opening'},'Manager',at)
+ engine.sell(b,[{id:'A',qty:3,price:1000,shop:true}],101,'receipt','Till',at)
+ const data=asInventory(b)
+ assert.equal(data.products[0].stock,5)
+ assert.deepEqual(rows('product-profitability',data)[0].slice(3,7),[3,28.99,15,13.99])
+ assert.equal(rows('shop-sales-summary',data)[0][3],28.99)
+})

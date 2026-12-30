@@ -4,6 +4,7 @@
  * Uses the shared `api` client (fetch wrapper with auth headers).
  */
 
+import {defaultCurrency} from '@/config/stationDefaults';
 import type { IApiService } from './apiAdapter';
 import type { User, LoginCredentials, AuthTokens } from '@/types/auth';
 import type { Shift, ShiftCloseDeclaration, ShiftVerificationSummary } from '@/types/shifts';
@@ -844,7 +845,7 @@ export class RealApiService implements IApiService {
       total_count: '0',
       verified_count: '0',
       unverified_count: '0',
-      currency: 'ZMW',
+      currency: defaultCurrency.code,
     };
 
     return {

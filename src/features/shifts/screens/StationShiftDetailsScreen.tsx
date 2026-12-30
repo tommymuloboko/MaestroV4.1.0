@@ -1,3 +1,6 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
+import {useShiftOpeners} from '../model/useShiftOpeners';
 import {groupSales} from '../model/cashSheet';
 import {saleTeam} from '../model/saleAttendants';
 import {ApiError} from '@/lib/api/errors';
@@ -35,7 +38,7 @@ import { ShiftCashUpModal, type ShiftCashUpSubmitValues } from '../components/Sh
 import { AttendantBalancingModal, type AttendantBalancingSubmitValues } from '../components/AttendantBalancingModal';
 
 function formatCurrency(v: number): string {
-  return `K ${v.toFixed(2)}`;
+  return `${stationCurrency.symbol} ${v.toFixed(2)}`;
 }
 
 function getErrorMessage(error: unknown): string {
@@ -43,6 +46,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function StationShiftDetailsScreen() {
+  useUiLanguage();
   const {can,session}=useAccess();
   const {stationName,stationId}=useStationConfig();
   const { id } = useParams<{ id: string }>();
@@ -50,8 +54,10 @@ export function StationShiftDetailsScreen() {
 
   const { data: shiftData, isLoading: loadingShift } = useStationShift(shiftId);
   const sales=useShiftPtsSales(shiftData?.shift?.id,shiftData?.shift?.status==='open'&&shiftData.shift.station_id===stationId?shiftData.shift.start_datetime:undefined);
+  const openedBy=useShiftOpeners(shiftData?.shift?[shiftData.shift]:[]);
   const ptsSalesData=sales.data;
-  const { data: cashupsData } = useShiftCashups(shiftId);
+  const cashups = useShiftCashups(shiftId);
+  const cashupsData = cashups.data;
   const { data: allDebtors } = useDebtors();
 
   const cashupMut = useSubmitCashup();
@@ -84,8 +90,8 @@ export function StationShiftDetailsScreen() {
     console.info('[ShiftCashUp] Submitted:', values);
     notifications.show({
       color: 'green',
-      title: 'Cash-Up Recorded',
-      message: `Net cash: K ${values.net_cash.toFixed(2)}`,
+      title: uiText('ui.Cash_Up_Recorded'),
+      message: `Net cash: ${stationCurrency.symbol} ${values.net_cash.toFixed(2)}`,
     });
     setShiftCashupOpen(false);
   };
@@ -94,8 +100,8 @@ export function StationShiftDetailsScreen() {
     console.info('[ShiftCashUp] Draft saved:', values);
     notifications.show({
       color: 'blue',
-      title: 'Draft Saved',
-      message: 'You can now balance individual attendants.',
+      title: uiText('shiftCashup.draftSaved'),
+      message: uiText('ui.You_can_now_balance_individual_attendants'),
     });
     setShiftCashupOpen(false);
     setAttendantBalancingOpen(true);
@@ -105,15 +111,15 @@ export function StationShiftDetailsScreen() {
     console.info('[AttendantBalancing] Submitted:', values);
     notifications.show({
       color: 'green',
-      title: 'Attendant Balances Confirmed',
-      message: `${values.attendants.length} attendant(s) balanced. Variance: K ${values.grand_variance.toFixed(2)}`,
+      title: uiText('ui.Attendant_Balances_Confirmed'),
+      message: `${values.attendants.length} attendant(s) balanced. Variance: ${stationCurrency.symbol} ${values.grand_variance.toFixed(2)}`,
     });
     setAttendantBalancingOpen(false);
   };
 
   if (loadingShift) {
     return (
-      <Screen title="Shift Details">
+      <Screen title={uiText('reports.shiftSummary.shiftDetails')}>
         <Center h={300}><Loader size="lg" /></Center>
       </Screen>
     );
@@ -121,8 +127,8 @@ export function StationShiftDetailsScreen() {
 
   if (!shift) {
     return (
-      <Screen title="Shift Details">
-        <Text c="dimmed">Shift not found.</Text>
+      <Screen title={uiText('reports.shiftSummary.shiftDetails')}>
+        <Text c="dimmed">{uiText('ui.Shift_not_found')}</Text>
       </Screen>
     );
   }
@@ -139,34 +145,32 @@ export function StationShiftDetailsScreen() {
   const receipt=item?.reconciliation;
   if(item&&!detailed)return <>
     <StationShiftsScreen/>
-    <ShiftDialog accounts={debtorOptions.map(d=>d.label)} key={item.id+String(!!receipt)} item={item} report={report} sales={complete}
+    <ShiftDialog openedBy={openedBy(shift)} accounts={debtorOptions.map(d=>d.label)} key={item.id+String(!!receipt)} item={item} report={report} sales={complete}
       station={(stationId===shift.station_id&&stationName)||session.data?.stations.find(s=>s.id===shift.station_id)?.name||shift.station_id}
       onDetails={()=>setDetailed(true)}/>
   </>;
   return (
     <Screen
-      title="Shift Details"
+      title={uiText('reports.shiftSummary.shiftDetails')}
       actions={
         <Group gap="sm">
-          {item&&<Button onClick={()=>setDetailed(false)}>Shift Reconciliation</Button>}
+          {item&&<Button onClick={()=>setDetailed(false)}>{uiText('ui.Shift_Reconciliation')}</Button>}
           {isOpen && (
             <>
               <Button
                 color="orange"
                 variant="light"
                 disabled={!can('shifts.close')} onClick={()=>setEnding(true)}
-              >
-                End Shift
-              </Button>
+              >{uiText('shifts.endShift')}</Button>
             </>
           )}
         </Group>
       }
     >
       {ending&&<EndShift id={shiftId} onClose={()=>setEnding(false)}/>}
-      {sales.isError ? <Group role="alert"><Text c="red">{ptsSalesData?'Sales refresh failed. Showing the last available figures.':'Unable to load pump transactions for this shift.'}</Text><Button variant="light" loading={sales.isFetching} onClick={()=>sales.refetch()}>Retry sales</Button></Group>
-        : sales.isLoading ? <Text role="status">Loading pump transactions...</Text>
-        : ptsSalesData?.stored ? <Text size="sm" c="teal">Showing saved transactions for this shift.</Text> : ptsSalesData?.liveReport && <Text size="sm" c="teal">Showing live pump report since shift opening.</Text>}
+      {sales.isError ? <Group role="alert"><Text c="red">{ptsSalesData?uiText('ui.Sales_refresh_failed_Showing_the_last_available_figures'):uiText('ui.Unable_to_load_pump_transactions_for_this_shift')}</Text><Button variant="light" loading={sales.isFetching} onClick={()=>sales.refetch()}>{uiText('ui.Retry_sales')}</Button></Group>
+        : sales.isLoading ? <Text role="status">{uiText('ui.Loading_pump_transactions')}</Text>
+        : ptsSalesData?.stored ? <Text size="sm" c="teal">{uiText('ui.Showing_saved_transactions_for_this_shift')}</Text> : ptsSalesData?.liveReport && <Text size="sm" c="teal">{transactions?.length?uiText('ui.Showing_live_pump_report'):uiText('ui.No_pump_sales_reported')}{' ' + uiText('ui.since_shift_opening_at') + ' '}{new Date(shift.start_datetime).toLocaleString('en-GB')}.</Text>}
       <ShiftHeader shift={shift} station={(stationId===shift.station_id&&stationName)||session.data?.stations.find(s=>s.id===shift.station_id)?.name||shift.station_id}
         item={item} report={report} count={count} total={total}/>
       <Tabs key={shiftId} defaultValue="overview" color="pink" keepMounted={false}>
@@ -177,48 +181,48 @@ export function StationShiftDetailsScreen() {
         </Tabs.List>
         <Tabs.Panel value="overview">
           <Paper withBorder p="md" radius="md">
-            <Text fw={700} mb="xs">Fuel reconciliation</Text>
+            <Text fw={700} mb="xs">{uiText('ui.Fuel_reconciliation')}</Text>
             <Group gap="xl">
-              <Text size="sm">System volume · {number(count===0?0:report.system)} L</Text>
-              {isOpen ? <Text size="sm" c="dimmed">Metered volume and variance are calculated at closing.</Text> : <>
-              <Text size="sm">Metered volume · {number(report.metered)} L</Text>
-              <Text size="sm" fw={700}>Meter variance · {number(report.variance)} L</Text></>}
+              <Text size="sm">{uiText('ui.System_volume') + ' '}{number(count===0?0:report.system)} L</Text>
+              {isOpen ? <Text size="sm" c="dimmed">{uiText('ui.Metered_volume_and_variance_are_calculated_at_closing')}</Text> : <>
+              <Text size="sm">{uiText('ui.Metered_volume') + ' '}{number(report.metered)} L</Text>
+              <Text size="sm" fw={700}>{uiText('ui.Meter_variance_2') + ' '}{number(report.variance)} L</Text></>}
             </Group>
             <Divider my="sm"/>
-            <Text size="sm">{isOpen?'Closing readings are captured at End Shift.':history.isError?'Unable to load handover readings.':receipt?'Reconciled by '+receipt.by:item?'Continue in Shift Reconciliation to complete cash-up and approval.':'No recorded handover available for this account.'}</Text>
-            {snap&&!complete&&<Text size="sm">Waiting for the complete system transaction list.</Text>}
+            <Text size="sm">{isOpen?uiText('ui.Closing_readings_are_captured_at_End_Shift'):history.isError?uiText('ui.Unable_to_load_handover_readings'):receipt?'Reconciled by '+receipt.by:item?uiText('ui.Continue_in_Shift_Reconciliation_to_complete_cash_up_and_approva'):uiText('ui.No_recorded_handover_available_for_this_account')}</Text>
+            {snap&&!complete&&<Text size="sm">{uiText('ui.Waiting_for_the_complete_system_transaction_list')}</Text>}
           </Paper>
         </Tabs.Panel>
         <Readings item={item} report={report}/>
         {item&&!receipt?<>
           {['cashup','approval'].map(key=><Tabs.Panel key={key} value={key}>
-            <Button onClick={()=>setDetailed(false)}>Continue guided reconciliation</Button>
+            <Button onClick={()=>setDetailed(false)}>{uiText('ui.Continue_guided_reconciliation')}</Button>
           </Tabs.Panel>)}
         </>:
         <Tabs.Panel value="approval">
-          {!can('shifts.reconcile')?<Text>Reconciliation permission required.</Text>:isOpen?<Text>End the shift before approval.</Text>:
-          history.isLoading?<Loader/>:history.isError&&!perPump?<Text>Unable to load handover. <Button onClick={()=>history.refetch()}>Retry</Button></Text>:
+          {!can('shifts.reconcile')?<Text>{uiText('ui.Reconciliation_permission_required')}</Text>:isOpen?<Text>{uiText('ui.End_the_shift_before_approval')}</Text>:
+          history.isLoading?<Loader/>:history.isError&&!perPump?<Text>{uiText('ui.Unable_to_load_handover') + ' '}<Button onClick={()=>history.refetch()}>{uiText('common.retry')}</Button></Text>:
           item?<Paper withBorder radius="md" p="md">
-            <Text fw={700}>Reconciliation approval · K{number(item.snapshot.total)}</Text>
-            {receipt?<Text>Reconciled by {receipt.by} · Variance K{number(receipt.variance)} {receipt.notes}</Text>:null}
-          </Paper>:<Text>No handover available. Check per-pump cash-ups in System Sales.</Text>}
+            <Text fw={700}>{uiText('ui.Reconciliation_approval') + ' '}{stationCurrency.symbol}{number(item.snapshot.total)}</Text>
+            {receipt?<Text>{uiText('ui.Reconciled_by') + ' '}{receipt.by}{' ' + uiText('ui.Variance_2') + ' '}{stationCurrency.symbol}{number(receipt.variance)} {receipt.notes}</Text>:null}
+          </Paper>:<Text>{uiText('ui.No_handover_available_Check_per_pump_cash_ups_in_System_Sales')}</Text>}
         </Tabs.Panel>}
         {/* Attendants */}
         <Tabs.Panel value="attendants">
           <Paper p="md" withBorder radius="md">
             {people.length === 0 ? (
               <Text c="dimmed" size="sm">
-                {sales.isError?'Sales unavailable.':sales.isLoading?'Loading sales...':'Attendants appear automatically after their first recorded sale.'}
+                {sales.isError?uiText('ui.Sales_unavailable_2'):sales.isLoading?uiText('ui.Loading_sales_2'):uiText('ui.Attendants_appear_automatically_after_their_first_recorded_sale')}
               </Text>
             ) : (
               <>
-              <GridActions title="Station Shift Details - Attendant sales"/>
+              <GridActions title={uiText('ui.Station_Shift_Details_Attendant_sales')}/>
               <Table striped>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Pump</Table.Th>
-                    <Table.Th>Attendant</Table.Th>
-                    <Table.Th>Transactions</Table.Th><Table.Th>Litres</Table.Th><Table.Th>Sales</Table.Th>
+                    <Table.Th>{uiText('common.pump')}</Table.Th>
+                    <Table.Th>{uiText('settings.attendantsPanel.colAttendant')}</Table.Th>
+                    <Table.Th>{uiText('nav.transactions')}</Table.Th><Table.Th>{uiText('common.litres')}</Table.Th><Table.Th>{uiText('dashboard.sales')}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -241,27 +245,25 @@ export function StationShiftDetailsScreen() {
             {ptsSalesData?.pump_totals && ptsSalesData.pump_totals.length > 0 ? (
               <>
                 {isOpen && (
-                  <Badge color="green" variant="light" mb="sm" size="lg">
-                    Live from PTS — auto-refreshes
-                  </Badge>
+                  <Badge color="green" variant="light" mb="sm" size="lg">{uiText('ui.Live_from_PTS_auto_refreshes')}</Badge>
                 )}
-                <Text fw={600} mb="sm">Totals per Pump</Text>
+                <Text fw={600} mb="sm">{uiText('ui.Totals_per_Pump')}</Text>
                 <>
-                <GridActions title="Station Shift Details - Pump totals"/>
+                <GridActions title={uiText('ui.Station_Shift_Details_Pump_totals')}/>
                 <Table striped mb="md">
                   <Table.Thead>
                     <Table.Tr>
-                      <Table.Th>Pump</Table.Th>
-                      <Table.Th ta="right">Transactions</Table.Th>
-                      <Table.Th ta="right">Volume (L)</Table.Th>
-                      <Table.Th ta="right">Amount</Table.Th>
-                      {perPump && <Table.Th ta="center">Cash-Up</Table.Th>}
+                      <Table.Th>{uiText('common.pump')}</Table.Th>
+                      <Table.Th ta="right">{uiText('nav.transactions')}</Table.Th>
+                      <Table.Th ta="right">{uiText('reports.pumpTotals.volumeL')}</Table.Th>
+                      <Table.Th ta="right">{uiText('common.amount')}</Table.Th>
+                      {perPump && <Table.Th ta="center">{uiText('ui.Cash_Up')}</Table.Th>}
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
                     {ptsSalesData.pump_totals.map((p) => (
                       <Table.Tr key={p.pump}>
-                        <Table.Td><Badge variant="light">Pump {p.pump}</Badge></Table.Td>
+                        <Table.Td><Badge variant="light">{uiText('common.pump') + ' '}{p.pump}</Badge></Table.Td>
                         <Table.Td ta="right">{p.txn_count}</Table.Td>
                         <Table.Td ta="right">{Number(p.total_volume).toFixed(2)} L</Table.Td>
                         <Table.Td ta="right" fw={600}>{formatCurrency(Number(p.total_amount))}</Table.Td>
@@ -272,9 +274,7 @@ export function StationShiftDetailsScreen() {
                               variant="light"
                               color="green"
                               disabled={!can('shifts.reconcile')} onClick={() => openCashupForPump(p.pump)}
-                            >
-                              Cash-Up
-                            </Button>
+                            >{uiText('ui.Cash_Up')}</Button>
                           </Table.Td>
                         )}
                       </Table.Tr>
@@ -283,21 +283,21 @@ export function StationShiftDetailsScreen() {
                 </Table></>
 
                 <Divider my="md" />
-                <Text fw={600} mb="sm">Transaction Details</Text>
+                <Text fw={600} mb="sm">{uiText('debtors.transactions.detailTitle')}</Text>
                 <div style={{ maxHeight: 400, overflowY: 'auto' }}>
                   <>
-                  <GridActions title="Station Shift Details - Transactions"/>
+                  <GridActions title={uiText('ui.Station_Shift_Details_Transactions')}/>
                   <Table striped highlightOnHover>
                     <Table.Thead style={{ position: 'sticky', top: 0, background: 'var(--mantine-color-body)' }}>
                       <Table.Tr>
-                        <Table.Th>Time</Table.Th>
-                        <Table.Th>Pump</Table.Th>
-                        <Table.Th>Nozzle</Table.Th>
-                        <Table.Th>Fuel</Table.Th>
-                        <Table.Th ta="right">Volume (L)</Table.Th>
-                        <Table.Th ta="right">Price</Table.Th>
-                        <Table.Th ta="right">Amount</Table.Th>
-                        <Table.Th>Tag</Table.Th>
+                        <Table.Th>{uiText('common.time')}</Table.Th>
+                        <Table.Th>{uiText('common.pump')}</Table.Th>
+                        <Table.Th>{uiText('reports.pumpTotals.nozzle')}</Table.Th>
+                        <Table.Th>{uiText('common.fuel')}</Table.Th>
+                        <Table.Th ta="right">{uiText('reports.pumpTotals.volumeL')}</Table.Th>
+                        <Table.Th ta="right">{uiText('common.price')}</Table.Th>
+                        <Table.Th ta="right">{uiText('common.amount')}</Table.Th>
+                        <Table.Th>{uiText('shifts.tag')}</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
@@ -329,7 +329,7 @@ export function StationShiftDetailsScreen() {
               </>
             ) : (
               <Text c="dimmed" size="sm">
-                {sales.isLoading?'Loading transactions...':sales.isError?'Sales unavailable. Retry above.':count===0?'No transactions recorded for this shift.':'Pump totals unavailable.'}
+                {sales.isLoading?uiText('debtors.transactions.loading'):sales.isError?uiText('ui.Sales_unavailable_Retry_above'):count===0?uiText('ui.No_transactions_recorded_for_this_shift'):uiText('ui.Pump_totals_unavailable')}
               </Text>
             )}
           </Paper>
@@ -338,30 +338,32 @@ export function StationShiftDetailsScreen() {
         {/* ── Cash-Up Tab ── */}
         {(!item||receipt)&&<Tabs.Panel value="cashup">
           <Paper p="md" withBorder radius="md">
-            {receipt&&<Text>Cash K{number(receipt.cash)} · Card K{number(receipt.card)} · Mobile K{number(receipt.mobile)} · Account K{number(receipt.account)} · Variance K{number(receipt.variance)}</Text>}
+            {receipt&&<Text>{uiText('common.cash') + ' '}{stationCurrency.symbol}{number(receipt.cash)}{' ' + uiText('ui.Card') + ' '}{stationCurrency.symbol}{number(receipt.card)}{' ' + uiText('ui.Mobile_2') + ' '}{stationCurrency.symbol}{number(receipt.mobile)}{' ' + uiText('ui.Account_2') + ' '}{stationCurrency.symbol}{number(receipt.account)}{' ' + uiText('ui.Variance_2') + ' '}{stationCurrency.symbol}{number(receipt.variance)}</Text>}
             {!receipt&&<>
-            {(cashupsData?.cashups ?? []).length > 0 ? (
+            {cashups.isError ? <Group role="alert"><Text c="red">{uiText('ui.The_station_could_not_load_cash_ups_for_this_shift')}</Text>
+              <Button variant="light" loading={cashups.isFetching} onClick={()=>cashups.refetch()}>{uiText('ui.Retry_cash_ups')}</Button></Group>
+              : cashups.isLoading ? <Text>{uiText('ui.Loading_cash_ups')}</Text> : (cashupsData?.cashups ?? []).length > 0 ? (
               <>
                 <>
-                <GridActions title="Station Shift Details - Attendant reconciliation"/>
+                <GridActions title={uiText('ui.Station_Shift_Details_Attendant_reconciliation')}/>
                 <Table striped>
                   <Table.Thead>
                     <Table.Tr>
-                      <Table.Th>Pump</Table.Th>
-                      <Table.Th>Attendant</Table.Th>
-                      <Table.Th ta="right">System Total</Table.Th>
-                      <Table.Th ta="right">Cash</Table.Th>
-                      <Table.Th ta="right">Card</Table.Th>
-                      <Table.Th ta="right">Mobile</Table.Th>
-                      <Table.Th ta="right">Debtor</Table.Th>
-                      <Table.Th ta="right">Declared</Table.Th>
-                      <Table.Th ta="right">Variance</Table.Th>
+                      <Table.Th>{uiText('common.pump')}</Table.Th>
+                      <Table.Th>{uiText('settings.attendantsPanel.colAttendant')}</Table.Th>
+                      <Table.Th ta="right">{uiText('shifts.attendantBalancing.systemTotal')}</Table.Th>
+                      <Table.Th ta="right">{uiText('common.cash')}</Table.Th>
+                      <Table.Th ta="right">{uiText('shifts.cashUpModal.card')}</Table.Th>
+                      <Table.Th ta="right">{uiText('ui.Mobile')}</Table.Th>
+                      <Table.Th ta="right">{uiText('debtors.transactions.colDebtor')}</Table.Th>
+                      <Table.Th ta="right">{uiText('shifts.variancePanel.declared')}</Table.Th>
+                      <Table.Th ta="right">{uiText('dashboard.variance')}</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
                     {cashupsData!.cashups.map((c) => (
-                      <Table.Tr key={c.id}>
-                        <Table.Td><Badge variant="light">Pump {c.pump_id}</Badge></Table.Td>
+                      <Table.Tr key={c.id??c.pump_id}>
+                        <Table.Td><Badge variant="light">{uiText('common.pump') + ' '}{c.pump_id}</Badge></Table.Td>
                         <Table.Td>{c.attendant_name ?? '-'}</Table.Td>
                         <Table.Td ta="right">{formatCurrency(Number(c.pts_total))}</Table.Td>
                         <Table.Td ta="right">{formatCurrency(Number(c.declared_cash))}</Table.Td>
@@ -387,15 +389,15 @@ export function StationShiftDetailsScreen() {
                     <Divider my="md" />
                     <Group justify="space-around" wrap="wrap">
                       <Stack gap={2} align="center">
-                        <Text size="xs" c="dimmed">System Total</Text>
+                        <Text size="xs" c="dimmed">{uiText('shifts.attendantBalancing.systemTotal')}</Text>
                         <Text fw={700}>{formatCurrency(Number(cashupsData.totals.total_pts))}</Text>
                       </Stack>
                       <Stack gap={2} align="center">
-                        <Text size="xs" c="dimmed">Declared Total</Text>
+                        <Text size="xs" c="dimmed">{uiText('shifts.closeDeclaration.declaredTotal')}</Text>
                         <Text fw={700}>{formatCurrency(Number(cashupsData.totals.total_declared))}</Text>
                       </Stack>
                       <Stack gap={2} align="center">
-                        <Text size="xs" c="dimmed">Total Variance</Text>
+                        <Text size="xs" c="dimmed">{uiText('ui.Total_Variance')}</Text>
                         <Badge
                           size="lg"
                           color={Number(cashupsData.totals.total_variance) === 0 ? 'green' : 'red'}
@@ -410,9 +412,9 @@ export function StationShiftDetailsScreen() {
               </>
             ) : (
               <Text c="dimmed" size="sm">
-                {managed?'Enter cash, card, mobile and account amounts in Approval.':isClosed
-                  ? 'No cash-ups submitted yet. Go to System Sales tab to cash-up per pump.'
-                  : 'Cash-up available after closing the shift.'}
+                {managed?uiText('ui.Enter_cash_card_mobile_and_account_amounts_in_Approval'):isClosed
+                  ? uiText('ui.No_cash_ups_submitted_yet_Go_to_System_Sales_tab_to_cash_up_per')
+                  : uiText('ui.Cash_up_available_after_closing_the_shift')}
               </Text>
             )}
             </>}
@@ -436,13 +438,13 @@ export function StationShiftDetailsScreen() {
             const status = res.summary.status;
             notifications.show({
               color: status === 'matched' ? 'green' : status === 'over' ? 'blue' : 'red',
-              title: 'Cash-Up Submitted',
+              title: uiText('shiftCashup.submitted'),
               message: `Declared: ${formatCurrency(res.summary.declared_total)} | PTS: ${formatCurrency(res.summary.pts_total)} | Variance: ${formatCurrency(res.summary.variance)}`,
             });
             setCashupOpen(false);
             setCashupPumpId(null);
           } catch (e) {
-            notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
+            notifications.show({ color: 'red', title: uiText('debtors.failed'), message: getErrorMessage(e) });
           }
         }}
       />

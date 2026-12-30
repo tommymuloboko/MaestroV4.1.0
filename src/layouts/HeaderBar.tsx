@@ -1,17 +1,18 @@
+import { notifications } from '@mantine/notifications';
+import { uiText } from '@/lib/i18n';
+import './headerBar.css';
 import { useAccess } from '@/features/access/useAccess';
 import { StationSelector } from '@/features/access/StationSelector';
-import { StationBell, ShiftReminderButton } from '@/features/notifications/StationBell';
+import { StationNotifications, ShiftReminderButton } from '@/features/notifications/StationBell';
 import { useLocation, useNavigate } from "react-router-dom";
 import { paths } from "@/routes/paths";
-import { IconSearch, IconClockStop } from "@tabler/icons-react";
-import { Autocomplete, Button } from "@mantine/core";
+import { IconSearch, IconClockStop, IconHelpCircle, IconSettings, IconFilePencil } from "@tabler/icons-react";
+import { Autocomplete, Button, Modal } from "@mantine/core";
 
 import React from "react";
 import {
   Group,
-  Box,
   Text,
-  Badge,
   Avatar,
   ActionIcon,
   Popover,
@@ -31,9 +32,10 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { useStationConfig } from "@/hooks/useStationConfig";
 import BackendStatusIndicator from "@/components/BackendStatusIndicator";
-import { LANGUAGE_OPTIONS, type SupportedLanguage } from "@/lib/i18n";
+import { LANGUAGE_OPTIONS, setProfileLanguage } from "@/lib/i18n";
 
 const operations = [
+  { label: "Cashier POS", path: paths.posTerminal },
   { label: "Daily Sales Summary", path: paths.reportDailySalesSummary },
   { label: "Daily sales report", path: paths.reportDailySales },
   { label: "Pump totals", path: paths.reportPumpTotals },
@@ -48,11 +50,10 @@ const operations = [
 ];
 
 type BackofficeHeaderProps = {
-  dashboard?: boolean;
-  forecourt?: boolean;
-  showClock?: boolean;
-  bannerText?: React.ReactNode;
-  onToggleNavbar?: () => void;
+  onToggleNavbar: () => void;
+  onEndShift?: () => void;
+  accountActions?: React.ReactNode;
+  navigationLocked?: boolean;
 };
 
 const EndShift = React.lazy(() => import('@/features/shifts/components/Handover').then(m=>({default:m.EndShift})));
@@ -71,28 +72,27 @@ function useClock(): string {
 }
 
 export default function BackofficeHeader({
-  dashboard,
-  forecourt,
-  showClock,
-  bannerText,
   onToggleNavbar,
+  onEndShift,
+  accountActions,
+  navigationLocked = false,
 }: BackofficeHeaderProps) {
   const [ending,setEnding]=React.useState(false);
   const {allows,session,can}=useAccess();
   const navigate = useNavigate();
   const {pathname} = useLocation();
-  const managingRfid = pathname.startsWith(paths.advancedShifts) || pathname.startsWith('/advanced-shifts');
+  const dashboard = pathname === paths.dashboard;
+  const canNavigate = (path: string) => !navigationLocked && allows(path);
   const { user: authUser } = useAuth();
   const { stationName: configStationName } = useStationConfig();
   const { t, i18n } = useTranslation();
 
   const timeText = useClock();
-  const showBanner = Boolean(bannerText);
 
   const [userPopoverOpened, setUserPopoverOpened] = React.useState<boolean>(false);
   const [langPopoverOpened, setLangPopoverOpened] = React.useState<boolean>(false);
 
-  const currentLang = (i18n.language?.slice(0, 2) || "en") as SupportedLanguage;
+  const currentLang = i18n.language;
   const currentLangOption = LANGUAGE_OPTIONS.find(l => l.value === currentLang) ?? LANGUAGE_OPTIONS[0];
 
   const displayName = React.useMemo<string>(() => {
@@ -109,110 +109,8 @@ export default function BackofficeHeader({
   const stationName: string = configStationName || "Station";
   const avatarInitial: string = (displayName || "A").slice(0, 1).toUpperCase();
 
-  return (
-    <Group
-      h="100%"
-      w="100%"
-      justify="space-between"
-      wrap="nowrap"
-      align="center"
-    >
-      {/* Left side */}
-      <Group gap="sm" wrap="nowrap" align="center" style={{ minWidth: 0 }}>
-        {dashboard && <>
-          <ActionIcon variant="light" color="orange" onClick={onToggleNavbar} aria-label="Toggle navigation"><IconMenu2 size={18}/></ActionIcon>
-          <div className="pos-title">Dashboard Overview<small>{new Date().toLocaleDateString('en-GB',{ day:'numeric',month:'long',year:'numeric' })}</small></div>
-        </>}
-        {onToggleNavbar && !dashboard && (
-          <ActionIcon
-            variant="subtle"
-            radius="md"
-            size={36}
-            onClick={onToggleNavbar}
-            aria-label="Toggle navigation"
-            styles={{
-              root: {
-                border: "1px solid var(--grey-200)",
-                background: "var(--grey-50)",
-                color: "var(--grey-600)",
-                "&:hover": { background: "var(--grey-100)" },
-              },
-            }}
-          >
-            <IconMenu2 size={18} />
-          </ActionIcon>
-        )}
-
-        {(session.data?.stations.length??0)>1 ? <StationSelector/> : !dashboard && <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
-          <IconMapPin size={forecourt ? 34 : 22} color="var(--brand-magenta, #e6006d)" />
-          <Box style={{ minWidth: 0 }}>
-            <Text size={forecourt ? "lg" : "sm"} fw={700} truncate>{stationName}</Text>
-            <Text size="xs" c="dimmed" visibleFrom="sm">Station operations</Text>
-          </Box>
-          <IconChevronDown size={14} color="#7b8498" />
-        </Group>}
-
-        {/* Banner (optional) */}
-        {showBanner && (
-          <Box
-            px="md"
-            py={10}
-            visibleFrom="sm"
-            style={{
-              background: "var(--fuel-orange-light)",
-              border: "1px solid rgba(249, 115, 22, 0.2)",
-              borderRadius: 10,
-              minWidth: 0,
-            }}
-          >
-            <Text fw={800} c="var(--fuel-orange-deep)" truncate>
-              {bannerText}
-            </Text>
-          </Box>
-        )}
-      </Group>
-
-      {dashboard && <Autocomplete className="pos-search" aria-label="Search sales operations"
-        leftSection={<IconSearch size={18}/>} placeholder="Search sales operations" radius="xl" size="md"
-        variant="filled" data={operations.filter(item=>allows(item.path)).map(item => item.label)} onOptionSubmit={label => {
-          const item = operations.find(entry => entry.label === label);
-          if (item && allows(item.path)) navigate(item.path);
-        }} />}
-      {/* Right side */}
-      <Group gap="xs" wrap="nowrap" align="center">
-        {!managingRfid && can('shifts.close') && <Button color="#087873" className="end-shift-button" radius="xl"
-          leftSection={<IconClockStop size={18}/>} onClick={()=>setEnding(true)}>End Shift</Button>}
-        {can('shifts.view') && <ShiftReminderButton hasBell={can('security.view')}/>}
-        {ending && can('shifts.close') && <React.Suspense fallback={null}><EndShift onClose={()=>setEnding(false)}/></React.Suspense>}
-        {!dashboard && (!forecourt || showClock) && (
-        <Badge
-          size="lg"
-          radius="md"
-          visibleFrom="xs"
-          styles={{
-            root: {
-              height: 36,
-              fontWeight: 600,
-              letterSpacing: 0.3,
-              paddingInline: showClock ? 6 : 14,
-              display: "flex",
-              alignItems: "center",
-              background: showClock ? "transparent" : "var(--grey-50)",
-              color: showClock ? "#111429" : "var(--grey-700)",
-              border: showClock ? "1px solid transparent" : "1px solid var(--grey-200)",
-            },
-          }}
-        >
-          {timeText}
-        </Badge>)}
-
-        {/* Backend status indicator */}
-        <Box visibleFrom="sm">
-          <BackendStatusIndicator dashboard={dashboard || forecourt} />
-        </Box>
-
-        {/* Language switcher */}
-        <Popover
+  const [tools,setTools]=React.useState(false);
+  const language=<Popover
           opened={langPopoverOpened}
           onChange={setLangPopoverOpened}
           position="bottom-end"
@@ -226,7 +124,7 @@ export default function BackofficeHeader({
               radius="md"
               size={36}
               onClick={() => setLangPopoverOpened((o) => !o)}
-              aria-label="Switch language"
+              aria-label={uiText('ui.Switch_language')}
               title={currentLangOption.nativeLabel}
               styles={{
                 root: {
@@ -241,7 +139,7 @@ export default function BackofficeHeader({
             </ActionIcon>
           </Popover.Target>
 
-          <Popover.Dropdown p="xs">
+          <Popover.Dropdown p="xs" style={{maxHeight:"65dvh",overflowY:"auto"}}>
             <Text size="xs" fw={600} c="dimmed" px={4} pb={6} tt="uppercase" style={{ letterSpacing: 0.5 }}>
               {t('header.language', 'Language')}
             </Text>
@@ -250,9 +148,9 @@ export default function BackofficeHeader({
                 const isActive = currentLang === option.value;
                 return (
                   <UnstyledButton
-                    key={option.value}
+                    key={option.value} data-lang={option.value} aria-pressed={isActive}
                     onClick={() => {
-                      i18n.changeLanguage(option.value);
+                      if(!setProfileLanguage(option.value)) notifications.show({color:'orange',message:uiText('ui.Unable_to_save_language_on_this_device')});
                       setLangPopoverOpened(false);
                     }}
                     style={{
@@ -266,15 +164,9 @@ export default function BackofficeHeader({
                   >
                     <Group gap="sm" justify="space-between" wrap="nowrap">
                       <Group gap="xs" wrap="nowrap">
-                        <Text size="md" lh={1}>
-                          {option.value === "en" && "🇬🇧"}
-                          {option.value === "fr" && "🇫🇷"}
-                          {option.value === "pt" && "🇧🇷"}
-                          {option.value === "es" && "🇪🇸"}
-                          {option.value === "sw" && "🇰🇪"}
-                        </Text>
+                        <Text size="xs" fw={700} c="dimmed" w={30}>{option.value.toUpperCase()}</Text>
                         <Text size="sm" fw={isActive ? 600 : 400} c={isActive ? "var(--brand-green)" : "var(--grey-700)"}>
-                          {option.nativeLabel}
+                          <bdi lang={option.value}>{option.nativeLabel}</bdi>
                         </Text>
                       </Group>
                       {isActive && (
@@ -288,10 +180,79 @@ export default function BackofficeHeader({
               })}
             </Stack>
           </Popover.Dropdown>
+        </Popover>;
+  const endShift = onEndShift ?? (()=>setEnding(true));
+
+  return (
+    <header className="station-topbar no-print">
+    <Group className="station-header" h="100%" w="100%" justify="space-between" wrap="nowrap">
+      <Group className="station-header-left" wrap="nowrap">
+        <ActionIcon variant="subtle" aria-label={uiText('ui.Toggle_navigation')} onClick={onToggleNavbar}>
+          <IconMenu2/>
+        </ActionIcon>
+        {!navigationLocked && (session.data?.stations.length??0)>1 ? <StationSelector/> :
+          <Popover position="bottom-start" shadow="md" width={270}>
+            <Popover.Target>
+              <button type="button" className="bo-station" title={stationName}>
+                <IconMapPin/><span>{stationName}</span><IconChevronDown/>
+              </button>
+            </Popover.Target>
+            <Popover.Dropdown>
+              <Stack gap="xs">
+                <Text fw={700}>{stationName}</Text>
+                <Text size="sm">{new Date().toLocaleDateString('en-GB',{dateStyle:'long'})} · {timeText}</Text>
+                <BackendStatusIndicator dashboard/>
+              </Stack>
+            </Popover.Dropdown>
+          </Popover>}
+      </Group>
+      <Group className="station-header-actions" wrap="nowrap">
+        {can('shifts.close') && <Button color="#c90049" className="end-shift-button" radius="xl"
+          leftSection={<IconClockStop size={18}/>} onClick={endShift}>{uiText('shifts.endShift')}</Button>}
+        {ending && can('shifts.close') && <React.Suspense fallback={null}><EndShift onClose={()=>setEnding(false)}/></React.Suspense>}
+        {(can('security.view') || can('shifts.view')) && <StationNotifications
+          showBell={can('security.view')} navigationLocked={navigationLocked}/>}
+        <Popover position="bottom-end" shadow="md" width={300}>
+          <Popover.Target>
+            <ActionIcon variant="subtle" aria-label={dashboard?uiText('ui.Dashboard_help'):uiText('ui.Help')} title={uiText('ui.Help')}><IconHelpCircle/></ActionIcon>
+          </Popover.Target>
+          <Popover.Dropdown>
+            <Stack gap="xs">
+              {dashboard ? <>
+                <Text fw={700}>{uiText('ui.Business_overview')}</Text>
+                <Text size="sm">{uiText('ui.Choose_a_sales_period_to_update_revenue_volume_and_activity_Pump')}</Text>
+                <Text size="sm">{uiText('ui.Use_Customize_to_choose_your_panels_Use_the_arrows_in_the_sideba')}</Text>
+              </> : <>
+                <Text fw={700}>{onEndShift ? uiText('nav.posTerminal') : uiText('ui.Station_help')}</Text>
+                <Text size="sm">{onEndShift
+                  ? uiText('ui.Open_the_menu_for_cashier_details_and_register_actions_Hold_or_f')
+                  : uiText('ui.Open_the_menu_to_browse_pages_Select_the_station_name_for_statio')}</Text>
+                <Text size="sm">{uiText('ui.Use_the_gear_to_check_the_connection_change_language_or_find_sta')}</Text>
+              </>}
+              {canNavigate(paths.support)&&<Button color="#c70049" onClick={()=>navigate(paths.support)}>{uiText('ui.Support_User_Manual')}</Button>}
+              {canNavigate(paths.smartQuestions)&&<Button variant="light" color="#c70049" onClick={()=>navigate(paths.smartQuestions)}>{uiText('ui.Smart_Questions')}</Button>}
+            </Stack>
+          </Popover.Dropdown>
         </Popover>
-
-        {can('security.view')&&<StationBell dashboard={dashboard} />}
-
+        {language}
+        <ActionIcon variant="subtle" aria-label={uiText('ui.Station_settings_and_tools')} title={uiText('ui.Station_settings_and_tools')} onClick={()=>setTools(true)}><IconSettings/></ActionIcon>
+        <Modal centered opened={tools} onClose={()=>setTools(false)} title={<b>{uiText('ui.Station_settings_and_tools')}</b>}>
+          <Stack>
+            {navigationLocked ? <Text size="sm">{uiText('ui.Hold_or_finish_the_current_sale_before_switching_stations_or_ope')}</Text> :
+              <Autocomplete aria-label={uiText('ui.Search_sales_operations')}
+                leftSection={<IconSearch size={18}/>} placeholder={uiText('ui.Search_sales_operations')} radius="xl" size="md"
+                variant="filled" data={operations.filter(item=>allows(item.path)).map(item => item.label)} onOptionSubmit={label => {
+                  const item = operations.find(entry => entry.label === label);
+                  if (item && canNavigate(item.path)){setTools(false);navigate(item.path)}
+                }} />}
+            <Group justify="space-between"><Text>{new Date().toLocaleDateString('en-GB',{dateStyle:'long'})}</Text><Text>{timeText}</Text></Group>
+            <BackendStatusIndicator dashboard/>
+            {can('shifts.view')&&<ShiftReminderButton/>}
+            {canNavigate(paths.documentDesign)&&<Button variant="light" color="pink" leftSection={<IconFilePencil size={18}/>}
+              onClick={()=>{setTools(false);navigate(paths.documentDesign)}}>{t('nav.documentDesign')}</Button>}
+            {canNavigate(paths.settings)&&<Button color="#c70049" onClick={()=>{setTools(false);navigate(paths.settings)}}>{uiText('ui.Open_settings')}</Button>}
+          </Stack>
+        </Modal>
         <Popover
           opened={userPopoverOpened}
           onChange={setUserPopoverOpened}
@@ -301,29 +262,13 @@ export default function BackofficeHeader({
         >
           <Popover.Target>
             <UnstyledButton
-              aria-label="User menu"
+              aria-label={uiText('ui.User_menu')}
               onClick={() => setUserPopoverOpened((o) => !o)}
-              style={{
-                width: "auto",
-                minWidth: 40,
-                height: 36,
-                padding: "0 6px",
-                borderRadius: 18,
-                display: "flex",
-                alignItems: "center",
-                border: "1px solid var(--grey-200)",
-                background: "var(--grey-50)",
-              }}
+              className="station-profile"
             >
-              <Group gap={8} wrap="nowrap" visibleFrom="sm">
-                <Avatar radius="xl" color="pink" size={30}>{avatarInitial}</Avatar>
-                <Box ta="left">
-                  <Text size={dashboard || forecourt ? "md" : "xs"} fw={700} lh={1.2}>{displayName}</Text>
-                  <Text size="xs" c="dimmed" lh={1.2}>{roleLabel}</Text>
-                </Box>
-                <IconChevronDown size={14} color="#7b8498" />
-              </Group>
-              <Avatar radius="xl" color="pink" size={30} hiddenFrom="sm">{avatarInitial}</Avatar>
+              <Avatar radius="xl" color="pink" size={32}>{avatarInitial}</Avatar>
+              <span className="station-user-label">{displayName}</span>
+              <IconChevronDown size={14} />
             </UnstyledButton>
           </Popover.Target>
 
@@ -334,9 +279,11 @@ export default function BackofficeHeader({
             <Text c="dimmed" size="xs">
               {roleLabel}
             </Text>
+            {accountActions && <Stack gap="xs" mt="sm" onClick={()=>setUserPopoverOpened(false)}>{accountActions}</Stack>}
           </Popover.Dropdown>
         </Popover>
       </Group>
     </Group>
+    </header>
   );
 }

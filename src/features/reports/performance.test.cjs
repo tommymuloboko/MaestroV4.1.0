@@ -11,8 +11,13 @@ const { outputText } = ts.transpileModule(source, {compilerOptions:{
   module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022, jsx:ts.JsxEmit.ReactJSX,
 }});
 const dashboard = {};
-new Function('exports','require',outputText)(dashboard,id=>id==='@/lib/utils/money'
-  ? {formatMoney:String,formatVolume:String} : require(id));
+const catalog={exports:{}};
+const compiled=require('esbuild').buildSync({entryPoints:[join(__dirname,'../../lib/catalog.ts')],platform:'node',bundle:true,write:false});
+new Function('module',compiled.outputFiles[0].text)(catalog);
+new Function('exports','require',outputText)(dashboard,id=>id==='@/lib/i18n'
+  ? {useUiLanguage:()=>'en',uiText:key=>catalog.exports.english[key]} : id==='@/lib/utils/money'
+  ? {formatMoney:String,formatVolume:String} : id==='@/config/stationDefaults'
+  ? {defaultCurrency:require('../../../server/access/countryProfiles.json').ZM.currency} : require(id));
 
 function render(names) {
   const rows=names.map((attendant_name,i)=>({attendant_name,total_amount:100-i,
@@ -37,4 +42,12 @@ test('the podium does not invent missing places',()=>{
   assert.equal((render(['First']).match(/class="ap-cup"/g)||[]).length,1);
   assert.match(render(['Unassigned']),/No identified attendants/);
   assert.doesNotMatch(render([]),/ap-podium/);
+});
+
+test('sales share names the only remaining attendant and groups multiple remaining rows',()=>{
+  const five=['First','Second','Third','Fourth','Fifth'];
+  const html=render([...five,'Sixth']);
+  assert.match(html,/title="Sixth">Sixth<\/span><span>16\.2%<\/span><b>95<\/b>/);
+  assert.doesNotMatch(html,/Others \(1\)/);
+  assert.match(render([...five,'Sixth','Seventh']),/Others \(2\)<\/span><span>27\.8%<\/span><b>189<\/b>/);
 });

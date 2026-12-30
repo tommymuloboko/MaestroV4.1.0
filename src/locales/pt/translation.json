@@ -1,5 +1,12 @@
 {
   "nav": {
+    "support": "Suporte",
+    "documentDesign": "Design de documentos",
+    "operations": "Operações",
+    "stockProcurement": "Estoque e compras",
+    "fuelManagement": "Gestão de combustível",
+    "financeReports": "Finanças e relatórios",
+    "system": "Sistema",
     "menu": "Menu",
     "dashboard": "Painel",
     "pos": "Ponto de Venda",
@@ -13,7 +20,7 @@
     "tankMonitoring": "Monitoramento de Tanques",
     "tankOverview": "Visão Geral dos Tanques",
     "fuelDeliveries": "Entregas de Combustível",
-    "bySureWorkflow": "Fluxo Maestro bySure",
+    "bySureWorkflow": "Registo de entregas",
     "stationShifts": "Turnos da Estação",
     "creditCustomers": "Clientes a Crédito",
     "expenses": "Despesas",
@@ -37,7 +44,6 @@
     "offlineSales": "Vendas Offline",
     "exceptionReports": "Relatórios de Exceção",
     "tankVsPumpVariance": "Variação Tanque vs Bomba",
-    "generalMaestroReports": "Relatórios Gerais Maestro",
     "management": "Gerenciamento",
     "attendants": "Atendentes",
     "rfidTags": "Etiquetas RFID",
@@ -418,9 +424,9 @@
     "colDepositedBy": "Depositado Por",
     "colAmount": "Valor",
     "colDenomination": "Denominação",
-    "colValue": "Valor (ZMW)",
+    "colValue": "Valor ({{currency}})",
     "colCountedQty": "Qtd Contada",
-    "colTotal": "Total (ZMW)",
+    "colTotal": "Total ({{currency}})",
     "subtotalNotes": "Subtotal - Cédulas",
     "grandTotal": "Total Geral (Caixa Contado)",
     "varianceLabel": "Variância vs Caixa Esperado",
@@ -446,7 +452,10 @@
     "salesBreakdown": "Detalhamento de Vendas do Turno",
     "backToCount": "Voltar à Contagem",
     "confirmDeposit": "Confirmar e Registrar Depósito",
-    "cashCountTitle": "TABELA DE CONTAGEM DE CAIXA (ZMW)"
+    "countCaption": "Conte o dinheiro do turno, confira o valor esperado e prepare o depósito bancário.",
+    "reconciliationSummary": "Resumo da reconciliação",
+    "coins": "Moedas e outros valores",
+    "cashCountTitle": "Contagem de caixa ({{currency}})"
   },
   "dashboard": {
     "title": "Painel",

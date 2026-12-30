@@ -1,3 +1,4 @@
+import { uiText } from '@/lib/i18n';
 /**
  * ErrorBoundary - Custom error boundary for better UX on errors.
  */
@@ -53,12 +54,8 @@ export class ErrorBoundary extends Component<Props, State> {
               </ThemeIcon>
 
               <Stack align="center" gap={4}>
-                <Title order={3} ta="center">
-                  Something went wrong
-                </Title>
-                <Text c="dimmed" size="sm" ta="center">
-                  An unexpected error occurred. Please try refreshing the page.
-                </Text>
+                <Title order={3} ta="center">{uiText('ui.Something_went_wrong')}</Title>
+                <Text c="dimmed" size="sm" ta="center">{uiText('ui.An_unexpected_error_occurred_Please_try_refreshing_the_page')}</Text>
               </Stack>
 
               {this.state.error && (
@@ -81,17 +78,13 @@ export class ErrorBoundary extends Component<Props, State> {
                   onClick={this.handleReload}
                   variant="filled"
                   color="brand"
-                >
-                  Refresh Page
-                </Button>
+                >{uiText('ui.Refresh_Page')}</Button>
                 <Button
                   leftSection={<IconHome size={16} />}
                   onClick={this.handleGoHome}
                   variant="light"
                   color="gray"
-                >
-                  Go to Dashboard
-                </Button>
+                >{uiText('ui.Go_to_Dashboard')}</Button>
               </Group>
             </Stack>
           </Paper>

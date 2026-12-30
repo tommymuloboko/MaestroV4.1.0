@@ -1,5 +1,8 @@
+import { appendReportTotals } from '../reportLanguage';
+import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { GradeDisclosure } from '../components/GradeTotals';
-import { gradeTotals,appendTotals } from '../gradeTotals';
+import { gradeTotals } from '../gradeTotals';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -173,7 +176,7 @@ export function PumpTotalsReport() {
         trigger: 'item',
         formatter: (p: unknown) => {
           const params = p as { name: string; value: number; percent: number };
-          return `<b>${params.name}</b><br/>Sales: K${params.value.toLocaleString()}<br/>Share: ${params.percent}%`;
+          return `<b>${params.name}</b><br/>Sales: ${stationCurrency.symbol}${params.value.toLocaleString()}<br/>Share: ${params.percent}%`;
         },
       },
       legend: { bottom: 0, textStyle: { color: '#94a3b8', fontSize: 12 } },
@@ -231,7 +234,7 @@ export function PumpTotalsReport() {
       },
       series: [
         {
-          name: 'Sales (K)',
+          name: `Sales (${stationCurrency.symbol})`,
           type: 'bar',
           data: amounts,
           barMaxWidth: 28,
@@ -256,7 +259,7 @@ export function PumpTotalsReport() {
 
   const handleExportCsv = () => {
     const totals=gradeTotals(data.map(t=>({fuel_grade:t.FuelGradeName,volume:t.Volume,amount:t.Amount})));
-    downloadCsv(appendTotals(generateCsv(data, [
+    downloadCsv(appendReportTotals(generateCsv(data, [
         { header: 'Date/Time', accessor: (r) => r.DateTime },
         { header: 'Pump', accessor: (r) => r.Pump },
         { header: 'Nozzle', accessor: (r) => r.Nozzle },
@@ -286,9 +289,7 @@ export function PumpTotalsReport() {
         />
         <DateRangePicker value={dateRange} onChange={setDateRange} label={t('reports.period')} />
         {data.length > 0 && (
-          <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>
-            Export CSV
-          </Button>
+          <Button variant="light" size="sm" leftSection={<IconDownload size={16} />} onClick={handleExportCsv}>{uiText('reports.exportCsv')}</Button>
         )}
       </Group>
 
@@ -335,7 +336,7 @@ export function PumpTotalsReport() {
 
               {/* Fuel grade breakdown cards */}
               {summary.byFuel.size > 0 && (
-                <GradeDisclosure title="Totals per grade">
+                <GradeDisclosure title={uiText('ui.Totals_per_grade')}>
                   <Group gap="md" wrap="wrap">
                     {[...summary.byFuel.entries()].map(([fuel, totals]) => (
                       <Paper key={fuel} p="sm" radius="md" withBorder style={{ flex: 1, minWidth: 160 }}>
@@ -346,7 +347,7 @@ export function PumpTotalsReport() {
                           <Text size="xs" tt="uppercase" fw={700} c="dimmed">{fuel}</Text>
                         </Group>
                         <Text size="lg" fw={700}>{formatVolume(totals.volume)}</Text>
-                        <Text size="xs" c="dimmed">{formatMoney(totals.amount)} · {totals.count} txns</Text>
+                        <Text size="xs" c="dimmed">{formatMoney(totals.amount)} · {totals.count}{' ' + uiText('ui.txns')}</Text>
                       </Paper>
                     ))}
                   </Group>
@@ -356,11 +357,11 @@ export function PumpTotalsReport() {
               {/* Charts row */}
               <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
                 <Paper p="md" radius="md" withBorder>
-                  <Text size="sm" fw={700} mb="sm">Sales by Fuel Grade</Text>
+                  <Text size="sm" fw={700} mb="sm">{uiText('reports.dailySales.salesByFuelGrade')}</Text>
                   <EChart option={pieOption} height={280} loading={isLoading} />
                 </Paper>
                 <Paper p="md" radius="md" withBorder>
-                  <Text size="sm" fw={700} mb="sm">Sales by Pump</Text>
+                  <Text size="sm" fw={700} mb="sm">{uiText('ui.Sales_by_Pump')}</Text>
                   <EChart option={barOption} height={280} loading={isLoading} />
                 </Paper>
               </SimpleGrid>
@@ -387,7 +388,7 @@ export function PumpTotalsReport() {
                       <Table.Th ta="right">{t('reports.pumpTotals.volumeL')}</Table.Th>
                       <Table.Th ta="right">{t('reports.pumpTotals.pricePerL')}</Table.Th>
                       <Table.Th ta="right">{t('common.amount')}</Table.Th>
-                      <Table.Th ta="right">Totalizer</Table.Th>
+                      <Table.Th ta="right">{uiText('ui.Totalizer')}</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -404,7 +405,7 @@ export function PumpTotalsReport() {
                         <Table.Td>
                           <Group gap={6} wrap="nowrap">
                             <IconGasStation size={14} />
-                            <Text size="sm" fw={600}>Pump {tx.Pump}</Text>
+                            <Text size="sm" fw={600}>{uiText('common.pump') + ' '}{tx.Pump}</Text>
                           </Group>
                         </Table.Td>
                         <Table.Td>

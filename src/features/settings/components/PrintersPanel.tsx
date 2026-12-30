@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { Stack, Select, Button, Text, Alert, Paper, Group, SimpleGrid, ThemeIcon, Divider } from '@mantine/core';
 import { IconPrinter, IconInfoCircle, IconRefresh, IconDeviceFloppy, IconTestPipe, IconCheck } from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -6,6 +7,7 @@ import { getAvailablePrinters } from '@/lib/utils/print';
 import { getSetting, setSetting } from '@/lib/storage/settings';
 
 export function PrintersPanel() {
+  useUiLanguage();
   const [defaultPrinter, setDefaultPrinter] = useState<string | null>(
     () => getSetting<string | null>('printer_default', null)
   );
@@ -31,9 +33,7 @@ export function PrintersPanel() {
 
   return (
     <Stack gap="lg">
-      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">
-        Configure printers for reports and receipts. Printer selection requires desktop app integration.
-      </Alert>
+      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">{uiText('ui.Configure_printers_for_reports_and_receipts_Printer_selection_re')}</Alert>
 
       <Group justify="flex-end">
         <Button
@@ -42,9 +42,7 @@ export function PrintersPanel() {
           leftSection={<IconRefresh size={14} />}
           onClick={handleRefresh}
           loading={isRefreshing}
-        >
-          Refresh Printers
-        </Button>
+        >{uiText('settings.printersPanel.refreshPrinters')}</Button>
       </Group>
 
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
@@ -54,12 +52,12 @@ export function PrintersPanel() {
               <ThemeIcon size={32} radius="md" color="blue" variant="light">
                 <IconPrinter size={16} stroke={1.5} />
               </ThemeIcon>
-              <Text fw={600} size="sm">Default Printer</Text>
+              <Text fw={600} size="sm">{uiText('settings.printersPanel.defaultPrinter')}</Text>
             </Group>
 
             <Select
-              description="Used for reports and general printing"
-              placeholder="Select printer"
+              description={uiText('settings.printersPanel.defaultPrinterDesc')}
+              placeholder={uiText('ui.Select_printer')}
               data={availablePrinters}
               value={defaultPrinter}
               onChange={setDefaultPrinter}
@@ -71,9 +69,7 @@ export function PrintersPanel() {
               variant="light"
               leftSection={<IconTestPipe size={14} />}
               disabled={!defaultPrinter}
-            >
-              Test Print
-            </Button>
+            >{uiText('settings.printersPanel.testPrint')}</Button>
           </Stack>
         </Paper>
 
@@ -83,12 +79,12 @@ export function PrintersPanel() {
               <ThemeIcon size={32} radius="md" color="orange" variant="light">
                 <IconPrinter size={16} stroke={1.5} />
               </ThemeIcon>
-              <Text fw={600} size="sm">Receipt Printer</Text>
+              <Text fw={600} size="sm">{uiText('settings.printersPanel.receiptPrinter')}</Text>
             </Group>
 
             <Select
-              description="Used for transaction receipts"
-              placeholder="Select printer"
+              description={uiText('settings.printersPanel.receiptPrinterDesc')}
+              placeholder={uiText('ui.Select_printer')}
               data={availablePrinters}
               value={receiptPrinter}
               onChange={setReceiptPrinter}
@@ -100,9 +96,7 @@ export function PrintersPanel() {
               variant="light"
               leftSection={<IconTestPipe size={14} />}
               disabled={!receiptPrinter}
-            >
-              Test Print
-            </Button>
+            >{uiText('settings.printersPanel.testPrint')}</Button>
           </Stack>
         </Paper>
       </SimpleGrid>
@@ -118,14 +112,12 @@ export function PrintersPanel() {
             setSetting('printer_receipt', receiptPrinter);
             notifications.show({
               color: 'green',
-              title: 'Printer settings saved',
-              message: 'Default and receipt printer preferences were updated.',
+              title: uiText('ui.Printer_settings_saved'),
+              message: uiText('ui.Default_and_receipt_printer_preferences_were_updated'),
               icon: <IconCheck size={16} />,
             });
           }}
-        >
-          Save Printer Settings
-        </Button>
+        >{uiText('settings.printersPanel.saveSettings')}</Button>
       </Group>
     </Stack>
   );

@@ -1,9 +1,12 @@
+import { reportNote } from '../reportLanguage';
+﻿import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {reportStart} from '../smartReportSearch';
 import { GradeTotals } from '../components/GradeTotals';
 import { gradeTotals } from '../gradeTotals';
 import { ReportPeriod } from '../components/ReportPeriod';
 import { type Range, inPeriod, periodLabel } from '../fuelData';
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Alert, Loader } from '@mantine/core';
@@ -11,12 +14,15 @@ import { useAuth } from '@/hooks/useAuth';
 import { useStationConfig } from '@/hooks/useStationConfig';
 import { getStoredStationId } from '@/lib/storage/secureStore';
 import { getLocalDayKey } from '@/lib/utils/dayKey';
+import {readSales} from '@/features/shifts/api/stationShifts.hooks';
 import { getShiftSummary, getShiftPtsSales } from '@/features/shifts/api/stationShifts.api';
 import type { XReadReport } from '@/features/shifts/screens/ShiftCashupScreen';
-import { isUnclosed, shiftSheet, stamp, type CashBook, type ShiftData } from '../shiftData';
+import { isUnclosed, xReadData, shiftSheet, stamp, type CashBook, type ShiftData } from '../shiftData';
 import type { ShiftReport } from '../shiftLibrary';
 import { ReportActions, ReportTable } from '../components/FuelReportParts';
 import { ShiftCashRecords } from '../components/ShiftCashRecords';
+import {useShiftOpeners} from '@/features/shifts/model/useShiftOpeners';
+import {shiftLabels} from '@/features/shifts/model/shiftLabels';
 import { stationShifts } from '../stationShifts';
 import './fuelReports.css';
 
@@ -26,6 +32,7 @@ function read<T>(key:string):T|undefined {
 }
 
 export function ShiftReportScreen({report}:{report:ShiftReport}) {
+  useUiLanguage();
   const {slug,title,description}=report;
   const {user}=useAuth();
   const {stationName}=useStationConfig();
@@ -60,10 +67,7 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
     enabled:!unclosed,
     refetchInterval:current?30000:false as const,
     queryFn:async():Promise<ShiftData>=>{
-      if(current) {
-        const sales=await getShiftPtsSales(shift.id);
-        return {shift,book:{movements:[]},livePumps:sales.pump_totals,sales:sales.transactions};
-      }
+      if(current)return xReadData(shift,readSales);
       const book=read<CashBook>(bookKey(shift.id))??{movements:[]};
       const bank=read<{counts:Record<string,number>}>('maestro_banking_count_'+shift.id);
       if(!book.counts && bank?.counts) book.counts=bank.counts;
@@ -81,7 +85,9 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
     results.flatMap(result=>result.data?[result.data]:[]);
   const loading=shifts.isLoading || results.some(r=>r.isLoading);
   const failed=shifts.isError || results.some(r=>r.isError);
-  const sheet=shiftSheet(slug,details);
+  const openedBy=useShiftOpeners(unclosed?selected:[]);
+  const label=shiftLabels(shifts.data??[]);
+  const sheet=shiftSheet(slug,details,label,openedBy);
   const gradeSummary=gradeTotals(details.flatMap(d=>{
     const pumps=d.livePumps??d.summary?.pts_totals_per_pump??[];
     const count=pumps.reduce((n,p)=>n+Number(p.txn_count),0);
@@ -107,31 +113,31 @@ export function ShiftReportScreen({report}:{report:ShiftReport}) {
   };
   return <div id="report-content" className="fuel-reports">
     <div className="fr-head">
-      <div><Link className="no-print" to={'/reports?library=shifts&day='+day}>← Shift &amp; Cashier Reports</Link>
-        <h1>{title}</h1>{daily&&<Link className="no-print" to={'/run-day-end?day='+day}>Run Day End → </Link>}<span>{description}</span></div>
+      <div><Link className="no-print" to={'/reports?library=shifts&day='+day}>{uiText('ui.Shift_Cashier_Reports')}</Link>
+        <h1>{uiLabel(title)}</h1>{daily&&<Link className="no-print" to={'/run-day-end?day='+day}>{uiText('ui.Run_Day_End_2') + ' '}</Link>}<span>{uiLabel(description)}</span></div>
       <div className="fr-tools no-print"><ReportActions title={title} totals={[gradeSummary]} disabled={!ready} file={slug+'_'+(current||unclosed?today:day)}
         sheet={{headers:['Station','Scope',...sheet.headers],rows:sheet.rows.map(row=>[stationName,scope,...row])}}/></div>
     </div>
     <div className="fr-tools fr-box no-print">
-      <ReportPeriod empty={(current||unclosed)&&!filterStarts} label="Shift start" value={period} change={v=>{setPeriod(v);setFilterStarts(true);setShiftId('');setSaveError('');}}/>
-      {(current||unclosed)&&filterStarts&&<button onClick={()=>setFilterStarts(false)}>All dates</button>}
-      {!daily && !unclosed && !!eligible.length && <select aria-label="Shift" value={selectedId} onChange={e=>{setShiftId(e.target.value);setSaveError('');}}>
-        {eligible.map(s=><option key={s.id} value={s.id}>{stamp(s.start_datetime)} · {s.status} · {s.id}</option>)}
+      <ReportPeriod empty={(current||unclosed)&&!filterStarts} label={slug==='cash-variance'?uiText('ui.Date_Time_Range'):uiText('ui.Shift_start')} value={period} change={v=>{setPeriod(v);setFilterStarts(true);setShiftId('');setSaveError('');}}/>
+      {(current||unclosed)&&filterStarts&&<button onClick={()=>setFilterStarts(false)}>{uiText('ui.All_dates')}</button>}
+      {!daily && !unclosed && !!eligible.length && <select aria-label={uiText('ui.Shift')} value={selectedId} onChange={e=>{setShiftId(e.target.value);setSaveError('');}}>
+        {eligible.map(s=><option key={s.id} value={s.id}>{stamp(s.start_datetime)} · {s.status} · {label(s.id)}</option>)}
       </select>}
-      <button onClick={()=>{void shifts.refetch();setRevision(n=>n+1);}}>Refresh</button>
+      <button onClick={()=>{void shifts.refetch();setRevision(n=>n+1);}}>{uiText('common.refresh')}</button>
     </div>
-    {!station?<Alert color="orange">No station selected.</Alert>:loading?<Loader color="pink"/>:failed?
-      <Alert color="red">Could not load all shift records. Refresh to retry.</Alert>:<>
+    {!station?<Alert color="orange">{uiText('ui.No_station_selected')}</Alert>:loading?<Loader color="pink"/>:failed?
+      <Alert color="red">{current&&!shifts.isError?uiText('ui.Could_not_load_complete_pump_sales_for_this_shift_Refresh_to_ret'):uiText('ui.Could_not_load_all_shift_records_Refresh_to_retry')}</Alert>:<>
       {local && details[0] && <ShiftCashRecords key={details[0].shift.id} book={details[0].book} save={save}
         cashier={user?.name||user?.username||''} denominations={slug==='cash-denominations'} safeOnly={slug==='safe-drops'}/>}
       {saveError && <Alert color="red">{saveError}</Alert>}
       <section className="fr-box">
         <h2>{stationName} · {scope}</h2>
-        {selected.length===1 && <p>{stamp(selectedShift.start_datetime)} - {selectedShift.end_datetime?stamp(selectedShift.end_datetime):'Open'}</p>}
-        {sheet.note && <p>{sheet.note}</p>}
+        {selected.length===1 && <p>{stamp(selectedShift.start_datetime)} - {selectedShift.end_datetime?stamp(selectedShift.end_datetime):uiText('ui.Open')}</p>}
+        {sheet.note && <p>{reportNote(sheet.note??"")}</p>}
         <GradeTotals summary={gradeSummary}/>
-        {sheet.rows.length ? <><p>Amounts in ZMW · Volumes in litres</p><ReportTable sheet={sheet}/></> :
-          <p>{!eligible.length?(current?'No open shift.':unclosed?'No unclosed shifts.':slug==='z-read'?'No closed shifts started in this range.':'No shifts started in this range.'):'No records for this shift.'}</p>}
+        {sheet.rows.length ? <><p>{uiText('ui.Amounts_in') + ' '}{stationCurrency.code}{' ' + uiText('ui.Volumes_in_litres')}</p><ReportTable sheet={sheet}/></> :
+          <p>{!eligible.length?(current?uiText('ui.No_open_shift'):unclosed?uiText('ui.No_unclosed_shifts'):slug==='z-read'?uiText('ui.No_closed_shifts_started_in_this_range'):uiText('ui.No_shifts_started_in_this_range')):uiText('ui.No_records_for_this_shift')}</p>}
       </section>
     </>}
   </div>;

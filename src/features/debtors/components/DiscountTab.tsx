@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 /**
  * DiscountTab - Settlement and trade discounts.
  * Mirrors the Hipos "Discount" tab in Debtors Maintenance.
@@ -13,15 +14,16 @@ interface Props {
 }
 
 export function DiscountTab({ debtor, onChange, readOnly }: Props) {
+  useUiLanguage();
     return (
         <Grid gutter="xl">
             <Grid.Col span={{ base: 12, md: 6 }}>
                 {/* Settlement Discount */}
                 <Paper p="lg" withBorder radius="md">
-                    <Text fw={600} mb="md">Settlement Discount</Text>
+                    <Text fw={600} mb="md">{uiText('debtors.discount.settlementDiscount')}</Text>
                     <Stack gap="md">
                         <NumberInput
-                            label="Discount %"
+                            label={uiText('debtors.discount.discountPct')}
                             value={debtor.settlementDiscountPct}
                             onChange={(v) => onChange({ settlementDiscountPct: Number(v) || 0 })}
                             decimalScale={2}
@@ -32,7 +34,7 @@ export function DiscountTab({ debtor, onChange, readOnly }: Props) {
                             readOnly={readOnly}
                         />
                         <Select
-                            label="Terms"
+                            label={uiText('debtors.discount.terms')}
                             data={['Cash', 'COD', '7 Days', '14 Days', '30 Days']}
                             value={debtor.settlementTerms}
                             onChange={(v) => onChange({ settlementTerms: v ?? 'Cash' })}
@@ -45,10 +47,10 @@ export function DiscountTab({ debtor, onChange, readOnly }: Props) {
             <Grid.Col span={{ base: 12, md: 6 }}>
                 {/* Trade Discount */}
                 <Paper p="lg" withBorder radius="md">
-                    <Text fw={600} mb="md">Trade Discount</Text>
+                    <Text fw={600} mb="md">{uiText('debtors.discount.tradeDiscount')}</Text>
                     <Stack gap="md">
                         <Select
-                            label="Category"
+                            label={uiText('debtors.discount.category')}
                             data={[
                                 { value: 'Fleet', label: 'Fleet' },
                                 { value: 'Wholesale', label: 'Wholesale' },
@@ -58,11 +60,11 @@ export function DiscountTab({ debtor, onChange, readOnly }: Props) {
                             value={debtor.tradeDiscountCategory}
                             onChange={(v) => onChange({ tradeDiscountCategory: v ?? '' })}
                             clearable
-                            placeholder="Select category"
+                            placeholder={uiText('debtors.discount.selectCategory')}
                             readOnly={readOnly}
                         />
                         <NumberInput
-                            label="Discount %"
+                            label={uiText('debtors.discount.discountPct')}
                             value={debtor.tradeDiscountPct}
                             onChange={(v) => onChange({ tradeDiscountPct: Number(v) || 0 })}
                             decimalScale={2}
@@ -78,10 +80,7 @@ export function DiscountTab({ debtor, onChange, readOnly }: Props) {
 
             <Grid.Col span={12}>
                 <Divider />
-                <Text size="sm" c="dimmed" mt="sm">
-                    Settlement discounts are applied when payment is received within the specified terms.
-                    Trade discounts are applied automatically based on the debtor's category.
-                </Text>
+                <Text size="sm" c="dimmed" mt="sm">{uiText('debtors.discount.description')}</Text>
             </Grid.Col>
         </Grid>
     );

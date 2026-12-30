@@ -1,507 +1,253 @@
-/**
- * TagEnrollmentScreen - Register & assign RFID tags via a dedicated enrollment reader.
- *
- * Flow:
- *   1. Register the enrollment reader (IP + port)
- *   2. Cards scanned on the reader appear as "Pending" - not yet saved to DB
- *   3. Manager clicks "Register" to save, or "Dismiss" to discard
- *   4. Once registered, manager assigns the tag to an attendant
- */
+import { uiText } from '@/lib/i18n';
+import { useRef, useState } from 'react'
+import { Button, Group, Modal, Stack } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
+import { IconAlarm, IconCheck, IconChevronDown, IconCreditCard, IconInfoCircle, IconNotes,
+  IconTag, IconUser, IconUserCheck, IconUsers, IconUserX, IconX } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { env } from '@/config/env'
+import { api } from '@/lib/api/client'
+import { getStoredStationId, getStoredUser } from '@/lib/storage/secureStore'
+import { useAccess } from '@/features/access/useAccess'
+import { assignAttendantCard, cardIssue, inspectCard, numberOf, registerCard, usable, type CardSetup, type SetupProgress } from '@/features/access/employeeRfid'
+import { getRfidTags, unassignRfidTag, type RfidTagDto } from '@/features/rfidTags/api/rfidTags.api'
+import { useStationRfidTags } from '@/features/rfidTags/api/rfidTags.hooks'
+import { useDeleteTag, useDismissTag, useEnrollmentAttendants, useEnrollmentReader, usePendingTags } from '../api/enrollment.hooks'
+import { EnrollmentReader } from './EnrollmentReader'
+import { TagTime, TagRegister } from './TagRegister'
+import './tagEnrollment.css'
 
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-  Button,
-  Badge,
-  Group,
-  TextInput,
-  NumberInput,
-  Card,
-  Text,
-  Stack,
-  Select,
-  ActionIcon,
-  Tooltip,
-  Loader,
-  Alert,
-} from '@mantine/core';
-import {
-  IconPlug,
-  IconPlugOff,
-  IconTestPipe,
-  IconUserPlus,
-  IconX,
-  IconCheck,
-  IconInfoCircle,
-  IconTrash,
-} from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
-import { Screen } from '@/layouts/Screen';
-import { DataTable } from '@/components/common/DataTable';
-import {
-  useEnrollmentReader,
-  useScannedTags,
-  usePendingTags,
-  useEnrollmentAttendants,
-  useRegisterReader,
-  useRemoveReader,
-  useTestReader,
-  useRegisterTag,
-  useDismissTag,
-  useDeleteTag,
-  useAssignTag,
-  useUnassignTag,
-} from '../api/enrollment.hooks';
-
-function formatDateTime(iso: string | null): string {
-  if (!iso) return '-';
-  return new Date(iso).toLocaleString('en-ZM', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
+const blank = { number: '', attendantId: '', tagId: '', label: '', notes: '', scanned: false }
+const unassigned = 'leave-unassigned'
 
 export function TagEnrollmentScreen() {
-  const { t } = useTranslation();
-  // ─── Reader setup state ──────────────────────────────────
-  const [readerName, setReaderName] = useState('Enrollment Reader');
-  const [readerIp, setReaderIp] = useState('');
-  const [readerPort, setReaderPort] = useState<number>(8080);
+  const user = getStoredUser()
+  const station = user?.stationId || getStoredStationId() || ''
+  const company = user?.companyId || ''
+  return <Enrollment key={[env.apiUrl, company, station].join('/')} company={company} station={station}/>
+}
 
-  // ─── Queries ─────────────────────────────────────────────
-  const readerQuery = useEnrollmentReader();
-  const pendingQuery = usePendingTags();
-  const tagsQuery = useScannedTags();
-  const attendantsQuery = useEnrollmentAttendants();
+function Enrollment({ station, company }: { station: string, company: string }) {
+  const { t } = useTranslation()
+  const { can } = useAccess()
+  const manage = can('attendants.manage')
+  const enroll = manage || can('attendants.register')
+  const demo = document.documentElement.dataset.training === 'true'
+  const client = useQueryClient()
+  const reader = useEnrollmentReader()
+  const scans = usePendingTags()
+  const attendants = useEnrollmentAttendants()
+  const register = useStationRfidTags(company, station)
+  const dismiss = useDismissTag()
+  const remove = useDeleteTag()
+  const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState<RfidTagDto | null>(null)
+  const [draft, setDraft] = useState<typeof blank | null>(null)
+  const personField = useRef<HTMLSelectElement>(null)
+  const numberField = useRef<HTMLInputElement>(null)
 
-  // ─── Mutations ───────────────────────────────────────────
-  const registerReaderMut = useRegisterReader();
-  const removeMut = useRemoveReader();
-  const testMut = useTestReader();
-  const registerTagMut = useRegisterTag();
-  const dismissMut = useDismissTag();
-  const deleteTagMut = useDeleteTag();
-  const assignMut = useAssignTag();
-  const unassignMut = useUnassignTag();
+  const tags = register.data ?? []
+  const linked = tags.filter(tag => tag.attendant_id)
+  const assigned = new Set(linked.map(tag => tag.attendant_id))
+  const available = (attendants.data?.attendants ?? []).filter(a => !a.tag_number && !a.rfid_tag && !assigned.has(a.id))
+  const pending = (scans.data?.pending ?? []).filter(scan => scan.station_id === station && scan.company_id === company)
+  const cards = [
+    { title: t('enrollment.pendingScans'), value: scans.isSuccess ? pending.length : '—', icon: IconTag, color: 'pink' },
+    { title: 'Enrolled Tags', value: register.isSuccess ? tags.length : '—', icon: IconUserCheck, color: 'green' },
+    { title: 'Assigned Tags', value: register.isSuccess ? linked.length : '—', icon: IconUsers, color: 'orange' },
+    { title: 'Unassigned Tags', value: register.isSuccess ? tags.length - linked.length : '—', icon: IconUserX, color: 'purple' },
+  ]
+  // Only follow the first pending scan until the operator starts filling out the form.
+  const form = draft ?? (pending.length ? { ...blank, number: pending[0].tag_number, scanned: true } : blank)
+  const selected = tags.find(tag => String(tag.id) === form.tagId)
+  const existing = !!form.tagId
+  const readOnly = !enroll || (existing && (!selected || !usable(selected)))
+  const number = numberOf(form.number)
+  const duplicate = !existing && tags.some(tag => numberOf(tag.tag_number) === number)
+  const stale = form.scanned && !pending.some(scan => numberOf(scan.tag_number) === number)
+  const person = available.find(a => a.id === form.attendantId)
+  const leaveFree = !existing && form.attendantId === unassigned
+  const ready = !busy && !readOnly && !!number && !!station && !!company && !duplicate && !stale
+    && register.isSuccess && attendants.isSuccess && (!!person || leaveFree)
 
-  const reader = readerQuery.data?.reader ?? null;
-  const pending = pendingQuery.data?.pending ?? [];
-  const tags = tagsQuery.data?.tags ?? [];
-  const attendants = attendantsQuery.data?.attendants ?? [];
+  function openTag(tag: RfidTagDto | null) {
+    setDraft(tag ? { ...blank, number: tag.tag_number, tagId: String(tag.id), label: tag.label || '', notes: tag.notes || '' } : blank)
+    requestAnimationFrame(() => (tag && usable(tag) ? personField : numberField).current?.focus())
+  }
 
-  // Attendant options for the Select dropdown - show all, indicate if already tagged
-  const attendantOptions = attendants.map(a => ({
-    value: a.id,
-    label: a.rfid_tag ? `${a.full_name} (has tag)` : a.full_name,
-  }));
+  function openScan(tagNumber: string) {
+    if (!form.scanned || form.number !== tagNumber) setDraft({ ...blank, number: tagNumber, scanned: true })
+    else setDraft(form)
+    requestAnimationFrame(() => personField.current?.focus())
+  }
 
-  // Per-row assignment state
-  const [assignMap, setAssignMap] = useState<Record<string, string>>({});
-
-  // ─── Handlers ────────────────────────────────────────────
-
-  function handleRegisterReader() {
-    if (!readerIp.trim()) {
-      notifications.show({ title: 'Error', message: 'IP address is required', color: 'red' });
-      return;
+  async function perform(action: () => Promise<void>, success: string) {
+    if (busy) return
+    setBusy(true)
+    try {
+      await action()
+      notifications.show({ message: success, color: 'green' })
+    } catch (error) {
+      notifications.show({ message: error instanceof Error ? error.message : uiText('ui.Could_not_complete_the_tag_operation'), color: 'red' })
+    } finally {
+      await Promise.all(['attendants', 'rfidTags', 'enrollment', 'employee-card'].map(area =>
+        client.invalidateQueries({ queryKey: [area] })))
+      setBusy(false)
     }
-    registerReaderMut.mutate(
-      { reader_name: readerName, ip_address: readerIp.trim(), port: readerPort },
-      {
-        onSuccess: () =>
-          notifications.show({
-            title: 'Reader Registered',
-            message: `Enrollment reader at ${readerIp}:${readerPort}`,
-            color: 'green',
-          }),
-        onError: (err: any) =>
-          notifications.show({
-            title: 'Error',
-            message: err?.response?.data?.error || err.message,
-            color: 'red',
-          }),
-      }
-    );
   }
 
-  function handleRemove() {
-    removeMut.mutate(undefined, {
-      onSuccess: () =>
-        notifications.show({ title: 'Removed', message: 'Enrollment reader removed', color: 'orange' }),
-    });
-  }
-
-  function handleTest() {
-    const ip = reader?.ip_address || readerIp.trim();
-    const port = reader?.port || readerPort;
-    if (!ip) return;
-
-    testMut.mutate(
-      { ip_address: ip, port },
-      {
-        onSuccess: (res) => {
-          if (res.success) {
-            notifications.show({ title: 'Connection OK', message: `Reader at ${ip}:${port} is reachable`, color: 'green' });
-          } else {
-            notifications.show({ title: 'Connection Failed', message: res.error || 'Cannot reach reader', color: 'red' });
-          }
-        },
-      }
-    );
-  }
-
-  function handleRegisterTag(tagNumber: string) {
-    registerTagMut.mutate(
-      { tag_number: tagNumber },
-      {
-        onSuccess: () =>
-          notifications.show({ title: 'Registered', message: `Tag ${tagNumber} registered`, color: 'green' }),
-        onError: (err: any) =>
-          notifications.show({
-            title: 'Error',
-            message: err?.response?.data?.error || err.message,
-            color: 'red',
-          }),
-      }
-    );
-  }
-
-  function handleDismiss(tagNumber: string) {
-    dismissMut.mutate(
-      { tag_number: tagNumber },
-      {
-        onSuccess: () =>
-          notifications.show({ title: 'Dismissed', message: `Tag ${tagNumber} dismissed`, color: 'gray' }),
-      }
-    );
-  }
-
-  function handleDeleteTag(tagId: string) {
-    deleteTagMut.mutate(tagId, {
-      onSuccess: () =>
-        notifications.show({ title: 'Deleted', message: 'Tag removed', color: 'red' }),
-      onError: (err: any) =>
-        notifications.show({
-          title: 'Error',
-          message: err?.response?.data?.error || err.message,
-          color: 'red',
-        }),
-    });
-  }
-
-  function handleAssign(tagId: string) {
-    const attendantId = assignMap[tagId];
-    if (!attendantId) {
-      notifications.show({ title: 'Select attendant', message: 'Choose an attendant first', color: 'yellow' });
-      return;
+  function submit() {
+    if (!ready) return
+    const plan: CardSetup = {
+      station, company, number, tagId: form.tagId, label: form.label, notes: form.notes,
+      attendantId: person?.id || '', attendantName: person?.full_name || '',
+      phone: '', email: '', nrc: '', country: '',
+      source: existing ? 'registered' : form.scanned ? 'scan' : 'manual',
     }
-    assignMut.mutate(
-      { tag_id: tagId, attendant_id: attendantId },
-      {
-        onSuccess: (res) => {
-          notifications.show({ title: 'Assigned', message: res.tag?.tag_number + ' assigned', color: 'green' });
-          setAssignMap(prev => {
-            const next = { ...prev };
-            delete next[tagId];
-            return next;
-          });
-        },
-        onError: (err: any) =>
-          notifications.show({
-            title: 'Error',
-            message: err?.response?.data?.error || err.message,
-            color: 'red',
-          }),
+    void perform(async () => {
+      if (person) {
+        const progress: SetupProgress = {}
+        try {
+          await assignAttendantCard(plan, progress, person.full_name)
+        } catch (error) {
+          // Registration can succeed even when the following assignment fails.
+          if (progress.tagId) setDraft({ ...form, tagId: progress.tagId, scanned: false })
+          throw error
+        }
+      } else if (leaveFree) {
+        const issue = cardIssue(plan)
+        if (issue) throw Error(issue)
+        await inspectCard(plan)
+        await registerCard(plan)
       }
-    );
+      setDraft(null)
+    }, person ? number + ' assigned to ' + person.full_name + '.' : number + ' registered.')
   }
 
-  function handleUnassign(tagId: string) {
-    unassignMut.mutate(
-      { tag_id: tagId },
-      {
-        onSuccess: () =>
-          notifications.show({ title: 'Unassigned', message: 'Tag unassigned', color: 'orange' }),
-      }
-    );
+  function manageTag(tag: RfidTagDto) {
+    if (!manage) return
+    void perform(async () => {
+      const current = (await getRfidTags()).find(item => item.id === tag.id)
+      if (!current || current.attendant_id !== tag.attendant_id || current.tag_number !== tag.tag_number)
+        throw Error('This tag has changed. Review the latest assignment.')
+      if (tag.attendant_id) await unassignRfidTag(String(tag.id))
+      else await remove.mutateAsync(String(tag.id))
+      if (tag.id === selected?.id) setDraft(null)
+      setConfirm(null)
+    }, tag.attendant_id ? 'Tag unassigned.' : 'Tag deleted.')
   }
 
-  // ─── Render ──────────────────────────────────────────────
-
-  const unassignedCount = tags.filter(t => !t.attendant_id).length;
-  const assignedCount = tags.filter(t => !!t.attendant_id).length;
-
-  return (
-    <Screen title={t('enrollment.title')}>
-      {/* ─── Reader Setup Card ──────────────────────── */}
-      <Card withBorder mb="lg" p="md">
-        <Group justify="space-between" mb="sm">
-          <Text fw={600} size="lg">{t('enrollment.enrollmentReader')}</Text>
-          {reader ? (
-            <Badge
-              color={reader.connected ? 'green' : 'red'}
-              variant="light"
-              size="lg"
-            >
-              {reader.connected ? t('enrollment.connected') : t('enrollment.disconnected')}
-            </Badge>
-          ) : (
-            <Badge color="gray" variant="light" size="lg">{t('enrollment.notRegistered')}</Badge>
-          )}
+  return <div className="te-page">
+    <div className="te-title">
+      <svg aria-hidden="true" viewBox="0 0 64 56" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
+        <path d="M14 12H8a5 5 0 0 0-5 5v30a5 5 0 0 0 5 5h48a5 5 0 0 0 5-5V17a5 5 0 0 0-5-5h-6"/>
+        <path d="M19 8Q32-3 45 8M24 14Q32 7 40 14M29 20q3-3 6 0M23 27h18M32 27v10l4-5"/>
+      </svg>
+      <div><h1>{t('enrollment.title')}</h1><p>{uiText('ui.Scan_and_enroll_RFID_cards_for_attendants_and_system_access')}</p></div>
+    </div>
+    <EnrollmentReader manage={manage} demo={demo} query={reader}/>
+    <div className="te-info"><IconInfoCircle/>
+      <span>{uiText('ui.Tap_a_card_on_the_enrollment_reader_Choose') + ' '}<b>{uiText('rfidTags.registerModal.register')}</b>{' ' + uiText('ui.to_enter_its_details_or') + ' '}<b>{uiText('enrollment.dismiss')}</b>{' ' + uiText('ui.to_discard_the_scan')}</span>
+    </div>
+    <div className="te-metrics">
+      {cards.map(({ title, value, icon: Icon, color }) => <div key={color} className={'te-panel te-metric te-' + color}>
+        <span><Icon/></span><div><strong>{value}</strong>{title}</div>
+      </div>)}
+    </div>
+    <div className="te-work">
+      <section className="te-panel te-pending">
+        <div className="te-pending-head">
+          <h2><IconAlarm/>{t('enrollment.pendingScans')}</h2>
+          {demo && reader.data?.reader?.connected && enroll && scans.isSuccess && !pending.length ?
+            <button className="te-button te-outline" disabled={busy}
+              onClick={() => perform(async () => {
+                await api.post('/enrollment/simulate-scan', {})
+                if (!form.number && !form.attendantId && !form.label && !form.notes) setDraft(null)
+              }, 'Demo card scanned.')}>{uiText('ui.Simulate_scan')}</button> :
+            <span className="te-badge is-amber">{scans.isSuccess ? t('enrollment.awaitingApproval', { count: pending.length }) : '—'}</span>}
+        </div>
+        <div className="te-scroll">
+          <table className="plain-table">
+            <thead><tr><th>{t('enrollment.tagNumber')}</th><th>{t('enrollment.scannedAt')}</th><th>{t('enrollment.action')}</th></tr></thead>
+            <tbody>
+              {pending.map(scan => <tr key={scan.tag_number}>
+                <td><strong className="te-number"><IconTag/>{scan.tag_number}</strong></td>
+                <td><TagTime value={scan.scanned_at}/></td>
+                <td><div className="te-buttons">
+                  <button className="te-button te-green-button" disabled={!enroll || busy} onClick={() => openScan(scan.tag_number)}>
+                    <IconCheck/>{t('enrollment.register')}
+                  </button>
+                  <button className="te-button te-muted" disabled={!enroll || busy} onClick={() =>
+                    perform(async () => {
+                      await dismiss.mutateAsync({ tag_number: scan.tag_number })
+                      if (form.scanned && form.number === scan.tag_number) setDraft(null)
+                    }, 'Scan dismissed.')}>
+                    <IconX/>{t('enrollment.dismiss')}
+                  </button>
+                </div></td>
+              </tr>)}
+              {!pending.length && <tr><td colSpan={3} className="te-empty">
+                {scans.isError ? uiText('ui.Cannot_load_pending_scans') : scans.isLoading ? uiText('ui.Checking_for_scans') : uiText('ui.No_pending_scans')}
+              </td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <TagRegister tags={tags} selected={form.tagId} loading={register.isLoading} error={register.isError} busy={busy}
+        manage={manage} enroll={enroll} onOpen={openTag} onManage={setConfirm}/>
+      <form className="te-panel te-details" onSubmit={e => { e.preventDefault(); submit() }}>
+        <h2><IconCreditCard/>{existing ? readOnly ? uiText('ui.Tag_Details') : uiText('ui.Assign_Registered_Tag') : uiText('ui.Register_Tag_Details')}</h2>
+        <label>{t('enrollment.tagNumber')} <b>*</b>
+          <span className="te-field"><IconTag/>
+            <input ref={numberField} required maxLength={100} readOnly={existing || form.scanned || !enroll}
+              disabled={busy} value={form.number} placeholder={uiText('ui.Scan_or_enter_a_tag_number')}
+              onChange={e => setDraft({ ...form, number: e.target.value })}/>
+          </span>
+        </label>
+        <label>{readOnly ? uiText('settings.attendantsPanel.colAttendant') : <>{uiText('rfidTags.assignToAttendant') + ' '}<b>*</b></>}
+          <span className="te-field"><IconUser/>
+            {readOnly ? <input readOnly value={selected?.attendant_name || 'Unassigned'}/> :
+              <select ref={personField} value={form.attendantId} required disabled={busy || !attendants.isSuccess}
+                onChange={e => setDraft({ ...form, attendantId: e.target.value })}>
+                <option value="" disabled>{attendants.isError ? uiText('ui.Attendants_unavailable') : uiText('ui.Select_attendant')}</option>
+                {available.map(a => <option key={a.id} value={a.id}>{a.full_name}</option>)}
+                {!available.length && <option disabled>No available attendants</option>}
+                {!existing && <option value={unassigned}>{uiText('ui.Leave_unassigned')}</option>}
+              </select>}
+            {!readOnly && <IconChevronDown/>}
+          </span>
+        </label>
+        <label>{uiText('rfidTags.label')}<span className="te-field"><IconTag/>
+            <input readOnly={existing || !enroll} disabled={busy} maxLength={100} value={form.label} placeholder={existing ? '—' : uiText('ui.e_g_Practice_card_Attendant_card')}
+              onChange={e => setDraft({ ...form, label: e.target.value })}/>
+          </span>
+        </label>
+        <label>{uiText('common.notes')}<span className="te-field"><IconNotes/>
+            <textarea readOnly={existing || !enroll} disabled={busy} rows={2} value={form.notes} placeholder={existing ? '—' : uiText('advancedShift.cashUp.notesPlaceholder')}
+              onChange={e => setDraft({ ...form, notes: e.target.value })}/>
+          </span>
+        </label>
+        {(duplicate || stale || (existing && !selected)) && <small role="alert">
+          {duplicate ? uiText('ui.Already_registered_Select_this_tag_from_the_list') : uiText('ui.This_selection_has_changed_Clear_it_and_choose_again')}
+        </small>}
+        <div className="te-buttons">
+          <button type="button" className="te-button" disabled={busy} onClick={() => openTag(null)}>{uiText('ui.Clear')}</button>
+          {!readOnly && <button type="submit" className="te-button te-primary" disabled={!ready}>
+            <IconCheck/>{existing ? uiText('settings.attendantsPanel.assignTag') : uiText('rfidTags.registerTag')}
+          </button>}
+        </div>
+      </form>
+    </div>
+    <Modal opened={!!confirm} title={confirm?.attendant_id ? uiText('ui.Unassign_tag') : uiText('ui.Delete_tag')} centered onClose={() => !busy && setConfirm(null)}>
+      {confirm && <Stack>
+        <div>{confirm.attendant_id ? 'Unassign ' + confirm.tag_number + ' from ' + (confirm.attendant_name || 'this attendant') + '?' :
+          'Permanently delete ' + confirm.tag_number + ' from the station?'}</div>
+        <Group justify="flex-end">
+          <Button variant="default" disabled={busy} onClick={() => setConfirm(null)}>{uiText('common.cancel')}</Button>
+          <Button color="red" loading={busy} onClick={() => manageTag(confirm)}>{confirm.attendant_id ? uiText('rfidTags.unassign') : uiText('common.delete')}</Button>
         </Group>
-
-        {reader ? (
-          <Stack gap="xs">
-            <Group gap="lg">
-              <Text size="sm" c="dimmed">Name: <Text span fw={500}>{reader.reader_name}</Text></Text>
-              <Text size="sm" c="dimmed">IP: <Text span fw={500}>{reader.ip_address}:{reader.port}</Text></Text>
-            </Group>
-            <Group>
-              <Button
-                leftSection={<IconTestPipe size={16} />}
-                variant="light"
-                size="xs"
-                onClick={handleTest}
-                loading={testMut.isPending}
-              >
-                {t('enrollment.testConnection')}
-              </Button>
-              <Button
-                leftSection={<IconPlugOff size={16} />}
-                variant="light"
-                color="red"
-                size="xs"
-                onClick={handleRemove}
-                loading={removeMut.isPending}
-              >
-                {t('enrollment.removeReader')}
-              </Button>
-            </Group>
-          </Stack>
-        ) : (
-          <Stack gap="xs">
-            <Group grow>
-              <TextInput
-                label={t('enrollment.readerName')}
-                value={readerName}
-                onChange={(e) => setReaderName(e.currentTarget.value)}
-                placeholder={t('enrollment.readerNamePlaceholder')}
-              />
-              <TextInput
-                label={t('enrollment.ipAddress')}
-                value={readerIp}
-                onChange={(e) => setReaderIp(e.currentTarget.value)}
-                placeholder={t('enrollment.ipAddressPlaceholder')}
-              />
-              <NumberInput
-                label="Port"
-                value={readerPort}
-                onChange={(v) => setReaderPort(typeof v === 'number' ? v : 8080)}
-                min={1}
-                max={65535}
-              />
-            </Group>
-            <Group>
-              <Button
-                leftSection={<IconPlug size={16} />}
-                onClick={handleRegisterReader}
-                loading={registerReaderMut.isPending}
-              >
-                {t('enrollment.registerReader')}
-              </Button>
-              <Button
-                leftSection={<IconTestPipe size={16} />}
-                variant="light"
-                onClick={handleTest}
-                loading={testMut.isPending}
-                disabled={!readerIp.trim()}
-              >
-                {t('enrollment.testConnection')}
-              </Button>
-            </Group>
-          </Stack>
-        )}
-      </Card>
-
-      {/* ─── Info Alert ─────────────────────────────── */}
-      {reader && reader.connected && (
-        <Alert icon={<IconInfoCircle size={18} />} color="blue" mb="lg" variant="light">
-          {t('enrollment.alertInfo')}
-        </Alert>
-      )}
-
-      {/* ─── Pending Scans Section ──────────────────── */}
-      {pending.length > 0 && (
-        <Card withBorder mb="lg" p="md" bg="yellow.0">
-          <Group justify="space-between" mb="sm">
-            <Text fw={600} size="lg">{t('enrollment.pendingScans')}</Text>
-            <Group gap="xs">
-              <Badge size="lg" variant="light" color="yellow">
-                {t('enrollment.awaitingApproval', { count: pending.length })}
-              </Badge>
-              {pendingQuery.isFetching && <Loader size="xs" />}
-            </Group>
-          </Group>
-
-          <DataTable
-            data={pending}
-            getRowKey={(row: any) => row.tag_number}
-            emptyMessage=""
-            columns={[
-              {
-                key: 'tag_number',
-                header: t('enrollment.tagNumber'),
-                render: (row: any) => (
-                  <Text fw={600} ff="monospace">{row.tag_number}</Text>
-                ),
-              },
-              {
-                key: 'scanned_at',
-                header: t('enrollment.scannedAt'),
-                render: (row: any) => formatDateTime(row.scanned_at),
-              },
-              {
-                key: 'actions',
-                header: t('enrollment.action'),
-                render: (row: any) => (
-                  <Group gap="xs">
-                    <Button
-                      size="xs"
-                      color="green"
-                      leftSection={<IconCheck size={14} />}
-                      onClick={() => handleRegisterTag(row.tag_number)}
-                      loading={registerTagMut.isPending}
-                    >
-                      {t('enrollment.register')}
-                    </Button>
-                    <Button
-                      size="xs"
-                      color="gray"
-                      variant="light"
-                      leftSection={<IconX size={14} />}
-                      onClick={() => handleDismiss(row.tag_number)}
-                      loading={dismissMut.isPending}
-                    >
-                      {t('enrollment.dismiss')}
-                    </Button>
-                  </Group>
-                ),
-              },
-            ]}
-          />
-        </Card>
-      )}
-
-      {/* ─── Summary Badges ─────────────────────────── */}
-      <Group mb="md" gap="lg">
-        <Badge size="lg" variant="light" color="orange">
-          {t('enrollment.unassignedBadge', { count: unassignedCount })}
-        </Badge>
-        <Badge size="lg" variant="light" color="green">
-          {t('enrollment.assignedBadge', { count: assignedCount })}
-        </Badge>
-        <Badge size="lg" variant="light" color="blue">
-          {tags.length} Registered Tags
-        </Badge>
-        {tagsQuery.isFetching && <Loader size="xs" />}
-      </Group>
-
-      {/* ─── Registered Tags Table ──────────────────── */}
-      <DataTable
-        data={tags}
-        getRowKey={(row: any) => row.id}
-        isLoading={tagsQuery.isLoading}
-        emptyMessage="No tags registered yet. Scan a card and click Register."
-        columns={[
-          {
-            key: 'tag_number',
-            header: 'Tag Number',
-            render: (row: any) => (
-              <Text fw={600} ff="monospace">{row.tag_number}</Text>
-            ),
-          },
-          {
-            key: 'status',
-            header: 'Status',
-            render: (row: any) =>
-              row.attendant_id ? (
-                <Badge color="green" variant="light">Assigned</Badge>
-              ) : (
-                <Badge color="orange" variant="light">Unassigned</Badge>
-              ),
-          },
-          {
-            key: 'attendant_name',
-            header: 'Attendant',
-            render: (row: any) =>
-              row.attendant_id ? (
-                <Text size="sm">{row.attendant_name}</Text>
-              ) : (
-                <Group gap="xs" wrap="nowrap">
-                  <Select
-                    placeholder="Select attendant"
-                    data={attendantOptions}
-                    value={assignMap[row.id] || null}
-                    onChange={(val) =>
-                      setAssignMap(prev => ({ ...prev, [row.id]: val || '' }))
-                    }
-                    size="xs"
-                    searchable
-                    clearable
-                    style={{ minWidth: 180 }}
-                  />
-                  <Tooltip label="Assign tag">
-                    <ActionIcon
-                      color="green"
-                      variant="light"
-                      size="sm"
-                      onClick={() => handleAssign(row.id)}
-                      loading={assignMut.isPending}
-                      disabled={!assignMap[row.id]}
-                    >
-                      <IconUserPlus size={14} />
-                    </ActionIcon>
-                  </Tooltip>
-                </Group>
-              ),
-          },
-          {
-            key: 'created_at',
-            header: 'Registered At',
-            render: (row: any) => formatDateTime(row.registered_at || row.created_at),
-          },
-          {
-            key: 'actions',
-            header: '',
-            render: (row: any) =>
-              row.attendant_id ? (
-                <Tooltip label="Unassign">
-                  <ActionIcon
-                    color="red"
-                    variant="light"
-                    size="sm"
-                    onClick={() => handleUnassign(row.id)}
-                    loading={unassignMut.isPending}
-                  >
-                    <IconX size={14} />
-                  </ActionIcon>
-                </Tooltip>
-              ) : (
-                <Tooltip label="Delete tag">
-                  <ActionIcon
-                    color="red"
-                    variant="light"
-                    size="sm"
-                    onClick={() => handleDeleteTag(row.id)}
-                    loading={deleteTagMut.isPending}
-                  >
-                    <IconTrash size={14} />
-                  </ActionIcon>
-                </Tooltip>
-              ),
-          },
-        ]}
-      />
-    </Screen>
-  );
+      </Stack>}
+    </Modal>
+  </div>
 }

@@ -125,7 +125,7 @@
 
 /* Smart Questions station artwork and answer panels */
 .questions-shell .maestro-workspace>main{padding:0!important;background:#f5f6fc}
-.mq{max-width:1640px;padding:0 clamp(14px,2vw,34px) 26px;--gutter:clamp(14px,2vw,34px)}
+.mq{width:100%;max-width:none;box-sizing:border-box;padding:0 clamp(14px,2vw,34px) 26px;--gutter:clamp(14px,2vw,34px)}
 .mq-hero{position:relative;isolation:isolate;padding:clamp(24px,3cqw,46px) 0 clamp(12px,1.4cqw,22px) .5cqw}
 .mq-hero:before{content:'';position:absolute;z-index:-1;inset:0 calc(-1 * var(--gutter)) -12px;pointer-events:none;
  background:linear-gradient(0deg,#f5f6fc 0%,transparent 28%),
@@ -151,7 +151,9 @@
  padding:clamp(15px,1.25cqw,24px) clamp(17px,2.2cqw,36px)}
 .mq-response:before,.mq-answer:before{content:'';position:absolute;inset:0;z-index:-1;
  background:url('./questions-tank.svg') 88% bottom / auto 100% no-repeat;mask-image:linear-gradient(90deg,transparent 42%,black 60%)}
-.mq-response>div,.mq .mq-answer h2{max-width:54%;text-shadow:0 1px 4px #0005}
+.mq-response>div,.mq .mq-answer h2{max-width:84%;min-width:0;text-shadow:0 1px 4px #0005}
+.mq .mq-response:before,.mq .mq-answer:before{background-position:right bottom;mask-image:linear-gradient(90deg,transparent 64%,#0003 84%,black 98%)}
+.mq .mq-answer svg{flex:none}
 .mq .mq-answer{min-height:100px}
 .mq .mq-eyebrow{font-size:clamp(11px,1.05cqw,15px);letter-spacing:.05em;color:white;gap:8px}
 .mq-eyebrow svg{width:1.5em;height:1.5em}
@@ -183,7 +185,7 @@
 @container(max-width:850px){
  .mq-hero:before{background-size:auto,auto,auto 100%,auto;background-position:center,center,135% center,center}
  .mq-response:before,.mq-answer:before{background-position:100% bottom;background-size:54% auto}
- .mq .mq-response>div,.mq .mq-answer h2{max-width:60%}
+ .mq .mq-response>div,.mq .mq-answer h2{max-width:90%}
 }
 @container(max-width:680px){
  .mq .mq-hero{padding-top:20px}

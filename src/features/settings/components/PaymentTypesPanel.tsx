@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { Stack, Table, Button, Group, Text, Badge, Switch, ActionIcon, Paper, ThemeIcon, Alert, ScrollArea } from '@mantine/core';
 import { IconPlus, IconEdit, IconTrash, IconInfoCircle, IconCreditCard } from '@tabler/icons-react';
 import type { PaymentType } from '@/types/common';
@@ -12,6 +13,7 @@ interface ConfiguredPaymentType {
 }
 
 export function PaymentTypesPanel() {
+  useUiLanguage();
   const { data: paymentTypesData = [], isLoading } = usePaymentTypes();
   const paymentTypes: ConfiguredPaymentType[] = paymentTypesData.map((code) => ({
     id: code,
@@ -22,22 +24,16 @@ export function PaymentTypesPanel() {
 
   if (isLoading) {
     return (
-      <Text size="sm" c="dimmed">
-        Loading payment types...
-      </Text>
+      <Text size="sm" c="dimmed">{uiText('ui.Loading_payment_types')}</Text>
     );
   }
 
   return (
     <Stack gap="lg">
-      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">
-        Configure available payment methods for transactions. Enable or disable payment types as needed.
-      </Alert>
+      <Alert icon={<IconInfoCircle size={18} />} color="blue" variant="light" radius="md">{uiText('ui.Configure_available_payment_methods_for_transactions_Enable_or_d')}</Alert>
 
       <Group justify="flex-end">
-        <Button size="sm" leftSection={<IconPlus size={16} />} color="brand">
-          Add Payment Type
-        </Button>
+        <Button size="sm" leftSection={<IconPlus size={16} />} color="brand">{uiText('settings.paymentTypesPanel.addPaymentType')}</Button>
       </Group>
 
       <Paper radius="md" withBorder>
@@ -46,10 +42,10 @@ export function PaymentTypesPanel() {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th style={{ width: 50 }}></Table.Th>
-                <Table.Th>Name</Table.Th>
-                <Table.Th>Code</Table.Th>
-                <Table.Th>Status</Table.Th>
-                <Table.Th style={{ width: 100 }}>Actions</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colName')}</Table.Th>
+                <Table.Th>{uiText('settings.paymentTypesPanel.colCode')}</Table.Th>
+                <Table.Th>{uiText('settings.attendantsPanel.colStatus')}</Table.Th>
+                <Table.Th style={{ width: 100 }}>{uiText('settings.attendantsPanel.colActions')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

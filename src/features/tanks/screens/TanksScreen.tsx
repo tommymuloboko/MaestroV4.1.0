@@ -1,3 +1,4 @@
+import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
 import { useAccess } from '@/features/access/useAccess';
 import { productColor } from '../productColor';
 import { loadTankHistory } from '@/features/reports/loadTankHistory';
@@ -31,7 +32,7 @@ const unavailable = (tank: Tank) => ['offline','sensor_fault'].includes(tank.sta
 const number = (v: number) => Math.round(v).toLocaleString('en-US');
 const litres = (v: number) => number(v)+' L';
 const mm = (v: number) => Number.isFinite(v) ? number(v)+' mm' : '-';
-const status = (tank: Tank) => tank.status.replaceAll('_',' ');
+const status = (tank: Tank) => uiLabel(tank.status==='normal'?'Normal':tank.status.replaceAll('_',' '));
 const clock = (value: string) => new Date(value).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 
 function Status({tank}: {tank: Tank}) {
@@ -40,21 +41,23 @@ function Status({tank}: {tank: Tank}) {
 }
 
 function TankPanel({tank}: {tank: Tank}) {
+  useUiLanguage();
   const missing = unavailable(tank);
   const color=productColor(tank.fuelType);
+  const productVolume = missing ? '-' : litres(tank.currentVolume);
   const metrics = [
+    {label:'Product Height',value:missing?'-':mm(tank.productHeight),icon:IconRuler2},
+    {label:'Product Volume',value:productVolume,icon:IconDroplet},
     {label:'Capacity',value:litres(tank.capacity),icon:IconDatabase},
     {label:'Ullage',value:missing?'-':litres(tank.ullage),icon:IconDroplet},
     {label:'Temperature',value:missing?'-':tank.temperature.toFixed(1)+' °C',icon:IconTemperature},
-    {label:'Product',value:tank.fuelType,icon:IconDroplet},
-    {label:'Product Height',value:missing?'-':mm(tank.productHeight),icon:IconRuler2},
     {label:'Water Height',value:missing?'-':mm(tank.waterHeight),icon:IconRuler2},
   ];
   return <article className="tm-panel tm-card">
-    <div className="tm-row"><h2><IconDroplet style={{color}}/>Tank {tank.number} - {tank.fuelType}</h2><Status tank={tank}/></div>
-    <TankGauge color={color} percent={tank.currentLevel} volume={litres(tank.currentVolume)} unavailable={missing}/>
+    <div className="tm-row"><h2><IconDroplet style={{color}}/>{uiText('common.tank') + ' '}{tank.number} - {uiLabel(tank.fuelType)}</h2><Status tank={tank}/></div>
+    <TankGauge color={color} percent={tank.currentLevel} volume={productVolume} unavailable={missing}/>
     <div className="tm-readings">{metrics.map(({label,value,icon:Icon})=>
-      <div key={label}><Icon style={{color:Icon===IconDroplet?color:Icon===IconTemperature?'#e50060':'#172447'}}/><div>{label}<strong style={label==='Product'?{background:color+'22',borderRadius:16,paddingInline:8}:undefined}>{value}</strong></div></div>)}</div>
+      <div key={label}><Icon style={{color:Icon===IconDroplet?color:Icon===IconTemperature?'#e50060':'#172447'}}/><div>{uiLabel(label)}<strong>{value}</strong></div></div>)}</div>
   </article>;
 }
 
@@ -69,6 +72,7 @@ function Events({events,full=false}: {events: EventRow[];full?: boolean}) {
 }
 
 export function TanksScreen() {
+  useUiLanguage();
   const {can}=useAccess();
   const { useSimulator } = useDataSource();
   const [sim,setSim] = useState<Tank[]>(createInitialSimTanks);
@@ -129,63 +133,66 @@ export function TanksScreen() {
   const visible = tanks.slice(current*2,current*2+2);
   return <div className="tank-monitor">
     <div className="tm-header">
-      <div className={tab === 1 ? "delivery-title" : undefined}>{tab === 1 && <IconDatabase aria-hidden="true"/>}<h1>Tank Monitoring</h1>{simulated?'Simulator · ':'PTS-2 · '}Real-time tank levels, volumes, capacity and alerts</div>
-      <nav aria-label="Tank views">{tabs.map(({label,icon:Icon},i)=>
-        permitted[i]&&<button key={label} aria-pressed={tab===i} onClick={()=>setTab(i)}><Icon/>{label}</button>)}</nav>
+      <div className={tab === 1 ? "delivery-title" : undefined}>{tab === 1 && <IconDatabase aria-hidden="true"/>}<h1>{uiText('nav.tankMonitoring')}</h1>{simulated?uiText('ui.Simulator') + ' ':uiText('ui.PTS_2') + ' '}{uiText('ui.Real_time_tank_levels_volumes_capacity_and_alerts')}</div>
+      <nav aria-label={uiText('ui.Tank_views')}>
+        {can('tanks.recordDip')&&<Link to="/tank-stock/manual">{uiText('ui.Manual_dips')}</Link>}
+        {can('tanks.charts')&&<Link to="/tank-stock/charts">{uiText('ui.Strapping_tables')}</Link>}{tabs.map(({label,icon:Icon},i)=>
+        permitted[i]&&<button key={label} aria-pressed={tab===i} onClick={()=>setTab(i)}><Icon/>{uiLabel(label)}</button>)}</nav>
     </div>
     {!useSimulator && live.isLoading && <Center><Loader color="pink"/></Center>}
-    {!useSimulator && live.isError && <Alert color="red">Tank readings unavailable. <Button size="xs" onClick={()=>void live.refetch()}>Retry</Button></Alert>}
-    {!tanks.length && !live.isLoading && !live.isError && <p>No tanks available.</p>}
+    {!useSimulator && live.isError && <Alert color="red">{uiText('ui.Tank_readings_unavailable') + ' '}<Button size="xs" onClick={()=>void live.refetch()}>{uiText('common.retry')}</Button></Alert>}
+    {!tanks.length && !live.isLoading && !live.isError && <p>{uiText('ui.No_tanks_available')}</p>}
     {!!tanks.length && permitted[0] && <div className="tm-summary">{metrics.map(({label,value,icon:Icon},i)=>
-      <div className="tm-panel" key={label} data-warning={i===4 && !!alarms.length}><Icon/><div><strong>{value}</strong>{label}</div></div>)}</div>}
+      <div className="tm-panel" key={label} data-warning={i===4 && !!alarms.length}><Icon/><div><strong>{i===4?uiLabel(String(value)):value}</strong>{uiLabel(label)}</div></div>)}</div>}
     {!!tanks.length && tab===0 && <div className="tm-layout tm-stack">
       <div className="tm-top">
         <div className="tm-pair">{visible.map(tank=>simulated ? <TankPanel key={tank.id} tank={tank}/> :
           <Link key={tank.id} to={paths.tankDetails(tank.id)}><TankPanel tank={tank}/></Link>)}</div>
         {permitted[2]&&<VolumeTrend tanks={visible} simulator={simulated} expanded={false}/>}
       </div>
-      {tanks.length>2 && <div className="tm-pager tm-row"><span>Showing tanks {current*2+1}-{Math.min(tanks.length,current*2+2)} of {tanks.length}</span>
-        <div><button disabled={!current} onClick={()=>setPage(current-1)}>Previous</button>
+      {tanks.length>2 && <div className="tm-pager tm-row"><span>{uiText('ui.Showing_tanks') + ' '}{current*2+1}-{Math.min(tanks.length,current*2+2)}{' ' + uiText('shifts.attendantBalancing.of') + ' '}{tanks.length}</span>
+        <div><button disabled={!current} onClick={()=>setPage(current-1)}>{uiText('ui.Previous')}</button>
           {current+1} / {Math.ceil(tanks.length/2)}
-          <button disabled={(current+1)*2>=tanks.length} onClick={()=>setPage(current+1)}>Next</button></div></div>}
-      <CollapsibleSection id="tanks-inventory" className="tm-panel tm-inventory" icon={IconDatabase} title="Tank Inventory"
+          <button disabled={(current+1)*2>=tanks.length} onClick={()=>setPage(current+1)}>{uiText('ui.Next_2')}</button></div></div>}
+      <CollapsibleSection id="tanks-inventory" className="tm-panel tm-inventory" icon={IconDatabase} title={uiText('nav.tankInventory')}
         summary={tanks.length+' tanks · '+(valid.length?litres(volume):'-')+' in stock'}>
         <div className="tm-table"><table><thead><tr>
-          {['Tank','Product','Capacity (L)','Volume (L)','Ullage (L)','Level','Temp (°C)','Status'].map(h=><th key={h}>{h}</th>)}
+          {['Tank','Product','Capacity (L)','Product Height (mm)','Product Volume (L)','Ullage (L)','Level','Temp (°C)','Status'].map(h=><th key={h}>{h}</th>)}
         </tr></thead><tbody>{tanks.map(t=><tr key={t.id}>
-          <td>Tank {t.number}</td><td><IconDroplet style={{color:productColor(t.fuelType)}}/>{t.fuelType}</td>
-          <td>{number(t.capacity)}</td><td>{unavailable(t)?'-':number(t.currentVolume)}</td>
+          <td>{uiText('common.tank') + ' '}{t.number}</td><td><IconDroplet style={{color:productColor(t.fuelType)}}/>{t.fuelType}</td>
+          <td>{number(t.capacity)}</td><td>{unavailable(t)||!Number.isFinite(t.productHeight)?'-':number(t.productHeight)}</td>
+          <td>{unavailable(t)?'-':number(t.currentVolume)}</td>
           <td>{unavailable(t)?'-':number(t.ullage)}</td><td><span className="tm-status" style={{color:productColor(t.fuelType),background:productColor(t.fuelType)+'19'}}>{unavailable(t)?'-':t.currentLevel.toFixed(0)+'%'}</span></td>
           <td>{unavailable(t)?'-':t.temperature.toFixed(1)}</td><td><Status tank={t}/></td>
         </tr>)}</tbody></table></div>
       </CollapsibleSection>
-      {permitted[1]&&<CollapsibleSection id="tanks-offloads" className="tm-panel tm-offloads" icon={IconTruckDelivery} title="Fuel Offloaded Recently"
+      {permitted[1]&&<CollapsibleSection id="tanks-offloads" className="tm-panel tm-offloads" icon={IconTruckDelivery} title={uiText('ui.Fuel_Offloaded_Recently')}
         summary={!simulated&&recent.isLoading?'Loading…':deliveries.length+' deliveries · last 7 days'}
-        actions={<button className="tm-link" onClick={()=>setTab(1)}>View All</button>}>
+        actions={<button className="tm-link" onClick={()=>setTab(1)}>{uiText('dashboard.viewAll')}</button>}>
         <div className="tm-table"><table>
           <thead><tr>{['Date & Time','Product','Volume (L)','Tank','Driver','Delivery Note'].map(h=><th key={h}>{h}</th>)}</tr></thead>
           <tbody>{deliveries.slice(0,3).map((d,i)=><tr key={i}>
             <td>{new Date(d.endTime).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
             <td><IconDroplet style={{color:productColor(d.fuelGrade)}}/>{d.fuelGrade}</td>
-            <td>{d.source==='pts-scan'?'Est. ':''}{number(d.volumeDelivered)}</td>
-            <td>Tank {d.tank}</td><td>{d.driver||'-'}</td><td>{d.noteRef||'-'}</td>
+            <td>{d.source==='pts-scan'?uiText('ui.Est') + ' ':''}{number(d.volumeDelivered)}</td>
+            <td>{uiText('common.tank') + ' '}{d.tank}</td><td>{d.driver||'-'}</td><td>{d.noteRef||'-'}</td>
           </tr>)}
-          {!deliveries.length&&<tr><td colSpan={6}>{!simulated&&recent.isLoading?'Loading deliveries…':!simulated&&recent.isError?'Delivery history unavailable.':'No deliveries recorded in the last seven days.'}</td></tr>}</tbody>
+          {!deliveries.length&&<tr><td colSpan={6}>{!simulated&&recent.isLoading?uiText('ui.Loading_deliveries'):!simulated&&recent.isError?uiText('ui.Delivery_history_unavailable'):uiText('ui.No_deliveries_recorded_in_the_last_seven_days')}</td></tr>}</tbody>
         </table></div>
       </CollapsibleSection>}
-      {permitted[3]&&<CollapsibleSection id="tanks-activity" className="tm-panel tm-recent" icon={IconClock} title="Recent Tank Activity"
+      {permitted[3]&&<CollapsibleSection id="tanks-activity" className="tm-panel tm-recent" icon={IconClock} title={uiText('ui.Recent_Tank_Activity')}
         summary={alarms.length?alarms.length+' alarm'+(alarms.length===1?'':'s'):'No alarms'}
-        actions={<button className="tm-link" onClick={()=>setActivityOpen(true)}>View All</button>}>
+        actions={<button className="tm-link" onClick={()=>setActivityOpen(true)}>{uiText('dashboard.viewAll')}</button>}>
         <Events events={events.slice(0,4)}/>
       </CollapsibleSection>}
     </div>}
     {tab===1 && <FuelDeliveryReport key={String(simulated)} tanks={tanks} dashboard simulated={simulated}/>}
     {tab===2 && <VolumeTrend tanks={tanks} simulator={simulated} expanded/>}
-    {tab===3 && <section className="tm-panel"><h2>Tank Alarms</h2>
-      {alarms.length ? <Events events={alarms} full/> : <p>{tanks.length?'No alarms reported.':'No tank readings available.'}</p>}
+    {tab===3 && <section className="tm-panel"><h2>{uiText('reports.zReadFull.tankAlarms')}</h2>
+      {alarms.length ? <Events events={alarms} full/> : <p>{tanks.length?uiText('ui.No_alarms_reported'):uiText('ui.No_tank_readings_available')}</p>}
     </section>}
     <div className="tm-source"><DataSourceToggle/></div>
-    <Modal opened={activityOpen} onClose={()=>setActivityOpen(false)} title="Recent Tank Activity" size="lg">
+    <Modal opened={activityOpen} onClose={()=>setActivityOpen(false)} title={uiText('ui.Recent_Tank_Activity')} size="lg">
       <Events events={events} full/>
     </Modal>
   </div>;

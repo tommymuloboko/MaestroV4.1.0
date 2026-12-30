@@ -1,13 +1,13 @@
 ﻿import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useAlertNavigation } from './useStationAlerts';
 import { notifications } from '@mantine/notifications';
 import type { Pump } from '@/types/pumps';
 import { paths } from '@/routes/paths';
 import { PumpOfflineAlert } from './PumpOfflineAlert';
 import { takeUnshown } from './shownAlerts';
 
-export function usePumpOfflineAlert(data:{reported:Pump[];total:number;unknown:number}|undefined,station:string){
-  const navigate=useNavigate();
+export function usePumpOfflineAlert(data:{reported:Pump[];total:number;unknown:number}|undefined,station:string,navigationLocked:boolean){
+  const navigate=useAlertNavigation(navigationLocked);
   const id='pump-offline-'+station;
   const previous=useRef<number[]>([]);
   const numbers=data?.reported.filter(p=>p.status==='offline').map(p=>p.number).sort((a,b)=>a-b).join(',');

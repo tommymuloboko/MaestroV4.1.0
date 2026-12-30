@@ -1,334 +1,242 @@
-import { useAccess } from '@/features/access/useAccess';
-/**
- * DebtorsScreen - main screen with debtor list + tabbed detail view.
- * Mirrors Hipos "Debtors Maintenance" window.
- */
-
-import { useState, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, Button, Center, Group, Loader, Menu, Modal, Text } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
+import { notifications } from '@mantine/notifications'
 import {
-    Grid, Paper, TextInput, Table, Badge, Tabs, Button,
-    Group, Text, Loader, Center, ActionIcon, Modal, Stack, ScrollArea,
-} from '@mantine/core';
-import {
-    IconSearch, IconPlus, IconTrash, IconUser,
-    IconSettings, IconDiscount, IconCar, IconReceipt, IconSteeringWheel,
-} from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
-import { Screen } from '@/layouts/Screen';
-import { useDebtors, useCreateDebtor, useUpdateDebtor, useDeleteDebtor } from '../api/debtors.hooks';
-import { GeneralTab } from '../components/GeneralTab';
-import { SettingsTab } from '../components/SettingsTab';
-import { DiscountTab } from '../components/DiscountTab';
-import { VehiclesTab } from '../components/VehiclesTab';
-import { DriversTab } from '../components/DriversTab';
-import { TransactionEnquiryTab } from '../components/TransactionEnquiryTab';
-import type { Debtor } from '@/types/debtors';
+  IconCheck, IconChevronLeft, IconChevronRight, IconPlayerPauseFilled, IconDatabase, IconFilter,
+  IconPencil, IconPlus, IconSearch, IconTrash, IconUsers, IconWallet,
+} from '@tabler/icons-react'
+import { GridActions } from '@/components/common/GridActions'
+import { downloadGridCsv, type GridData } from '@/components/common/gridFiles'
+import { useAccess } from '@/features/access/useAccess'
+import { useStationConfig } from '@/hooks/useStationConfig'
+import type { Debtor } from '@/types/debtors'
+import { getDebtorFuelTransactions } from '../api/debtors.api'
+import { debtorFuelTransactionKeys, useCreateDebtor, useDebtors, useDeleteDebtor, useUpdateDebtor } from '../api/debtors.hooks'
+import { balances, nextNumber, selectDebtors, summary, tabs, validateAccount } from '../register'
+import { DebtorDetails } from './DebtorDetails'
+import { DebtorForm } from './DebtorForm'
+import '../../fuelPos/screens/accountHolders.css'
+import './debtors.css'
 
-const emptyContact = { name: '', telephone: '', fax: '', cell: '', email: '' };
+const decimal = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const dates = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+const status = (d: Debtor) => d.accountStatus === 'enabled' ? 'Active' : 'Inactive'
+const byNumber = (a: Debtor, b: Debtor) => a.accountNumber.localeCompare(b.accountNumber, 'en', { numeric: true })
+const formatDate = (value?: string | null) => value && Number.isFinite(Date.parse(value)) ? dates.format(new Date(value)) : '—'
+const cards = [
+  { label: 'Total Debtors', icon: IconUsers, tone: 'blue' },
+  { label: 'Active', icon: IconWallet, tone: 'prepaid' },
+  { label: 'Inactive', icon: IconPlayerPauseFilled, tone: 'orange' },
+  { label: 'Total Outstanding', icon: IconDatabase, tone: 'pink' },
+]
 
-function getDefaultDebtor(): Partial<Debtor> {
-    return {
-        accountNumber: '',
-        companyName: '',
-        titleInitials: '',
-        accountType: 'balance_brought_forward',
-        vatRegNo: '',
-        companyRegNo: '',
-        contact1: { ...emptyContact },
-        contact2: { ...emptyContact },
-        postalAddress: '',
-        physicalAddress: '',
-        isMainAccount: true,
-        mainAccountNo: '',
-        mainAccountName: '',
-        debtorCategory: '',
-        creditLimit: 1000,
-        termsOfPayment: 'Cash',
-        chargeInterest: false,
-        enterOrderNumber: false,
-        enterOdometer: false,
-        enterRegionCode: false,
-        printBalance: 'system_default',
-        statementType: 'monthly',
-        sendViaPrint: true,
-        sendViaEmail: false,
-        accountStatus: 'enabled',
-        settlementDiscountPct: 0,
-        settlementTerms: 'Cash',
-        tradeDiscountCategory: '',
-        tradeDiscountPct: 0,
-        openingBalance: 0,
-        currentBalance: 0,
-        deposit: 0,
-    };
+// Older servers omit the timestamp. Request just the most recent fuel sale
+// for a visible debtor, and reuse that result when exporting.
+function latest(d: Debtor) {
+  return {
+    queryKey: [...debtorFuelTransactionKeys.all, 'latest', d.stationId, d.id],
+    queryFn: async () => {
+      const rows = await getDebtorFuelTransactions({ debtor_id: d.id, limit: 1 })
+      return rows.find(t => t.debtor_id === d.id)?.transaction_time ?? null
+    },
+    staleTime: 60000, retry: false,
+  }
 }
 
-function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-ZM', {
-        style: 'decimal',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(value);
+function LastTransaction({ row }: { row: Debtor }) {
+  useUiLanguage();
+  const query = useQuery({ ...latest(row), enabled: row.lastTransactionAt === undefined })
+  if (row.lastTransactionAt !== undefined) return formatDate(row.lastTransactionAt)
+  if (query.isError) return <span title={uiText('ui.Unable_to_fetch_the_latest_transaction')}>{uiText('ui.Unavailable')}</span>
+  return query.isPending ? '…' : formatDate(query.data)
 }
 
 export function DebtorsScreen() {
-  const {can}=useAccess();
-    const { t } = useTranslation();
-    const { data: debtors, isLoading } = useDebtors();
-    const createDebtor = useCreateDebtor();
-    const updateDebtor = useUpdateDebtor();
-    const deleteDebtorMut = useDeleteDebtor();
+  useUiLanguage();
+  const { can } = useAccess()
+  const post = can('accounts.post')
+  const { regional: { region: { currency } } } = useStationConfig()
+  const compact = useMediaQuery('(max-width: 1180px)')
+  const money = (amount: number) => currency.symbol + decimal.format(amount)
+  const query = useDebtors()
+  const cache = useQueryClient()
+  const create = useCreateDebtor()
+  const update = useUpdateDebtor()
+  const remove = useDeleteDebtor()
+  const busy = create.isPending || update.isPending || remove.isPending
+  const [editor, setEditor] = useState<Debtor | 'new' | null>(() => window.innerWidth > 1180 ? 'new' : null)
+  const [details, setDetails] = useState<Debtor | null>(null)
+  const [closing, setClosing] = useState<Debtor | null>(null)
+  const [tab, setTab] = useState(0)
+  const [filter, setFilter] = useState<typeof balances[number]>('All balances')
+  const [search, setSearch] = useState('')
+  const [size, setSize] = useState(10)
+  const [page, setPage] = useState(1)
+  const [warning, setWarning] = useState('')
+  const [exporting, setExporting] = useState(false)
 
-    const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [search, setSearch] = useState('');
-    const [addOpen, setAddOpen] = useState(false);
-    const [newName, setNewName] = useState('');
-    const [newAccNo, setNewAccNo] = useState('');
-    const [editedDebtor, setEditedDebtor] = useState<Debtor | null>(null);
-    const [hasChanges, setHasChanges] = useState(false);
+  if (query.isLoading) return <Center h={300}><Loader aria-label={uiText('ui.Loading_legacy_debtors')}/></Center>
+  if (query.isError) return <Alert color="red" title={uiText('ui.Unable_to_load_legacy_debtors')}>
+    <Text>{query.error.message}</Text><Button mt="sm" onClick={() => void query.refetch()}>{uiText('error.try_again')}</Button>
+  </Alert>
 
-    // When selecting a debtor, copy it into editable state
-    const selectDebtor = useCallback((d: Debtor) => {
-        setSelectedId(d.id);
-        setEditedDebtor({ ...d });
-        setHasChanges(false);
-    }, []);
+  const accounts = [...(query.data ?? [])].sort(byNumber)
+  const { counts, outstanding } = summary(accounts)
+  const selected = selectDebtors(accounts, tab, filter, search)
+  const pages = Math.max(1, Math.ceil(selected.length / size))
+  const current = Math.min(pages, page)
+  const start = (current - 1) * size
+  const visible = selected.slice(start, start + size)
+  const pageStart = Math.max(1, Math.min(current - 1, pages - 2))
+  const pageNumbers = Array.from({ length: Math.min(3, pages) }, (_, i) => i + pageStart)
+  const reset = () => { setFilter('All balances'); setSearch(''); setTab(0); setPage(1) }
 
-    // Handle field changes on the editable copy
-    const handleChange = useCallback((patch: Partial<Debtor>) => {
-        setEditedDebtor((prev) => prev ? { ...prev, ...patch } : prev);
-        setHasChanges(true);
-    }, []);
-
-    // Save changes
-    const handleSave = async () => {
-        if (!editedDebtor || !selectedId) return;
-        try {
-            await updateDebtor.mutateAsync({ id: selectedId, data: editedDebtor });
-            notifications.show({ color: 'green', title: t('common.save'), message: t('debtors.savedMsg') });
-            setHasChanges(false);
-        } catch (e) {
-            notifications.show({ color: 'red', title: t('debtors.failed'), message: e instanceof Error ? e.message : t('common.error') });
-        }
-    };
-
-    // Create debtor
-    const handleCreate = async () => {
-        if (!newName.trim()) return;
-        try {
-            const created = await createDebtor.mutateAsync({
-                ...getDefaultDebtor(),
-                accountNumber: newAccNo.trim(),
-                companyName: newName.trim(),
-            });
-            notifications.show({ color: 'green', title: t('debtors.created'), message: `${created.companyName} ${t('debtors.addedMsg')}` });
-            setAddOpen(false);
-            setNewName('');
-            setNewAccNo('');
-            selectDebtor(created);
-        } catch (e) {
-            notifications.show({ color: 'red', title: t('debtors.failed'), message: e instanceof Error ? e.message : t('common.error') });
-        }
-    };
-
-    // Delete debtor
-    const handleDelete = async (d: Debtor) => {
-        if (!confirm(t('debtors.deleteConfirm', { name: d.companyName, account: d.accountNumber }))) return;
-        try {
-            await deleteDebtorMut.mutateAsync(d.id);
-            notifications.show({ color: 'green', title: t('debtors.deleted'), message: `${d.companyName} ${t('debtors.removedMsg')}` });
-            if (selectedId === d.id) {
-                setSelectedId(null);
-                setEditedDebtor(null);
-            }
-        } catch (e) {
-            notifications.show({ color: 'red', title: t('debtors.failed'), message: e instanceof Error ? e.message : t('common.error') });
-        }
-    };
-
-    // Filter debtors by search
-    const filtered = (debtors ?? []).filter((d) => {
-        const q = search.toLowerCase();
-        return (
-            d.companyName.toLowerCase().includes(q) ||
-            d.accountNumber.toLowerCase().includes(q)
-        );
-    });
-
-    if (isLoading) {
-        return (
-            <Screen title={t('debtors.title')}>
-                <Center h={300}><Loader size="lg" /></Center>
-            </Screen>
-        );
+  async function save(data: Partial<Debtor>) {
+    if (!post || busy) return
+    validateAccount(accounts, data)
+    const fields = { ...data, accountNumber: data.accountNumber!.trim(), companyName: data.companyName!.trim() }
+    const { debtor, warnings } = data.id
+      ? await update.mutateAsync({ id:data.id, data:fields })
+      : await create.mutateAsync(fields)
+    if (!data.id) {
+      reset()
+      const list = [...accounts, debtor].sort(byNumber)
+      setPage(Math.floor(list.findIndex(row => row.id === debtor.id) / size) + 1)
     }
+    if (!details || (editor && editor !== 'new' && editor.id === debtor.id)) setEditor(null)
+    setDetails(null)
+    const message = debtor.accountNumber + (data.id ? ' updated.' : ' created.')
+    setWarning(warnings.length ? message + ' ' + warnings.join(' ') : '')
+    if (!warnings.length) notifications.show({ message, color: 'green' })
+  }
 
-    return (
-        <Screen
-            title={t('debtors.title')}
-            actions={
-                <Button leftSection={<IconPlus size={16} />} disabled={!can('accounts.post')} onClick={() => { setNewName(''); setNewAccNo(''); setAddOpen(true); }}>
-                    {t('debtors.newAccount')}
-                </Button>
-            }
-        >
-            <Grid gutter="md">
-                {/* ── Left: Account Holder List ── */}
-                <Grid.Col span={{ base: 12, md: 4, lg: 3 }}>
-                    <Paper p="sm" withBorder radius="md" h="100%">
-                        <TextInput
-                            placeholder={t('debtors.searchPlaceholder')}
-                            leftSection={<IconSearch size={16} />}
-                            value={search}
-                            onChange={(e) => setSearch(e.currentTarget.value)}
-                            mb="sm"
-                        />
-                        <ScrollArea h="calc(100vh - 280px)">
-                            <Table striped highlightOnHover>
-                                <Table.Thead>
-                                    <Table.Tr>
-                                        <Table.Th>{t('debtors.account')}</Table.Th>
-                                        <Table.Th>{t('common.name')}</Table.Th>
-                                        <Table.Th ta="right">{t('common.balance')}</Table.Th>
-                                        <Table.Th />
-                                    </Table.Tr>
-                                </Table.Thead>
-                                <Table.Tbody>
-                                    {filtered.map((d) => (
-                                        <Table.Tr
-                                            key={d.id}
-                                            onClick={() => selectDebtor(d)}
-                                            style={{
-                                                cursor: 'pointer',
-                                                background: selectedId === d.id ? 'var(--mantine-color-blue-light)' : undefined,
-                                            }}
-                                        >
-                                            <Table.Td fw={600}>{d.accountNumber}</Table.Td>
-                                            <Table.Td>{d.companyName}</Table.Td>
-                                            <Table.Td ta="right" c={d.currentBalance < 0 ? 'red' : 'green'}>
-                                                {formatCurrency(d.currentBalance)}
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <ActionIcon
-                                                    variant="subtle" color="red" size="sm"
-                                                    disabled={!can('accounts.post')} onClick={(e) => { e.stopPropagation(); handleDelete(d); }}
-                                                >
-                                                    <IconTrash size={14} />
-                                                </ActionIcon>
-                                            </Table.Td>
-                                        </Table.Tr>
-                                    ))}
-                                </Table.Tbody>
-                            </Table>
-                            {filtered.length === 0 && (
-                                <Text size="sm" c="dimmed" ta="center" py="md">
-                                    {search ? t('debtors.noMatching') : t('debtors.noDebtors')}
-                                </Text>
-                            )}
-                        </ScrollArea>
-                    </Paper>
-                </Grid.Col>
+  async function closeAccount() {
+    if (!closing || !post || busy) return
+    try {
+      await remove.mutateAsync(closing.id)
+      if (editor && editor !== 'new' && closing.id === editor.id) setEditor(null)
+      notifications.show({ message: closing.accountNumber + ' closed.', color:'green' })
+      setClosing(null)
+    } catch (err) {
+      notifications.show({ color:'red', message:err instanceof Error ? err.message : uiText('ui.Unable_to_close_the_account') })
+    }
+  }
 
-                {/* ── Right: Tabbed Detail View ── */}
-                <Grid.Col span={{ base: 12, md: 8, lg: 9 }}>
-                    {editedDebtor ? (
-                        <Paper p="md" withBorder radius="md">
-                            <Group justify="space-between" mb="md">
-                                <Group gap="sm">
-                                    <Text fw={700} size="lg">{editedDebtor.companyName}</Text>
-                                    <Badge color={editedDebtor.accountStatus === 'enabled' ? 'green' : 'red'}>
-                                        {editedDebtor.accountStatus}
-                                    </Badge>
-                                </Group>
-                                <Group gap="sm">
-                                    {hasChanges && (
-                                        <Button size="sm" loading={updateDebtor.isPending} disabled={!can('accounts.post')} onClick={handleSave}>
-                                            {t('debtors.saveChanges')}
-                                        </Button>
-                                    )}
-                                    <Button size="sm" variant="subtle" onClick={() => { setSelectedId(null); setEditedDebtor(null); }}>
-                                        {t('common.close')}
-                                    </Button>
-                                </Group>
-                            </Group>
+  async function exportRows() {
+    const grid: GridData = {
+      headers: ['A/C', 'Name / Company', 'Status', 'Outstanding (' + currency.code + ')', 'Last Transaction',
+        'Credit Limit (' + currency.code + ')', 'Contact Person', 'Phone', 'Email', 'Billing Cycle'],
+      rows: [],
+    }
+    for (let i = 0; i < selected.length; i += 6) {
+      const group = await Promise.all(selected.slice(i, i+6).map(async d => {
+        const date = d.lastTransactionAt !== undefined ? formatDate(d.lastTransactionAt)
+          : await cache.fetchQuery(latest(d)).then(formatDate, () => 'Unavailable')
+        return [d.accountNumber, d.companyName, status(d), d.currentBalance, date, d.creditLimit,
+          d.contact1.name, d.contact1.cell, d.contact1.email, d.statementType.replace('_',' ')]
+      }))
+      grid.rows.push(...group)
+    }
+    return { title:'Legacy Debtors', grid }
+  }
+  async function csv() {
+    setExporting(true)
+    try { downloadGridCsv('legacy-debtors.csv', (await exportRows()).grid) }
+    catch { notifications.show({ color:'red', message:uiText('ui.Unable_to_export_debtors') }) }
+    finally { setExporting(false) }
+  }
 
-                            <Tabs defaultValue="general">
-                                <Tabs.List mb="md">
-                                    <Tabs.Tab value="general" leftSection={<IconUser size={16} />}>{t('debtors.tabGeneral')}</Tabs.Tab>
-                                    <Tabs.Tab value="settings" leftSection={<IconSettings size={16} />}>{t('debtors.tabSettings')}</Tabs.Tab>
-                                    <Tabs.Tab value="discount" leftSection={<IconDiscount size={16} />}>{t('debtors.tabDiscount')}</Tabs.Tab>
-                                    <Tabs.Tab value="vehicles" leftSection={<IconCar size={16} />}>{t('debtors.tabVehicles')}</Tabs.Tab>
-                                    <Tabs.Tab value="drivers" leftSection={<IconSteeringWheel size={16} />}>{t('debtors.tabDrivers')}</Tabs.Tab>
-                                    <Tabs.Tab value="enquiry" leftSection={<IconReceipt size={16} />}>{t('debtors.tabEnquiry')}</Tabs.Tab>
-                                </Tabs.List>
-
-                                <Tabs.Panel value="general">
-                                    <GeneralTab debtor={editedDebtor} onChange={handleChange} />
-                                </Tabs.Panel>
-
-                                <Tabs.Panel value="settings">
-                                    <SettingsTab debtor={editedDebtor} onChange={handleChange} />
-                                </Tabs.Panel>
-
-                                <Tabs.Panel value="discount">
-                                    <DiscountTab debtor={editedDebtor} onChange={handleChange} />
-                                </Tabs.Panel>
-
-                                <Tabs.Panel value="vehicles">
-                                    <VehiclesTab debtorId={editedDebtor.id} />
-                                </Tabs.Panel>
-
-                                <Tabs.Panel value="drivers">
-                                    <DriversTab debtorId={editedDebtor.id} />
-                                </Tabs.Panel>
-
-                                <Tabs.Panel value="enquiry">
-                                    <TransactionEnquiryTab debtor={editedDebtor} />
-                                </Tabs.Panel>
-                            </Tabs>
-                        </Paper>
-                    ) : (
-                        <Paper p="xl" withBorder radius="md" h="100%">
-                            <Center h={300}>
-                                <Stack align="center" gap="sm">
-                                    <IconUser size={48} color="var(--mantine-color-gray-5)" />
-                                    <Text size="lg" c="dimmed">{t('debtors.selectPrompt')}</Text>
-                                    <Text size="sm" c="dimmed">{t('debtors.orCreateNew')}</Text>
-                                </Stack>
-                            </Center>
-                        </Paper>
-                    )}
-                </Grid.Col>
-            </Grid>
-
-            {/* ── New Account Holder Modal ── */}
-            <Modal opened={addOpen} onClose={() => setAddOpen(false)} title="New Account Holder" centered>
-                <Stack gap="sm">
-                    <TextInput
-                        label="Account Number"
-                        placeholder="e.g. 043"
-                        value={newAccNo}
-                        onChange={(e) => setNewAccNo(e.currentTarget.value)}
-                        required
-                    />
-                    <TextInput
-                        label="Company / Surname"
-                        placeholder="Company name"
-                        value={newName}
-                        onChange={(e) => setNewName(e.currentTarget.value)}
-                        required
-                    />
-                    <Button
-                        fullWidth
-                        loading={createDebtor.isPending}
-                        onClick={handleCreate}
-                        disabled={!can('accounts.post') || !newName.trim() || !newAccNo.trim()}
-                    >
-                        Create Debtor
-                    </Button>
-                </Stack>
-            </Modal>
-        </Screen>
-    );
+  return <div className="fh-page ld-page">
+    <div className="fh-split" data-open={!!editor && post}>
+      {(!compact || !editor || !post) && <section className="fh-list" aria-labelledby="ld-title">
+        <header className="fh-heading">
+          <IconUsers aria-hidden="true"/>
+          <div><h1 id="ld-title">{uiText('debtors.title') + ' '}<span>{uiText('ui.Legacy_Debtors')}</span></h1>
+            <p>{uiText('ui.Manage_legacy_debtors_and_their_outstanding_balances')}</p>
+          </div>
+          {post && !editor && <button className="fh-primary" onClick={() => setEditor('new')}><IconPlus/>{uiText('debtors.newAccount')}</button>}
+        </header>
+        {warning && <Alert color="orange" role="alert" withCloseButton onClose={() => setWarning('')}>{warning}</Alert>}
+        <div className="fh-metrics">
+          {cards.map(({ label, icon: Icon, tone }, i) =>
+            <div key={tone}><span data-tone={tone}><Icon/></span><div>{label}<strong>{counts[i] ?? money(outstanding)}</strong></div></div>)}
+        </div>
+        <div className="fh-tools">
+          <div className="fh-types" role="group" aria-label={uiText('ui.Debtor_status')}>
+            {tabs.map((label,i) => <button key={label} aria-pressed={tab === i} onClick={() => { setTab(i); setPage(1) }}>
+              {label} ({counts[i]})
+            </button>)}
+          </div>
+          <div className="fh-search">
+            <IconSearch/><input type="search" aria-label={uiText('ui.Search_debtors')} placeholder={uiText('ui.Account_name_or_company')}
+              value={search} onChange={e => { setSearch(e.target.value); setPage(1) }}/>
+          </div>
+          <Menu position="bottom-end" width={186}>
+            <Menu.Target>
+              <button className="fh-filter" aria-label={uiText('ui.Filter_by_balance')} title={filter} data-filtered={filter !== balances[0]}><IconFilter/></button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Label>{uiText('common.balance')}</Menu.Label>
+              {balances.map(option => <Menu.Item key={option} rightSection={filter === option ? <IconCheck size={16}/> : undefined}
+                onClick={() => { setFilter(option); setPage(1) }}>{option}</Menu.Item>)}
+            </Menu.Dropdown>
+          </Menu>
+          <GridActions title={uiText('ui.Legacy_Debtors_2')} file="legacy-debtors" disabled={!selected.length || exporting}
+            scope={[tabs[tab],filter,search].filter(Boolean).join(' · ')} exportMenu printInMenu resolve={exportRows} csv={csv}/>
+        </div>
+        <div className="ld-register">
+          <div className="ld-scroll" key={[tab, filter, search, current, size].join(':')}>
+            <table className="plain-table" aria-label={uiText('ui.Legacy_debtors')}>
+              <thead><tr><th>A/C</th><th>{uiText('ui.Name_Company')}</th><th>{uiText('settings.attendantsPanel.colStatus')}</th><th>{uiText('ui.Outstanding')}{currency.code})</th>
+                <th>{uiText('ui.Last_Transaction')}</th>{post && <th>{uiText('settings.attendantsPanel.colActions')}</th>}
+              </tr></thead>
+              <tbody>
+                {visible.map(d => <tr key={d.id} data-editing={editor !== 'new' && editor?.id === d.id}>
+                  <td><button className="ld-account" title={uiText('ui.View_full_account_details')} disabled={busy} onClick={() => setDetails(d)}>
+                    {d.accountNumber || uiText('ui.View_account')}
+                  </button></td>
+                  <td>{d.companyName}</td>
+                  <td><span className="fh-pill" data-tone={d.accountStatus === 'enabled' ? 'active' : 'suspended'}
+                    title={d.accountStatus === 'disabled' ? uiText('forecourt.unitMaster.statusClosed') : status(d)}><i className="fh-dot"/>{status(d)}</span></td>
+                  <td className="fh-balance" data-credit={d.currentBalance > 0}>{money(d.currentBalance)}</td>
+                  <td><LastTransaction row={d}/></td>
+                  {post && <td><div className="fh-actions">
+                    <button aria-label={'Edit ' + d.accountNumber} title={uiText('ui.Edit_account')} disabled={busy} onClick={() => setEditor(d)}><IconPencil/></button>
+                    <button aria-label={'Close ' + d.accountNumber} title={uiText('ui.Close_account')} disabled={busy || d.accountStatus === 'disabled'} onClick={() => setClosing(d)}><IconTrash/></button>
+                  </div></td>}
+                </tr>)}
+              </tbody>
+            </table>
+            {!visible.length && <div className="fh-empty"><IconUsers/>{accounts.length ?
+              <>{uiText('ui.No_matching_debtors')}<button onClick={reset}>{uiText('ui.Clear_filters')}</button></> : uiText('ui.No_legacy_debtors_at_this_station')}</div>}
+          </div>
+          <footer className="fh-paging">
+            <span>{uiText('ui.Showing') + ' '}{visible.length ? start + 1 : 0} – {start + visible.length}{' ' + uiText('shifts.attendantBalancing.of') + ' '}{selected.length} {selected.length === 1 ? uiText('ui.debtor') : uiText('ui.debtors')}</span>
+            <label>{uiText('ui.Rows_per_page')}<select value={size} onChange={e => { setSize(Number(e.target.value)); setPage(1) }}>
+                {[10, 25, 50].map(n => <option key={n}>{n}</option>)}
+              </select>
+            </label>
+            <button disabled={current === 1} aria-label={uiText('ui.Previous_page')} onClick={() => setPage(current - 1)}><IconChevronLeft/></button>
+            {pageNumbers.map(n => <button key={n} aria-label={'Page ' + n} aria-current={n === current ? 'page' : undefined}
+              className={current === n ? 'fh-primary' : undefined} onClick={() => setPage(n)}>{n}</button>)}
+            <button disabled={current === pages} aria-label={uiText('ui.Next_page')} onClick={() => setPage(current + 1)}><IconChevronRight/></button>
+          </footer>
+        </div>
+      </section>}
+      {post && editor && <DebtorForm key={editor === 'new' ? 'new' : editor.id} account={editor === 'new' ? undefined : editor}
+        number={nextNumber(accounts)} currency={currency.code} busy={busy} close={() => setEditor(null)} save={save}/>}
+    </div>
+    {details && <DebtorDetails account={details} readOnly={!post} busy={busy} close={() => setDetails(null)} save={save}/>}
+    <Modal opened={!!closing} onClose={() => !busy && setClosing(null)} title={uiText('ui.Close_account_holder')} centered>
+      <Text>{closing?.accountNumber} · {closing?.companyName}</Text>
+      <Text mt="sm">{uiText('ui.Closing_this_account_makes_it_inactive_Its_history_and_balance_o') + ' '}{money(closing?.currentBalance ?? 0)}{' ' + uiText('ui.will_remain_on_record')}</Text>
+      <Group mt="md" justify="flex-end">
+        <Button variant="default" disabled={busy} onClick={() => setClosing(null)}>{uiText('common.cancel')}</Button>
+        <Button color="red" loading={busy} onClick={closeAccount}>{uiText('ui.Close_account')}</Button>
+      </Group>
+    </Modal>
+  </div>
 }

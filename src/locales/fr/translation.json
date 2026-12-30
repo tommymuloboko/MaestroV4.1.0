@@ -1,5 +1,12 @@
 {
   "nav": {
+    "support": "Assistance",
+    "documentDesign": "Mise en page des documents",
+    "operations": "Opérations",
+    "stockProcurement": "Stocks et achats",
+    "fuelManagement": "Gestion du carburant",
+    "financeReports": "Finances et rapports",
+    "system": "Système",
     "menu": "Menu",
     "dashboard": "Tableau de bord",
     "pos": "Point de vente",
@@ -13,7 +20,7 @@
     "tankMonitoring": "Surveillance des réservoirs",
     "tankOverview": "Vue d’ensemble des réservoirs",
     "fuelDeliveries": "Livraisons de carburant",
-    "bySureWorkflow": "Flux Maestro bySure",
+    "bySureWorkflow": "Registre des livraisons",
     "stationShifts": "Quarts de la station",
     "creditCustomers": "Clients à crédit",
     "expenses": "Dépenses",
@@ -37,7 +44,6 @@
     "offlineSales": "Ventes hors ligne",
     "exceptionReports": "Rapports d'exceptions",
     "tankVsPumpVariance": "Écart Réservoir vs Pompe",
-    "generalMaestroReports": "Rapports généraux Maestro",
     "management": "Gestion",
     "attendants": "Préposés",
     "rfidTags": "Badges RFID",
@@ -418,9 +424,9 @@
     "colDepositedBy": "Déposé Par",
     "colAmount": "Montant",
     "colDenomination": "Coupure",
-    "colValue": "Valeur (ZMW)",
+    "colValue": "Valeur ({{currency}})",
     "colCountedQty": "Qté Comptée",
-    "colTotal": "Total (ZMW)",
+    "colTotal": "Total ({{currency}})",
     "subtotalNotes": "Sous-total - Billets",
     "grandTotal": "Total Général (Espèces Comptées)",
     "varianceLabel": "Variance vs Espèces Prévues",
@@ -446,7 +452,10 @@
     "salesBreakdown": "Répartition des Ventes du Quart",
     "backToCount": "Retour au Comptage",
     "confirmDeposit": "Confirmer et Enregistrer le Dépôt",
-    "cashCountTitle": "TABLEAU DE COMPTAGE DES ESPÈCES (ZMW)"
+    "countCaption": "Comptez les espèces, comparez le montant au solde attendu et préparez le dépôt bancaire.",
+    "reconciliationSummary": "Résumé du rapprochement",
+    "coins": "Pièces et autres espèces",
+    "cashCountTitle": "Comptage des espèces ({{currency}})"
   },
   "dashboard": {
     "title": "Tableau de bord",

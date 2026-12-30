@@ -14,10 +14,17 @@ export interface AttendantDto {
   email: string | null;
   nrc: string | null;
   country: string;
+  is_active?: boolean;
+  blocked?: boolean;
   created_at: string;
+  tag_number?: string | null;
+  start_date?: string | null;
+  profile_notes?: string | null;
 }
 
 export interface CreateAttendantPayload {
+  start_date?: string;
+  profile_notes?: string;
   company_id: string;
   station_id: string;
   full_name: string;
@@ -28,6 +35,8 @@ export interface CreateAttendantPayload {
 }
 
 export interface UpdateAttendantPayload {
+  start_date?: string;
+  profile_notes?: string;
   full_name?: string;
   phone?: string;
   email?: string;

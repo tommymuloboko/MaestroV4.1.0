@@ -163,7 +163,7 @@ export function tankSheet(slug:TankReport['slug'],histories:TankHistory[],sales:
     if(slug==='tank-pump-sales') add(available===null?null:round(available-closing),sold,variance===null?null:-variance,...rateVariance(variance,sold,limits));
     if(slug==='fuel-loss-gain') add(expected,closing,variance===null?null:Math.max(0,-variance),variance===null?null:Math.max(0,variance),sold,...rateVariance(variance,sold,limits));
   }
-  return {headers:['Tank','Product',...headings[slug]],rows,note:[...notes].join(' ')};
+  return {headers:['Tank','Product',...headings[slug]],rows,note:[...notes].join('\n')};
 }
 
 export function readLimits(key:string):Limits{

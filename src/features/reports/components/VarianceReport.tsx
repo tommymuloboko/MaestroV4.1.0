@@ -1,3 +1,5 @@
+import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -86,7 +88,7 @@ export function VarianceReport() {
         },
       },
       grid: { left: '3%', right: '10%', bottom: '3%', containLabel: true },
-      xAxis: { type: 'value', axisLabel: { formatter: (v: number) => `K${(v / 1000).toFixed(1)}` } },
+      xAxis: { type: 'value', axisLabel: { formatter: (v: number) => `${stationCurrency.symbol}${(v / 1000).toFixed(1)}` } },
       yAxis: {
         type: 'category',
         data: [...top].reverse().map((r) => r.attendantName),
@@ -182,7 +184,7 @@ export function VarianceReport() {
                     <Table striped highlightOnHover withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
                       <Table.Thead>
                         <Table.Tr>
-                          <Table.Th>Shift</Table.Th>
+                          <Table.Th>{uiText('ui.Shift')}</Table.Th>
                           <Table.Th>{t('reports.shiftSummary.attendant')}</Table.Th>
                           <Table.Th>{t('reports.shiftSummary.start')}</Table.Th>
                           <Table.Th>{t('reports.shiftSummary.end')}</Table.Th>
@@ -207,7 +209,7 @@ export function VarianceReport() {
                             <Table.Td>
                               <Group gap={4}>
                                 <Badge size="sm" color={row.variance < 0 ? 'red' : 'green'} variant="light">
-                                  {row.variance < 0 ? 'Under' : 'Over'}
+                                  {row.variance < 0 ? uiText('reports.shiftSummary.under') : uiText('reports.shiftSummary.over')}
                                 </Badge>
                                 <Badge size="sm" variant="outline">{row.status}</Badge>
                               </Group>
@@ -239,7 +241,7 @@ export function VarianceReport() {
       {/* ── PRINT SECTION ─────────────────────────────────────── */}
       <div className="print-only">
         <ReportPrintWrapper
-          title="Variance Report"
+          title={uiText('nav.varianceReport')}
           stationName={stationName}
           dateRange={dateRangeLabel}
           generatedBy={user?.username}
@@ -251,17 +253,17 @@ export function VarianceReport() {
             { label: 'Avg Variance', value: formatMoney(summary.avg) },
           ]}
         >
-          <div className="report-print-section">Variance Details</div>
+          <div className="report-print-section">{uiText('reports.variance.varianceDetails')}</div>
           <table>
             <thead>
               <tr>
-                <th>Attendant</th>
-                <th>Start</th>
-                <th>End</th>
-                <th className="num">Total Sales</th>
-                <th className="num">Variance</th>
-                <th>Type</th>
-                <th>Status</th>
+                <th>{uiText('settings.attendantsPanel.colAttendant')}</th>
+                <th>{uiText('shifts.start')}</th>
+                <th>{uiText('shifts.end')}</th>
+                <th className="num">{uiText('monitoring.totalSales')}</th>
+                <th className="num">{uiText('dashboard.variance')}</th>
+                <th>{uiText('common.type')}</th>
+                <th>{uiText('settings.attendantsPanel.colStatus')}</th>
               </tr>
             </thead>
             <tbody>
@@ -272,7 +274,7 @@ export function VarianceReport() {
                   <td>{row.endTime ? formatDateTime(row.endTime) : '-'}</td>
                   <td className="num bold">{formatMoney(row.totalSales)}</td>
                   <td className={`num ${row.variance < 0 ? 'red' : 'green'}`}>{formatMoney(row.variance)}</td>
-                  <td>{row.variance < 0 ? 'Under' : 'Over'}</td>
+                  <td>{row.variance < 0 ? uiText('reports.shiftSummary.under') : uiText('reports.shiftSummary.over')}</td>
                   <td>{row.status}</td>
                 </tr>
               ))}

@@ -87,6 +87,7 @@ export function presetDates(label:string,today:string){
     case 'Yesterday': return {from:ago(1),to:ago(1)};
     case 'This Week': return {from:ago((day.getUTCDay()+6)%7),to:today};
     case 'Last 7 Days': return {from:ago(6),to:today};
+    case 'Last 30 Days': return {from:ago(29),to:today};
     case 'This Month': return {from:first,to:today};
     case 'Last Month': return {from:last.slice(0,8)+'01',to:last};
     default: return {from:today,to:today};

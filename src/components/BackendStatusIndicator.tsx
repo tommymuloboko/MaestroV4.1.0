@@ -1,5 +1,6 @@
+import { uiText } from '@/lib/i18n';
 import { Badge, Group, Tooltip } from '@mantine/core';
-import { IconWifi, IconWifiOff, IconLoader, IconPlugConnected, IconPlugConnectedX } from '@tabler/icons-react';
+import { IconWifi, IconWifiOff, IconLoader, IconPlugConnected, IconPlugConnectedX, IconActivityHeartbeat } from '@tabler/icons-react';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -48,11 +49,35 @@ function StatusBadge({ color, label, icon: Icon, tooltip }: { color: string; lab
 /**
  * Shows API + WebSocket connection status in the header.
  */
-export default function BackendStatusIndicator({ dashboard = false }: { dashboard?: boolean }) {
+export default function BackendStatusIndicator({ dashboard = false, access = false }: { dashboard?: boolean; access?:boolean }) {
     const { apiStatus, wsStatus } = useConnectivity();
     const { t } = useTranslation();
     if (dashboard && apiStatus === 'connected' && wsStatus === 'connected') {
-        return <Badge size="xl" color="green" variant="light" tt="none">● System Online</Badge>;
+        return (
+            <Tooltip withArrow label={`${t('status.api_connected')} · ${t('status.ws_connected')}`}>
+                <Badge
+                    role="status"
+                    radius="xl"
+                    tt="none"
+                    leftSection={access?<IconWifi aria-hidden size={22} stroke={2.4}/>:<IconActivityHeartbeat aria-hidden size={19} stroke={2.1} color="#087873" />}
+                    styles={{
+                        root: {
+                            height: 34,
+                            paddingInline: 12,
+                            background: '#f5f8fb',
+                            border: '1px solid #dce5ee',
+                            color: '#223854',
+                            fontSize: 13,
+                            fontWeight: 600,
+                            letterSpacing: 0,
+                        },
+                        section: { display: 'flex', marginInlineEnd: 7 },
+                    }}
+                >
+                    {access?uiText('ui.System_Online'):uiText('ui.System_online')}
+                </Badge>
+            </Tooltip>
+        );
     }
     const apiConfig = getApiConfig(t);
     const wsConfig = getWsConfig(t);

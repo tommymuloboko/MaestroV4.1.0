@@ -77,3 +77,65 @@ test('recovery verifies the same administrator and preserves the station',async 
   assert.ok((await store.unlock(password)).error);
   assert.ok((await store.unlock(next)).key);
 });
+
+test('login screen reset requires a fresh administrator with station access',async t=>{
+  const store=supportStore(fixture(t));
+  store.address('https://station.invalid');
+  await store.setup('',password);
+  const user={id:'1',username:'admin',is_active:true,company_id:'C',station_id:'A'};
+  const policy={administrator:false,grants:['settings.stations'],stations:[{id:'A'}]};
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    if(url.endsWith('/auth/login'))return JSON.parse(options.body).password==='valid'
+      ?Response.json({user,token:'fresh'}):new Response(null,{status:401});
+    assert.equal(options.headers.Authorization,'Bearer fresh');
+    return Response.json(url.endsWith('/auth/me')?{user}:policy);
+  });
+  const next='new-password-fixture';
+  const reset=(pass='valid',open=true)=>store.recover({fromLogin:true},'admin',pass,next,()=>open);
+  assert.ok((await reset('wrong')).error);
+  assert.ok((await reset()).error);
+  policy.administrator=true;
+  policy.grants=[];
+  assert.ok((await reset()).error);
+  policy.grants=['settings.stations'];
+  assert.ok((await reset('valid',false)).error);
+  assert.ok((await store.unlock(password)).key);
+  assert.ok((await reset()).saved);
+  assert.ok((await store.unlock(password)).error);
+  assert.ok((await store.unlock(next)).key);
+});
+
+test('Mumbwa recovery checks prior station before sending credentials and keeps the address',async t=>{
+  const folder=fixture(t), store=supportStore(folder);
+  const saved='https://suryaenergyzm.uk';
+  store.address(saved);
+  await store.setup('',password);
+  const session={fromLogin:true};
+  assert.equal(store.recoveryAddress(session),null);
+  const file=path.join(folder,'station-connection.json');
+  const state=JSON.parse(fs.readFileSync(file));
+  state.resets=[{station:'A',result:'completed'}];
+  fs.writeFileSync(file,JSON.stringify(state));
+  session.recoveryAddress=store.recoveryAddress(session);
+  assert.equal(session.recoveryAddress,'https://mumbward.suryaenergyzm.uk');
+  let station='B',logins=0;
+  const user={id:'1',username:'admin',is_active:true,company_id:'C',station_id:'A'};
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(new URL(url).origin,session.recoveryAddress);
+    assert.equal(options.redirect,'error');
+    if(url.endsWith('/health'))return Response.json({status:'ok',station:{configured:true,station_id:station,company_id:'C'}});
+    if(url.endsWith('/auth/login')){logins++;return Response.json({user,token:'fresh'});}
+    if(url.endsWith('/auth/me'))return Response.json({user});
+    return Response.json({administrator:true,grants:['settings.stations'],stations:[{id:'A'}]});
+  });
+  const reset=()=>store.recover(session,'admin','fixture-login','new-fixture-support',()=>true);
+  assert.ok((await reset()).error);
+  assert.equal(logins,0);
+  station='A';
+  user.company_id='other';
+  assert.ok((await reset()).error);
+  user.company_id='C';
+  assert.ok((await reset()).saved);
+  assert.equal(store.address(),saved);
+  assert.ok((await store.unlock('new-fixture-support')).key);
+});

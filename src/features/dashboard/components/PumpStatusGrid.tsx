@@ -1,3 +1,4 @@
+import { uiText } from '@/lib/i18n';
 import { SimpleGrid, Paper, Text, Badge, Stack, Box } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { IconGasStation } from '@tabler/icons-react';
@@ -69,7 +70,7 @@ export function PumpStatusGrid() {
                 {t('dashboard.pump')} {pumpNumber}
               </Text>
               <Badge size="xs" color={badgeColor} variant="light" style={{ textTransform: 'capitalize' }}>
-                {pump.status ?? 'offline'}
+                {pump.status ?? uiText('ui.offline')}
               </Badge>
               {typeof txVolume === 'number' && Number.isFinite(txVolume) && (
                 <Text size="xs" c="dimmed" fw={500}>

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
 import { useState, useMemo } from 'react';
 import {
   Stack, Group, Badge, Text, TextInput, Select,
@@ -35,6 +36,7 @@ function Stat({ label, value, color, icon }: { label: string; value: string; col
 }
 
 export function FuelPosTransactionsScreen() {
+  useUiLanguage();
   const accounts = AccountsStore.list();
   const [transactions] = useState<FuelPosTransaction[]>(() => TransactionsStore.list());
   const [search, setSearch] = useState('');
@@ -100,10 +102,10 @@ export function FuelPosTransactionsScreen() {
 
   return (
     <Screen
-      title="Fuel POS - Transactions"
+      title={uiText('pos.posTransactions.title')}
       actions={
         <Group gap="sm">
-          <TextInput placeholder="Search…" leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={200} />
+          <TextInput placeholder={uiText('pos.posTransactions.searchPlaceholder')} leftSection={<IconSearch size={14} />} value={search} onChange={e => setSearch(e.currentTarget.value)} w={200} />
           <Select data={accountOptions} value={filterAccount ?? ''} onChange={v => setFilterAccount(v || null)} w={220} leftSection={<IconFilter size={14} />} />
           <Select data={[{ value: '', label: 'All Types' }, { value: 'fuel', label: 'Fuel' }, { value: 'lubricant', label: 'Lubricant' }, { value: 'top_up', label: 'Top-Up' }, { value: 'payment', label: 'Payment' }]} value={filterType ?? ''} onChange={v => setFilterType(v || null)} w={140} />
         </Group>
@@ -111,9 +113,9 @@ export function FuelPosTransactionsScreen() {
     >
       <Stack gap="md">
         <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
-          <Stat label="Total Litres Dispensed" value={`${totalLitres.toLocaleString('en-ZM', { maximumFractionDigits: 1 })} L`} color="orange" icon={<IconGasStation size={20} />} />
-          <Stat label="Total Amount" value={fmtZMW(totalAmount)} color="green" icon={<IconReceipt size={20} />} />
-          <Stat label="Today's Transactions" value={String(todayCount)} color="blue" icon={<IconDroplet size={20} />} />
+          <Stat label={uiText('pos.posTransactions.totalLitres')} value={`${totalLitres.toLocaleString('en-ZM', { maximumFractionDigits: 1 })} L`} color="orange" icon={<IconGasStation size={20} />} />
+          <Stat label={uiText('reports.debtorsTransactions.totalAmount')} value={fmtZMW(totalAmount)} color="green" icon={<IconReceipt size={20} />} />
+          <Stat label={uiText('pos.posTransactions.todayTransactions')} value={String(todayCount)} color="blue" icon={<IconDroplet size={20} />} />
         </SimpleGrid>
 
         <DataTable
@@ -121,7 +123,7 @@ export function FuelPosTransactionsScreen() {
           columns={columns}
           isLoading={false}
           getRowKey={t => t.id}
-          emptyMessage="No transactions found."
+          emptyMessage={uiText('rfidTransactions.noTransactions')}
           exportFilename="fuelpos-transactions"
           printTitle="Fuel POS Transactions"
         />

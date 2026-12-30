@@ -1,3 +1,5 @@
+import { uiText } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 /**
  * XReadReportScreen - printable X-Read report for a single shift.
  *
@@ -35,7 +37,7 @@ function loadXRead(shiftId: string): XReadReport | null {
 function fmt(v: number): string {
   const abs = Math.abs(v);
   const sign = v < 0 ? '-' : '';
-  return `${sign}K ${abs.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${sign}${stationCurrency.symbol} ${abs.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function fmtDate(iso: string): string {
@@ -220,9 +222,9 @@ export function XReadReportScreen() {
         {/* ── Footer ── */}
         <Paper withBorder radius="md" p="sm" bg="gray.0">
           <Group justify="space-between">
-            <Text size="xs" c="dimmed">Maestro-Lite X-Read</Text>
-            <Text size="xs" c="dimmed">Shift: {report.shiftId}</Text>
-            <Text size="xs" c="dimmed">Printed: {new Date().toLocaleString()}</Text>
+            <Text size="xs" c="dimmed">{uiText('ui.Maestro_Lite_X_Read')}</Text>
+            <Text size="xs" c="dimmed">{uiText('ui.Shift_3') + ' '}{report.shiftId}</Text>
+            <Text size="xs" c="dimmed">{uiText('pos.statements.printed') + ' '}{new Date().toLocaleString()}</Text>
           </Group>
         </Paper>
 

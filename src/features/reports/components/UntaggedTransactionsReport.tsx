@@ -1,5 +1,8 @@
+import { appendReportTotals } from '../reportLanguage';
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { GradeTotals } from '../components/GradeTotals';
-import { gradeTotals,appendTotals } from '../gradeTotals';
+import { gradeTotals } from '../gradeTotals';
 /**
  * UntaggedTransactionsReport
  *
@@ -95,6 +98,7 @@ function isUntagged(tag: string | null | undefined): boolean {
 // ─── Component ───────────────────────────────────────────────
 
 export function UntaggedTransactionsReport() {
+  useUiLanguage();
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const endOfDay = useMemo(() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; }, []);
 
@@ -160,12 +164,12 @@ export function UntaggedTransactionsReport() {
       { header: 'Transaction #', accessor: (t) => String(t.Transaction) },
       { header: 'Volume (L)', accessor: (t) => t.Volume.toFixed(2) },
       { header: 'Price/L', accessor: (t) => t.Price?.toFixed(4) ?? '' },
-      { header: 'Amount (K)', accessor: (t) => t.Amount.toFixed(2) },
+      { header: `Amount (${stationCurrency.symbol})`, accessor: (t) => t.Amount.toFixed(2) },
       { header: 'Tag', accessor: (t) => t.Tag ?? '' },
       { header: 'Offline', accessor: (t) => t.IsOffline ? 'Yes' : 'No' },
       { header: 'Paid', accessor: (t) => t.IsPaid ? 'Yes' : 'No' },
     ]);
-    downloadCsv(appendTotals(csv,gradeSummary), `untagged-transactions-${dateRange.start?.toISOString().split('T')[0] ?? 'report'}.csv`);
+    downloadCsv(appendReportTotals(csv,gradeSummary), `untagged-transactions-${dateRange.start?.toISOString().split('T')[0] ?? 'report'}.csv`);
   };
 
   // ── Render ────────────────────────────────────────────────
@@ -176,7 +180,7 @@ export function UntaggedTransactionsReport() {
       <Group wrap="wrap" gap="md">
         <DateRangePicker value={dateRange} onChange={setDateRange} />
         <Select
-          label="Pump"
+          label={uiText('common.pump')}
           data={PUMP_OPTIONS}
           value={pumpFilter}
           onChange={(v) => setPumpFilter(v ?? '0')}
@@ -188,9 +192,7 @@ export function UntaggedTransactionsReport() {
           onClick={fetchData}
           loading={isLoading}
           style={{ alignSelf: 'flex-end' }}
-        >
-          Refresh
-        </Button>
+        >{uiText('common.refresh')}</Button>
         <Button
           variant="light"
           color="teal"
@@ -198,13 +200,11 @@ export function UntaggedTransactionsReport() {
           onClick={handleExport}
           disabled={untagged.length === 0}
           style={{ alignSelf: 'flex-end' }}
-        >
-          Export CSV
-        </Button>
+        >{uiText('reports.exportCsv')}</Button>
       </Group>
 
       {error && (
-        <Alert color="red" title="Failed to load" icon={<IconAlertTriangle size={16} />}>
+        <Alert color="red" title={uiText('ui.Failed_to_load')} icon={<IconAlertTriangle size={16} />}>
           {error}
         </Alert>
       )}
@@ -213,23 +213,23 @@ export function UntaggedTransactionsReport() {
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
         <ReportKpiCard
           icon={<ThemeIcon color="red" variant="light" size="lg"><IconTagOff size={20} /></ThemeIcon>}
-          label="Untagged Transactions"
+          label={uiText('reports.picker.untaggedTransactions')}
           value={String(kpis.count)}
         />
         <ReportKpiCard
           icon={<ThemeIcon color="orange" variant="light" size="lg"><IconTag size={20} /></ThemeIcon>}
-          label="Untagged %"
+          label={uiText('reports.untaggedTransactions.untaggedPct')}
           value={`${kpis.untaggedPct}%`}
           subtext={`of ${allData.length} total`}
         />
         <ReportKpiCard
           icon={<ThemeIcon color="blue" variant="light" size="lg"><IconTag size={20} /></ThemeIcon>}
-          label="Total Untagged Volume"
+          label={uiText('ui.Total_Untagged_Volume')}
           value={formatVolume(kpis.totalVolume)}
         />
         <ReportKpiCard
           icon={<ThemeIcon color="violet" variant="light" size="lg"><IconTag size={20} /></ThemeIcon>}
-          label="Total Untagged Amount"
+          label={uiText('ui.Total_Untagged_Amount')}
           value={formatMoney(kpis.totalAmount)}
         />
       </SimpleGrid>
@@ -239,14 +239,11 @@ export function UntaggedTransactionsReport() {
           color="orange"
           title={`${kpis.count} untagged transaction${kpis.count !== 1 ? 's' : ''} found (${kpis.untaggedPct}% of all transactions)`}
           icon={<IconTagOff size={16} />}
-        >
-          These dispensed volumes have no RFID/tag association and may represent walk-in cash sales.
-          Reconcile against the cashup for the same period.
-        </Alert>
+        >{uiText('ui.These_dispensed_volumes_have_no_RFID_tag_association_and_may_rep')}</Alert>
       )}
 
       {/* ── Table ── */}
-      <ReportSectionTitle>Untagged Transactions</ReportSectionTitle>
+      <ReportSectionTitle>{uiText('reports.picker.untaggedTransactions')}</ReportSectionTitle>
 
       {isLoading ? (
         <Center h={200}><Loader size="lg" /></Center>
@@ -257,8 +254,8 @@ export function UntaggedTransactionsReport() {
               <ThemeIcon color="green" variant="light" size={48} radius="xl">
                 <IconTag size={28} />
               </ThemeIcon>
-              <Text fw={600}>No Untagged Transactions</Text>
-              <Text size="sm" c="dimmed">All transactions in the selected period have RFID tags.</Text>
+              <Text fw={600}>{uiText('ui.No_Untagged_Transactions')}</Text>
+              <Text size="sm" c="dimmed">{uiText('ui.All_transactions_in_the_selected_period_have_RFID_tags')}</Text>
             </Stack>
           </Center>
         </Paper>
@@ -268,17 +265,17 @@ export function UntaggedTransactionsReport() {
           <Table striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Date / Time</Table.Th>
-                <Table.Th>Pump</Table.Th>
-                <Table.Th>Nozzle</Table.Th>
-                <Table.Th>Fuel Grade</Table.Th>
-                <Table.Th>Txn #</Table.Th>
-                <Table.Th ta="right">Volume (L)</Table.Th>
-                <Table.Th ta="right">Price/L</Table.Th>
-                <Table.Th ta="right">Amount (K)</Table.Th>
-                <Table.Th>Tag</Table.Th>
-                <Table.Th>Offline</Table.Th>
-                <Table.Th>Paid</Table.Th>
+                <Table.Th>{uiText('ui.Date_Time')}</Table.Th>
+                <Table.Th>{uiText('common.pump')}</Table.Th>
+                <Table.Th>{uiText('reports.pumpTotals.nozzle')}</Table.Th>
+                <Table.Th>{uiText('settings.fuelPrice.colGrade')}</Table.Th>
+                <Table.Th>{uiText('pumpTransactions.colTxn')}</Table.Th>
+                <Table.Th ta="right">{uiText('reports.pumpTotals.volumeL')}</Table.Th>
+                <Table.Th ta="right">{uiText('reports.dailySales.pricePerL')}</Table.Th>
+                <Table.Th ta="right">{uiText('ui.Amount')}{stationCurrency.symbol})</Table.Th>
+                <Table.Th>{uiText('shifts.tag')}</Table.Th>
+                <Table.Th>{uiText('pumps.status.offline')}</Table.Th>
+                <Table.Th>{uiText('common.paid')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -288,7 +285,7 @@ export function UntaggedTransactionsReport() {
                     <Text size="xs">{fmtDisplay(t.DateTime)}</Text>
                   </Table.Td>
                   <Table.Td>
-                    <Badge variant="light" size="sm">Pump {t.Pump}</Badge>
+                    <Badge variant="light" size="sm">{uiText('common.pump') + ' '}{t.Pump}</Badge>
                   </Table.Td>
                   <Table.Td>{t.Nozzle}</Table.Td>
                   <Table.Td>
@@ -303,28 +300,28 @@ export function UntaggedTransactionsReport() {
                     <Text size="sm" fw={500}>{formatVolume(t.Volume)}</Text>
                   </Table.Td>
                   <Table.Td ta="right">
-                    <Text size="xs">{t.Price != null ? `K ${t.Price.toFixed(4)}` : '-'}</Text>
+                    <Text size="xs">{t.Price != null ? `${stationCurrency.symbol} ${t.Price.toFixed(4)}` : '-'}</Text>
                   </Table.Td>
                   <Table.Td ta="right">
                     <Text size="sm" fw={600}>{formatMoney(t.Amount)}</Text>
                   </Table.Td>
                   <Table.Td>
-                    <Badge color="red" variant="dot" size="sm">No Tag</Badge>
+                    <Badge color="red" variant="dot" size="sm">{uiText('ui.No_Tag')}</Badge>
                   </Table.Td>
                   <Table.Td>
-                    {t.IsOffline ? <Badge color="yellow" size="xs">Offline</Badge> : <Text size="xs" c="dimmed">-</Text>}
+                    {t.IsOffline ? <Badge color="yellow" size="xs">{uiText('pumps.status.offline')}</Badge> : <Text size="xs" c="dimmed">-</Text>}
                   </Table.Td>
                   <Table.Td>
                     {t.IsPaid
-                      ? <Badge color="green" size="xs">Paid</Badge>
-                      : <Badge color="red" size="xs">Unpaid</Badge>}
+                      ? <Badge color="green" size="xs">{uiText('common.paid')}</Badge>
+                      : <Badge color="red" size="xs">{uiText('common.unpaid')}</Badge>}
                   </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
             <Table.Tfoot>
               <Table.Tr>
-                <Table.Th colSpan={5} ta="right">TOTALS</Table.Th>
+                <Table.Th colSpan={5} ta="right">{uiText('pos.statements.totals')}</Table.Th>
                 <Table.Th ta="right">{formatVolume(kpis.totalVolume)}</Table.Th>
                 <Table.Th />
                 <Table.Th ta="right">{formatMoney(kpis.totalAmount)}</Table.Th>

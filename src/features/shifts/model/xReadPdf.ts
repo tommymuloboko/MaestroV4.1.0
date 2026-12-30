@@ -1,3 +1,4 @@
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import type {Section} from './reconciliationExport';
 
 export async function xReadPdf(station:string,id:string,status:string,sections:Section[],daily=false){
@@ -32,7 +33,7 @@ export async function xReadPdf(station:string,id:string,status:string,sections:S
   const pages=doc.getNumberOfPages();
   for(let i=1;i<=pages;i++){
     doc.setPage(i).setLineWidth(.2).line(14,282,196,282);
-    doc.setFont('helvetica','normal').setFontSize(8).text('X-READ    /    '+id+'    /    ZMW',14,287);
+    doc.setFont('helvetica','normal').setFontSize(8).text('X-READ    /    '+id+`    /    ${stationCurrency.code}`,14,287);
     doc.text(i+' / '+pages,196,287,{align:'right'});
   }
   return doc;

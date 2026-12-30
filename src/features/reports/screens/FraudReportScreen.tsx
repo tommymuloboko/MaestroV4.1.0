@@ -1,3 +1,7 @@
+import { reportNote } from '../reportLanguage';
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import { uiLabel } from '@/lib/i18n'
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import {reportStart} from '../smartReportSearch';
 import { GradeTotals } from '../components/GradeTotals';
 import { rowTotals } from '../gradeTotals';
@@ -8,6 +12,7 @@ import { Link,useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Alert,Loader } from '@mantine/core';
 import { useAuth } from '@/hooks/useAuth';
+import { useAccess } from '@/features/access/useAccess';
 import { useStationConfig } from '@/hooks/useStationConfig';
 import { getStoredStationId } from '@/lib/storage/secureStore';
 import { getLocalDayKey } from '@/lib/utils/dayKey';
@@ -80,7 +85,9 @@ export function FraudReportScreen({report}:{report:FraudReport}){
   return <StationReport key={station} station={station} operator={user?.username??'Unknown'} report={report}/>;
 }
 function StationReport({station,operator,report}:{station:string;operator:string;report:FraudReport}){
+  useUiLanguage();
   const {slug,title,description,icon:Icon}=report;
+  const {can}=useAccess();
   const {stationName}=useStationConfig();
   const [params,setParams]=useSearchParams();
   const today=getLocalDayKey(new Date());
@@ -100,27 +107,31 @@ function StationReport({station,operator,report}:{station:string;operator:string
     queryFn:()=>build(slug,station,period,rules,settings(key).changes),
     refetchInterval:day===today && !['deleted-transactions','abnormal-fuel-loss'].includes(slug)?60000:false,
   });
-  const sheet=imported?{...imported,rows:imported.rows.filter(row=>inPeriod(day+'T'+row[0],period))}:query.data;
-  const gradeSummary=sheet?.headers[7]==='Fuel grade'?rowTotals(sheet.rows,7,4,5,'Flagged transactions by grade'):undefined;
+  const raw=imported?{...imported,rows:imported.rows.filter(row=>inPeriod(day+'T'+row[0],period))}:query.data;
+  // Leave imported notes and operator-supplied void reasons intact.
+  const localReasons=!imported && raw?.headers[7]==='Fuel grade' && slug!=='voided-transactions';
+  const sheet=raw && {...raw, headers:raw.headers.map(uiLabel), rows:localReasons?raw.rows.map(row=>row.map((cell,i)=>i===6 && typeof cell==='string'?cell.split(', ').map(uiLabel).join(', '):cell)):raw.rows};
+  const gradeSummary=sheet&&raw?.headers[7]==='Fuel grade'?rowTotals(sheet.rows,7,4,5,'Flagged transactions by grade'):undefined;
   const configurable=['suspicious-transactions','after-hours-transactions','price-override'].includes(slug);
   const template=JSON.stringify({station,day,report:slug,events:[{time:'12:30',user:'Operator',reference:'TX123',details:'Event and reason'}]},null,2);
   return <div className="fuel-reports" id="report-content">
     <div className="fr-head">
-      <div><Link className="no-print" to={'/reports?library=fraud&day='+day}>← Fraud &amp; Exception Reports</Link>
-        <h1>{title}</h1><span>{description}</span></div>
-      {sheet && <div className="fr-tools no-print"><ReportActions title={title} totals={[gradeSummary]} disabled={!sheet.rows.length||(!imported&&query.isError)}
-        file={slug+'_'+day+(imported?'_imported':'')} sheet={{headers:['Station','Date','Source',...sheet.headers],
-          rows:sheet.rows.map(row=>[stationName,scope,imported?'Imported file':'App records',...row])}}/></div>}
+      <div><Link className="no-print" to={'/reports?library=fraud&day='+day}>{uiText('ui.Fraud_Exception_Reports')}</Link>
+        <h1>{uiLabel(title)}</h1><span>{uiLabel(description)}</span></div>
+      {sheet && <div className="fr-tools no-print"><ReportActions title={uiLabel(title)} totals={[gradeSummary]} disabled={!sheet.rows.length||(!imported&&query.isError)}
+        file={slug+'_'+day+(imported?'_imported':'')} sheet={{headers:[...['Station','Date','Source'].map(uiLabel),...sheet.headers],
+          rows:sheet.rows.map(row=>[stationName,scope,uiLabel(imported?'Imported file':'App records'),...row])}}/></div>}
     </div>
     <div className="fr-box fr-tools no-print">
       <ReportPeriod datesOnly={!imported&&slug==='duplicate-payments'} value={period} change={v=>{setPeriod(v);setParams({day:v.to});if(v.to!==day)setFile(null);setError('');}}/>
-      {imported?<button onClick={()=>setFile(null)}>Return to app records</button>:
-        <button disabled={!station||query.isFetching} onClick={()=>void query.refetch()}>Refresh</button>}
-      {slug==='abnormal-fuel-loss'&&<Link to={'/reports/fuel-loss-gain?day='+day}>Review loss tolerances</Link>}
+      {imported?<button onClick={()=>setFile(null)}>{uiText('ui.Return_to_app_records')}</button>:
+        <button disabled={!station||query.isFetching} onClick={()=>void query.refetch()}>{uiText('common.refresh')}</button>}
+      {slug==='abnormal-fuel-loss'&&<Link to={'/reports/fuel-loss-gain?day='+day}>{uiText('ui.Review_loss_tolerances')}</Link>}
+      {slug==='user-activity-audit'&&can('settings.audit')&&<Link to="/settings/audit">{uiText('ui.Open_Audit_Logs')}</Link>}
     </div>
     {configurable&&!imported&&<details className="fr-box no-print">
-      <summary>Review rules · {rules.volume} L · K{rules.amount} · {rules.open} - {rules.close} · {rules.price}% price change</summary>
-      <p>These settings apply to this station on this device. Equal opening and closing times mean 24-hour trading.</p>
+      <summary>{uiText('ui.Review_rules') + ' '}{rules.volume} L · {stationCurrency.symbol}{rules.amount} · {rules.open} - {rules.close} · {rules.price}{uiText('ui.price_change')}</summary>
+      <p>{uiText('ui.These_settings_apply_to_this_station_on_this_device_Equal_openin')}</p>
       <form className="fr-tools" onSubmit={e=>{
         e.preventDefault();
         const form=new FormData(e.currentTarget);
@@ -135,17 +146,17 @@ function StationReport({station,operator,report}:{station:string;operator:string
         }catch{setError('Unable to save local rules.');}
       }}>
         {(['volume','amount','open','close','price'] as const).map((field,i)=><label key={field}>
-          {['Litres','Amount (K)','Opens','Closes','Price change (%)'][i]}
+          {['Litres',`Amount (${stationCurrency.symbol})`,'Opens','Closes','Price change (%)'][i]}
           <input name={field} required type={typeof rules[field]==='number'?'number':'time'} step={typeof rules[field]==='number'?'0.01':60} defaultValue={rules[field]}/>
         </label>)}
-        <button disabled={!station||!saved}>Save rules</button>
+        <button disabled={!station||!saved}>{uiText('ui.Save_rules')}</button>
       </form>
     </details>}
     <details className="fr-box no-print" open={slug==='deleted-transactions'&&!imported}>
-      <summary>Load event file</summary>
-      <p>View a JSON export separately for this date and station. Files stay in memory until you leave this report.</p>
+      <summary>{uiText('ui.Load_event_file')}</summary>
+      <p>{uiText('ui.View_a_JSON_export_separately_for_this_date_and_station_Files_st')}</p>
       <pre style={{overflow:'auto'}}>{template}</pre>
-      <input aria-label="Event file" type="file" accept=".json" disabled={!station} key={day} onChange={async e=>{
+      <input aria-label={uiText('ui.Event_file')} type="file" accept=".json" disabled={!station} key={day} onChange={async e=>{
         const input=e.currentTarget;
         const upload=input.files?.[0];
         if(!upload)return;
@@ -157,14 +168,14 @@ function StationReport({station,operator,report}:{station:string;operator:string
         }catch{setError('Check the JSON format, station, report and date. Maximum file size is 2 MB.');}
       }}/>
     </details>
-    {error&&<Alert color="orange">{error}</Alert>}
-    {!station||!saved?<Alert color="red">Station or local rule settings unavailable.</Alert>:
-      !imported&&query.isError?<Alert color="red">Report unavailable. Refresh to retry or load an event file.</Alert>:
+    {error&&<Alert color="orange">{uiLabel(error)}</Alert>}
+    {!station||!saved?<Alert color="red">{uiText('ui.Station_or_local_rule_settings_unavailable')}</Alert>:
+      !imported&&query.isError?<Alert color="red">{uiText('ui.Report_unavailable_Refresh_to_retry_or_load_an_event_file')}</Alert>:
       !sheet?<Loader color="pink"/>:<section className="fr-box">
-        <h2><Icon/>{stationName} · {scope}</h2><p>{sheet.note}</p>
+        <h2><Icon/>{stationName} · {scope}</h2><p>{reportNote(sheet.note??"")}</p>
         <GradeTotals summary={gradeSummary}/>
-        {sheet.rows.length?<><p>{sheet.rows.length} records</p><ReportTable sheet={sheet}/></>:
-          !!sheet.headers.length&&<p>No matches in the available records.</p>}
+        {sheet.rows.length?<><p>{sheet.rows.length}{' ' + uiText('ui.records')}</p><ReportTable sheet={sheet}/></>:
+          !!sheet.headers.length&&<p>{uiText('ui.No_matches_in_the_available_records')}</p>}
       </section>}
   </div>;
 }

@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from '@/lib/i18n';
+import {defaultCurrency as stationCurrency} from '@/config/stationDefaults';
 import { useAccess } from '@/features/access/useAccess';
 /**
  * StationShiftsScreen - manage station-level shifts.
@@ -73,6 +75,7 @@ const MOCK_PUMP_TOTALS = [
 ];
 
 export function StationShiftsScreen() {
+  useUiLanguage();
   const {can}=useAccess();
   const user = getStoredUser();
   const stationId = user?.stationId || getStoredStationId() || '';
@@ -120,35 +123,35 @@ export function StationShiftsScreen() {
   const [demoBalancingOpen, setDemoBalancingOpen] = useState(false);
 
   const handleDemoDraft = async () => {
-    notifications.show({ color: 'blue', title: 'Draft Saved (Demo)', message: 'Opening attendant balancing…' });
+    notifications.show({ color: 'blue', title: uiText('ui.Draft_Saved_Demo'), message: uiText('ui.Opening_attendant_balancing') });
     setDemoShiftCashupOpen(false);
     setDemoBalancingOpen(true);
   };
 
   const handleDemoSubmitCashup = async () => {
-    notifications.show({ color: 'green', title: 'Cash-Up Submitted (Demo)', message: 'This was a demo - nothing was saved.' });
+    notifications.show({ color: 'green', title: uiText('ui.Cash_Up_Submitted_Demo'), message: uiText('ui.This_was_a_demo_nothing_was_saved') });
     setDemoShiftCashupOpen(false);
   };
 
   const handleDemoBalancingSubmit = async (values: AttendantBalancingSubmitValues) => {
     notifications.show({
       color: 'green',
-      title: 'Balances Confirmed (Demo)',
-      message: `${values.attendants.length} attendants balanced. Variance: K ${values.grand_variance.toFixed(2)}`,
+      title: uiText('ui.Balances_Confirmed_Demo'),
+      message: `${values.attendants.length} attendants balanced. Variance: ${stationCurrency.symbol} ${values.grand_variance.toFixed(2)}`,
     });
     setDemoBalancingOpen(false);
   };
 
   const handleOpenShift = async () => {
     if (!companyId || !stationId) {
-      notifications.show({ color: 'red', title: 'Missing context', message: 'Could not determine company or station.' });
+      notifications.show({ color: 'red', title: uiText('manageShifts.missingContext'), message: uiText('manageShifts.missingContextMsg') });
       return;
     }
     try {
       await openShiftMut.mutateAsync({ company_id: companyId, station_id: stationId });
-      notifications.show({ color: 'green', title: 'Shift Opened', message: 'A new shift has been started.' });
+      notifications.show({ color: 'green', title: uiText('stationShifts.shiftOpened'), message: uiText('stationShifts.shiftOpenedMsg') });
     } catch (e) {
-      notifications.show({ color: 'red', title: 'Failed', message: getErrorMessage(e) });
+      notifications.show({ color: 'red', title: uiText('debtors.failed'), message: getErrorMessage(e) });
     }
   };
 
@@ -180,9 +183,7 @@ export function StationShiftsScreen() {
                 color="orange"
                 variant="light"
                 onClick={(e) => { e.stopPropagation(); navigate(paths.shiftCashup(s.id)); }}
-              >
-                End Shift
-              </Button>
+              >{uiText('shifts.endShift')}</Button>
             )}
             {(s.status === 'closed' || s.status === 'reconciled') && (
               <Button
@@ -190,9 +191,7 @@ export function StationShiftsScreen() {
                 color="violet"
                 variant="light"
                 onClick={(e) => { e.stopPropagation(); navigate(paths.shiftXRead(s.id)); }}
-              >
-                X-Read
-              </Button>
+              >{uiText('stationShifts.xRead')}</Button>
             )}
           </Group>
         ),
@@ -215,7 +214,7 @@ export function StationShiftsScreen() {
 
   if (isLoading) {
     return (
-      <Screen title="Station Shifts">
+      <Screen title={uiText('nav.stationShifts')}>
         <Center h={300}><Loader size="lg" /></Center>
       </Screen>
     );
@@ -223,7 +222,7 @@ export function StationShiftsScreen() {
 
   return (
     <Screen
-      title="Station Shifts"
+      title={uiText('nav.stationShifts')}
       actions={
         <Group gap="sm">
           <Button
@@ -231,16 +230,14 @@ export function StationShiftsScreen() {
             color="violet"
             leftSection={<IconPlayerPlay size={16} />}
             onClick={() => setDemoShiftCashupOpen(true)}
-          >
-            Demo Cash-Up
-          </Button>
+          >{uiText('ui.Demo_Cash_Up')}</Button>
           {can('shifts.open')&&<Button
             leftSection={<IconPlus size={16} />}
             onClick={handleOpenShift}
             loading={openShiftMut.isPending}
             disabled={hasOpenShift}
           >
-            {hasOpenShift ? 'Shift Already Open' : 'Open Shift'}
+            {hasOpenShift ? uiText('ui.Shift_Already_Open') : uiText('stationShifts.openShift')}
           </Button>}
         </Group>
       }
@@ -254,7 +251,7 @@ export function StationShiftsScreen() {
           totalPages={totalPages}
           onPageChange={(next) => setFirstRow((next - 1) * pageSize)}
           getRowKey={(s) => s.id}
-          emptyMessage="No shifts found"
+          emptyMessage={uiText('shifts.noShiftsFound')}
           csvColumns={csvColumns}
           exportFilename="station-shifts"
           printTitle="Station Shifts"

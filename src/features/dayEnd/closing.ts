@@ -1,10 +1,11 @@
-// Shared by the desktop preview and the station service. Monetary inputs are ZMW.
+// Shared by the desktop preview and the station service. Historical records default to ZMW.
 type Cell=string|number|null;
 export type Section={title:string;headers:string[];rows:Cell[][]};
 export type Issue={area:string;message:string;blocking:boolean};
 export type Balance={id:string;opening:number|null;closing:number|null};
 export type Opening={tanks:Record<string,number>;meters:Record<string,number>};
 export type ClosingData={
+  currency?:{code:string;symbol:string};
   missing:string[];
   shifts:{id:string;cashier:string;closed:boolean;expected:number|null;actual:number|null;sales:number|null}[];
   fuel:{ref:string;grade:string;pump:number;nozzle:number;attendant:string;litres:number;amount:number;status:string}[];
@@ -23,6 +24,7 @@ const valid=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>
 const sum=(values:number[])=>money(values.reduce((n,v)=>n+v,0));
 const volume=(values:number[])=>litres(values.reduce((n,v)=>n+v,0));
 export function buildClosing(d:ClosingData,previous?:Opening){
+  const {code,symbol}=d.currency??{code:'ZMW',symbol:'K'};
   const issues:Issue[]=[];
   const sections:Section[]=[];
   const carry:Opening={tanks:{},meters:{}};
@@ -34,7 +36,7 @@ export function buildClosing(d:ClosingData,previous?:Opening){
   for(const s of d.shifts){
     if(!s.closed)issue('Shifts',s.id+' is still open',true);
     else if(!valid(s.expected)||!valid(s.actual)||!valid(s.sales))issue('Cash-up',s.id+' needs a complete cash count and sales declaration',true);
-    else if(money(s.actual-s.expected))issue('Cash-up',s.id+' · '+(s.actual<s.expected?'shortage':'overage')+' K'+money(Math.abs(s.actual-s.expected)).toFixed(2));
+    else if(money(s.actual-s.expected))issue('Cash-up',s.id+' · '+(s.actual<s.expected?'shortage':'overage')+' '+symbol+money(Math.abs(s.actual-s.expected)).toFixed(2));
   }
   add('Cashier performance',['Shift','Cashier','State','Sales','Expected cash','Counted','Variance'],d.shifts.map(s=>[
     s.id,s.cashier,s.closed?'Closed':'Open',s.sales,s.expected,s.actual,s.actual==null||s.expected==null?null:money(s.actual-s.expected)]));
@@ -55,11 +57,11 @@ export function buildClosing(d:ClosingData,previous?:Opening){
       if(!groups.has(k))groups.set(k,[]);
       groups.get(k)!.push(t);
     }
-    add(field==='attendant'?'Attendant performance':'Fuel sales by '+field,[field==='nozzle'?'Pump / nozzle':field,'Tickets','Litres','Revenue (ZMW)'],
+    add(field==='attendant'?'Attendant performance':'Fuel sales by '+field,[field==='nozzle'?'Pump / nozzle':field,'Tickets','Litres','Revenue ('+code+')'],
       [...groups].map(([k,rows])=>[k,rows.length,volume(rows.map(t=>t.litres)),sum(rows.map(t=>t.amount))]));
   }
   if(d.shop.some(t=>!valid(t.units)||!valid(t.amount)))issue('Shop','Invalid shop sales',true);
-  add('Shop sales',['Product','Units','Revenue (ZMW)'],d.shop.map(t=>[t.item,t.units,t.amount]));
+  add('Shop sales',['Product','Units','Revenue ('+code+')'],d.shop.map(t=>[t.item,t.units,t.amount]));
   const paid=d.tenders.filter(t=>t.status==='Completed');
   const methods=[...new Set(['Cash','Card','Mobile Money','MaestroPay','Account',...paid.map(t=>t.method)])];
   for(const t of d.tenders){
@@ -67,10 +69,10 @@ export function buildClosing(d:ClosingData,previous?:Opening){
     if(t.status!=='Completed')issue('Payments',t.ref+' · '+t.status,t.status!=='Failed');
     else if(!['Cash','Account'].includes(t.method)){
       if(!valid(t.settled))issue('Payments',t.ref+' · settlement pending',true);
-      else if(money(t.settled-t.amount))issue('Payments',t.ref+' · settlement variance K'+money(t.settled-t.amount));
+      else if(money(t.settled-t.amount))issue('Payments',t.ref+' · settlement variance '+symbol+money(t.settled-t.amount));
     }
   }
-  add('Payment summary',['Method','Sales','Amount (ZMW)'],methods.map(method=>{
+  add('Payment summary',['Method','Sales','Amount ('+code+')'],methods.map(method=>{
     const items=paid.filter(t=>t.method===method);
     return [method,new Set(items.map(t=>t.ref)).size,sum(items.map(t=>t.amount))];
   }));
@@ -115,12 +117,12 @@ export function buildClosing(d:ClosingData,previous?:Opening){
   const net=money(fuel+shop-d.discounts-d.refunds);
   if(net>0&&!paid.length)issue('Payments','No completed payment records for recorded sales',true);
   const gap=money(payments-d.refunds-net);
-  if(gap)issue('Accounting','Payments versus sales · K'+gap.toFixed(2));
+  if(gap)issue('Accounting','Payments versus sales · '+symbol+gap.toFixed(2));
   if(d.shifts.every(s=>valid(s.sales))&&money(sum(d.shifts.map(s=>s.sales!))-net))issue('Accounting','Declared shift totals differ from net sales');
   const litresSold=volume(sales.map(t=>t.litres));
   if(litres(volume(d.tanks.map(t=>t.sold??0))-litresSold))issue('Stock','Tank sales allocation differs from total pump sales');
-  add('Expense register',['Reference','Description','ZMW'],d.expenses.map(e=>[e.reference,e.description,e.amount]));
-  add('Accounting summary',['Item','ZMW'],[['Fuel',fuel],['Shop',shop],['Discounts',d.discounts],['Refunds',d.refunds],['Net sales',net],['Payments before refunds',payments],['Payment variance',gap],['Operating expenses',sum(d.expenses.map(e=>e.amount))]]);
+  add('Expense register',['Reference','Description',code],d.expenses.map(e=>[e.reference,e.description,e.amount]));
+  add('Accounting summary',['Item',code],[['Fuel',fuel],['Shop',shop],['Discounts',d.discounts],['Refunds',d.refunds],['Net sales',net],['Payments before refunds',payments],['Payment variance',gap],['Operating expenses',sum(d.expenses.map(e=>e.amount))]]);
   return {sections,issues,carry,litresSold,net,payments};
 }
 export type Closing=ReturnType<typeof buildClosing>;
