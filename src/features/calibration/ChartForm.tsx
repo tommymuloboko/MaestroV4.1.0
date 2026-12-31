@@ -1,12 +1,12 @@
 import { uiText, useUiLanguage } from '@/lib/i18n';
-import {useState} from 'react'
+import {useMemo,useState} from 'react'
 import {Modal,Pagination} from '@mantine/core'
 import {IconFileSpreadsheet,IconPlus,IconTrash,IconUpload} from '@tabler/icons-react'
 import {useAccess} from '../access/useAccess'
 import {getLocalDayKey} from '@/lib/utils/dayKey'
 import {api} from '@/lib/api/client'
 import {validate,type Chart,type Vessel,type Version} from './engine'
-import {parse,template,numeric,capacityLitres,download,type Pair} from './files'
+import {chartEndpoint,parse,template,numeric,capacityLitres,download,type Pair} from './files'
 
 export const endpoint='/handover/calibration'
 export const errorText=(e:unknown)=>e instanceof Error?e.message:'Station request failed.'
@@ -30,6 +30,7 @@ export function ChartForm({selection,tanks,station,close,save}:{selection:Editor
   const [fields,set]=useState({date:v?.date||today,effective:v?.effective||today,company:v?.company||'',reference:v?.reference||'',
     tolerance:String(v?.tolerance??0),initial:String(v?.initial??''),settling:String(v?.settling??0),interpolate:v?.interpolate??false})
   const [rows,update]=useState<Pair[]>(()=>v?v.curve.map(([x,y])=>[String(x),String(y)]):[['',''],['','']])
+  const upper=useMemo(()=>tank.detected?chartEndpoint(rows):undefined,[rows,tank.detected])
   const [method,source]=useState<Chart['method']>(v?.method??'Manual')
   const [file,attach]=useState<File>()
   const [busy,wait]=useState(false)
@@ -63,11 +64,19 @@ export function ChartForm({selection,tanks,station,close,save}:{selection:Editor
           reader.readAsDataURL(file)
         })
       }else if(v?.filename)Object.assign(chart,await certificate(tank.id,v.version))
+      if(tank.detected){
+        if(!upper)throw Error('Check chart rows. Heights and volumes must increase in mm and litres.')
+        if(!fields.reference.trim())throw Error('Enter the calibration certificate reference.')
+        if(litres<(tank.volume??0))throw Error('Capacity is below the last measured volume. Check the chart and tank.')
+      }
       validate(tank,chart)
       if(mode==='check'){mark(true);warn(rows.length+' points validated for '+tankName(tank)+' · '+displayLitres(litres));return}
-      if(mode==='activate'&&!window.confirm('Approve and activate '+rows.length+' points for '+tankName(tank)+'?'+capacityNotice(tank,litres)+
+      if(tank.detected){
+        if(mode!=='activate'||!upper)return
+        if(!window.confirm('Register and activate '+tankName(tank)+' at '+station+'?\nChart maximum '+upper.mm+' mm / '+displayLitres(upper.litres)+'\nConfirmed capacity '+displayLitres(litres)+'\nCheck these values against certificate '+fields.reference+' before saving.'))return
+      }else if(mode==='activate'&&!window.confirm('Approve and activate '+rows.length+' points for '+tankName(tank)+'?'+capacityNotice(tank,litres)+
         (tank.versions.some(c=>c.status==='Active')?' This archives the current chart.':'')))return
-      await save({id:tank.id,chart,registeredCapacity:tank.capacity,revision:tank.versions.length,version:v?.status==='Draft'?v.version:undefined,activate:mode==='activate'})
+      await save({registerFromChart:tank.detected,id:tank.id,chart,registeredCapacity:tank.capacity,revision:tank.versions.length,version:v?.status==='Draft'?v.version:undefined,activate:mode==='activate'})
     })
   }
   return <Modal opened onClose={()=>!busy&&close()} size={990} centered padding={0} radius="lg" withCloseButton={false}
@@ -79,16 +88,24 @@ export function ChartForm({selection,tanks,station,close,save}:{selection:Editor
       <main onChange={()=>{mark(false);warn('')}}>
         <section><h3>{uiText('ui.Tank_information')}</h3>
           <fieldset disabled={busy||view} className="cal-fields">
-            <label>{uiText('ui.Registered_tank')}<select disabled={!!v} value={tank.id} onChange={e=>{
+            <label>{tank.detected?'Detected tank':uiText('ui.Registered_tank')}<select disabled={!!v} value={tank.id} onChange={e=>{
               const next=tanks.find(t=>t.id===e.target.value)!
               if((changing||file||rows.some(row=>row.some(Boolean)))&&!confirm('Clear the data and certificate before changing tanks?'))return
               setTank(next);setCapacity(capacityText(next.capacity));update([['',''],['','']]);attach(undefined);source('Manual');go(1)
               set({...fields,company:'',reference:'',initial:'',interpolate:false,tolerance:'0',settling:'0'})
-            }}>{tanks.map(t=><option key={t.id} value={t.id}>{tankName(t)}</option>)}</select></label>
+            }}>{tanks.map(t=><option key={t.id} value={t.id}>{tankName(t)}{t.detected?' (ATG)':''}</option>)}</select></label>
             <label>{uiText('ui.Tank_reference')}<input readOnly value={tank.reference||tank.id} title={tank.id}/></label>
             <label>{uiText('common.product')}<input readOnly value={v?.grade??tank.grade}/></label>
             <label>{uiText('ui.Capacity_L')}<input required readOnly={view} aria-label={uiText('ui.Capacity_L')} inputMode="decimal"
               placeholder={uiText('ui.Enter_litres')} value={capacity} onFocus={e=>e.currentTarget.select()} onChange={e=>setCapacity(e.target.value)}/></label>
+            {tank.detected&&<div className="cal-wide">
+              <p>Import an Excel or CSV chart below, or enter the points manually. Confirm the certified capacity before activating.</p>
+              {upper&&<div className="cal-line">
+                <strong>Chart maximum {upper.mm} mm / {displayLitres(upper.litres)}</strong>
+                <button type="button" onClick={()=>{setCapacity(String(upper.litres));mark(false);warn('')}}>Use chart maximum as capacity</button>
+              </div>}
+              <small>For a partial chart, enter the full certified capacity separately. A PDF is stored as a certificate only.</small>
+            </div>}
             {(tank.shape||tank.height||tank.length)&&<small className="cal-wide">{[tank.shape,tank.height&&'Height / diameter '+tank.height+' mm',tank.length&&'Length '+tank.length+' mm'].filter(Boolean).join(' · ')}</small>}
             {(['date','effective','company','reference','initial','tolerance','settling'] as const).map((key,i)=>
               <label key={key}>{['Calibration date','Effective date','Calibration company','Certificate reference','Initial opening dip (mm)','Tolerance (L)','Settling time (min)'][i]}
@@ -132,8 +149,8 @@ export function ChartForm({selection,tanks,station,close,save}:{selection:Editor
       {message&&<div role="alert" className={checked?'cal-ok':'cal-error'}>{message}</div>}
       <footer><button disabled={busy} onClick={close}>{view?uiText('common.close'):uiText('common.cancel')}</button>
         {!view&&<><button disabled={busy} onClick={()=>commit('check')}>{uiText('ui.Validate_Table')}</button>
-        <button disabled={busy} onClick={()=>commit('draft')}>{uiText('shiftCashup.saveDraft')}</button>
-        {approve&&<button className="primary" disabled={busy||!canActivateCapacity} onClick={()=>commit('activate')}>{uiText('ui.Save_Activate')}</button>}</>}
+        {!tank.detected&&<button disabled={busy} onClick={()=>commit('draft')}>{uiText('shiftCashup.saveDraft')}</button>}
+        {approve&&<button className="primary" disabled={busy||!canActivateCapacity} onClick={()=>commit('activate')}>{tank.detected?'Register and activate':uiText('ui.Save_Activate')}</button>}</>}
       </footer>
     </div>
   </Modal>

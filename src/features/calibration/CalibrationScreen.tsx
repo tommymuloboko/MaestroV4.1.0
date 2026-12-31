@@ -49,6 +49,9 @@ function Workspace({data,page,station,reportIndex}:{reportIndex?:number;data:Reg
   const [busy,wait]=useState(false)
   const [issue,warn]=useState('')
   const {tanks}=data
+  const detected=data.detected??[]
+  const options=[...tanks,...detected]
+  const first=tanks[0]??detected[0]
   const id=tanks.find(t=>t.id===selected)?.id||''
   const tank=tanks.find(t=>t.id===id)??tanks[0]
   const configured=tanks.filter(active).length
@@ -85,7 +88,16 @@ function Workspace({data,page,station,reportIndex}:{reportIndex?:number;data:Reg
     {issue&&<div className="cal-error" role="alert">{issue}</div>}
     {page==='charts'?<>
       <div className="cal-line"><p>{uiText('ui.Manage_tank_calibration_charts_and_dip_to_volume_conversions')}</p>
-      {can('tanks.createChart')&&<button className="primary" disabled={!tank} onClick={()=>open({tank})}><IconPlus/>{uiText('ui.Add_Strapping_Table')}</button>}</div>
+      {can('tanks.createChart')&&<button className="primary" disabled={!first} onClick={()=>open({tank:tank??first})}><IconPlus/>{uiText('ui.Add_Strapping_Table')}</button>}</div>
+      {detected.length>0&&<section>
+        <h3>Detected by ATG</h3>
+        <p>Choose a tank and confirm its capacity from the certified chart. The measured fuel level is shown for reference only.</p>
+        {detected.map(probe=><div className="cal-line" key={probe.id}>
+          <strong>{tankName(probe)}</strong>
+          <span>{probe.volume!=null?fmt(probe.volume)+' L measured ':''}{probe.measured&&new Date(probe.measured).toLocaleString()}</span>
+          <button disabled={busy} onClick={()=>open({tank:probe})}>Register from chart</button>
+        </div>)}
+      </section>}
       <div className="cal-stats">{stats.map(({label,value,icon:Icon})=><div key={label}><Icon/><div>{label}<b>{value}</b></div></div>)}</div>
       <section><div className="cal-line"><h3>{uiText('ui.Registered_tanks')}</h3><label className="cal-search"><IconSearch/><input placeholder={uiText('ui.Search_tanks')} value={search} onChange={e=>find(e.target.value)}/></label></div>
         <div className="cal-scroll"><table><thead><tr>{['Tank','Product','Capacity','Chart status','Active range','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead>
@@ -100,7 +112,9 @@ function Workspace({data,page,station,reportIndex}:{reportIndex?:number;data:Reg
               {can('tanks.createChart')&&<button onClick={()=>{pick(t.id);open({tank:t})}}>{v?uiText('ui.Replace'):uiText('ui.Configure')}</button>}</div></td>
           </tr>
         })}</tbody></table></div>
-        {!tanks.length&&<p>{uiText('ui.Register_tanks_in_station_settings_first')}</p>}
+        {!tanks.length&&<p>{detected.length?'Register a detected tank above to start recording dips.':
+          data.detected===undefined?'Update the station calibration service to register tanks from charts.':
+          'No eligible ATG tanks. Check readings and product names from the last 24 hours and your chart permissions.'}</p>}
       </section>
       <section><div className="cal-line"><h3>{uiText('ui.Calibration_version_history')}</h3>{selector}</div>
         <div className="cal-scroll"><table><thead><tr>{['Tank','Version','Effective','Certificate','Status','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead>
@@ -113,8 +127,8 @@ function Workspace({data,page,station,reportIndex}:{reportIndex?:number;data:Reg
             {v.status==='Approved'&&can('tanks.activateChart')&&<button disabled={busy} onClick={()=>transition('activate',t,v)}>{uiText('ui.Activate')}</button>}
             {['Active','Draft','Approved'].includes(v.status)&&can('tanks.archiveChart')&&<button disabled={busy} onClick={()=>transition('archive',t,v)}>{uiText('ui.Archive')}</button>}
           </div></td></tr>))}</tbody></table></div></section>
-      {editor&&<ChartForm selection={editor} station={station} tanks={tanks} close={()=>open(undefined)} save={async b=>{await submit('save',b)}}/>}
-    </>:page==='manual'?tank?<Manual key={tank.id} tank={tank} selector={selector} busy={busy} save={b=>submit('dip',b)}/>:<p>{uiText('ui.No_registered_tanks')}</p>:
+      {editor&&<ChartForm selection={editor} station={station} tanks={options} close={()=>open(undefined)} save={async b=>{await submit('save',b)}}/>}
+    </>:page==='manual'?tank?<Manual key={tank.id} tank={tank} selector={selector} busy={busy} save={b=>submit('dip',b)}/>:<p>{uiText('ui.No_registered_tanks')} {view&&<Link to="/tank-stock/charts">Open Tank Strapping Tables</Link>}</p>:
     <section><div className="cal-line"><h3>{page==='history'?uiText('ui.Manual_dip_register'):uiText('ui.Stock_and_variance_reports')}</h3>{selector}</div>
       {can('tanks.approveVariance')&&data.dips.filter(d=>(!id||id===d.id)&&!d.approval&&Math.abs(d.variance??0)>d.tolerance).map(d=>
         <div className="cal-line cal-warn" key={d.ref}><span>{d.ref} · {tankName(d)} · {fmt(d.variance)} L · {d.remarks}</span>

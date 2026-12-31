@@ -251,6 +251,9 @@ test('station API login, employee provisioning, permissions, password reset and 
       const result=(await http.get('/enrollment/attendants')).attendants.find(a=>a.id===id);
       assert.equal(result.rfid_tag,plan.number);
       assert.equal(result.tag_number,plan.number);
+      // Scans with a label use the RFID route. The enrollment reader drops
+      // registered cards on its next pending-list refresh.
+      assert.deepEqual((await http.get('/enrollment/pending')).pending,[]);
       assert.equal(scans.length,0);
     }
     delete process.env.OFFLINE_STATION_ID;
@@ -590,6 +593,30 @@ test('station API login, employee provisioning, permissions, password reset and 
   assert.deepEqual(archive.tanks[0].versions.map(v=>v.status),['Active','Archived'])
   assert.equal((await read()).tanks[0].stock,1615)
   assert.equal(after.pumps[0].opening,122);
+  {
+  // ATG records are station-specific suggestions, never registered by a read.
+  await pool.query(`CREATE TABLE tank_measurements(station_id uuid,pts2_tank_id int,date_time timestamptz,
+    fuel_grade_name text,product_volume numeric,product_height numeric,status text)`)
+  await pool.query(`INSERT INTO tank_measurements VALUES
+    ($1,2,now(),'Diesel',1100,120,'OK'),($2,3,now(),'Other',100,10,'OK'),
+    ($1,4,now()-interval '2 days','Old',100,10,'OK')`,[station,other])
+  const candidates=(await request(calibration,200,null,admin)).detected
+  assert.deepEqual(candidates.map(t=>t.number),[2])
+  const registration={...save,id:'atg-2',registeredCapacity:0,registerFromChart:true,
+    chart:{...chart,method:'CSV',tankId:'atg-2',capacity:2200}}
+  for(const bad of [{grade:'Wrong'},{reference:''},{curve:[[1,100],[1,200]]},{capacity:900}]){
+    await request(calibration+'/save',409,{...registration,chart:{...registration.chart,...bad}},admin)
+  }
+  assert.equal((await pool.query('SELECT id FROM tanks WHERE pts2_tank_id=2')).rowCount,0)
+  await request(calibration+'/save',200,registration,admin)
+  await request(calibration+'/save',409,registration,admin)
+  const registered=await request(calibration,200,null,admin)
+  assert.equal(registered.detected.length,0)
+  const added=registered.tanks.find(t=>t.number===2)
+  assert.equal(added.capacity,2200)
+  assert.equal(added.versions[0].tankId,added.id)
+  assert.equal(added.versions[0].status,'Active')
+  }
   const paymentSheet={id:shift.id,cash:40,card:20,mobile:0,account:0,notes:''};
   await request('handover/reconcile',409,{...paymentSheet,sheet:{d1:'invalid'}},admin);
   await request('handover/reconcile',409,{...paymentSheet,sheet:{'n:sample:0':'1.5'}},admin);
@@ -724,4 +751,5 @@ test('station API login, employee provisioning, permissions, password reset and 
   await request('access/directory',200,{...create,id,password:undefined,active:false},admin);
   await login('worker','self-updated-password',401);
   await request('access/me',401,null,switched.tokens.accessToken);
+
 });

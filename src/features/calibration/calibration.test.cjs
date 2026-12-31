@@ -7,6 +7,13 @@ const code=require('esbuild').buildSync({stdin:{resolveDir:__dirname,contents:"e
 const lib={exports:{}}
 new Function('module','require',code)(lib,require)
 const {parse,validate,lookup,revise,report,headings}=lib.exports
+test('only a valid increasing chart supplies a suggested dip and volume',()=>{
+  const {chartEndpoint}=lib.exports
+  assert.deepEqual(chartEndpoint([['0','0'],['2150.5','24840.25']]),{mm:2150.5,litres:24840.25})
+  for(const rows of [[],[['1','10']],[['1','9'],['2','8']],[['1','1'],['1','2']],[['0','0'],['','']]]){
+    assert.equal(chartEndpoint(rows),undefined)
+  }
+})
 const tank={id:'tank1',capacity:20000,grade:'Diesel',height:2500,versions:[]}
 const chart={tankId:tank.id,capacity:tank.capacity,grade:tank.grade,curve:[[500,4650],[600,6100]],method:'Manual',units:'mm/L',company:'',reference:'',
   date:'2026-01-01',effective:'2026-01-01',tolerance:5,interpolate:true,settling:1}

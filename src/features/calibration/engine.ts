@@ -11,6 +11,7 @@ export type Version=Chart & {
 }
 export type Probe={mm:number;litres:number;at:number;measured?:number;water?:number}
 export type Vessel={
+  detected?:boolean; measured?:string; volume?:number|null
   id:string;number:number;grade:string;capacity:number;shape?:string;height?:number;length?:number;reference?:string
   gauge?:Probe; versions:Version[]
 }

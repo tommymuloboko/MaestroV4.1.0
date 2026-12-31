@@ -1,4 +1,4 @@
-import type {Vessel} from './engine'
+import {curveIssue,type Vessel} from './engine'
 export const headings=['Dip height (mm)','Fuel volume (L)','Tank reference']
 export type Pair=[string,string]
 export async function template(t:Vessel){
@@ -31,6 +31,13 @@ export async function parse(file:File,t:Vessel):Promise<Pair[]>{
 }
 export const numeric=(s:string)=>/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s.trim())?Number(s):NaN
 export const capacityLitres=(s:string)=>numeric(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s.trim())?s.replaceAll(',',''):s)
+// A chart's upper endpoint is a candidate only. Partial charts are common.
+export function chartEndpoint(rows:Pair[]){
+  const curve=rows.map(([mm,l])=>[numeric(mm),numeric(l)])
+  const last=curve.at(-1)
+  if(!last||curveIssue(curve,last[1]))return
+  return {mm:last[0],litres:last[1]}
+}
 export function download(href:string,name:string){
   const a=document.createElement('a')
   a.href=href;a.download=name;a.click()

@@ -4,7 +4,7 @@ import type {GridData} from '@/components/common/gridFiles'
 
 type Closing={id:string;number:number;grade:string;version?:number;openingVersion?:number;opening?:number;stock?:number;
   litres:number;dip:number;manualDip?:number;manualLitres?:number;atgLitres?:number;variance?:number;time:string;remarks:string;sold?:number}
-export type Register={tanks:Vessel[];dips:DipRecord[];
+export type Register={tanks:Vessel[];detected?:Vessel[];dips:DipRecord[];
   shifts:{id:string;start_datetime:string;end_datetime:string;reader:string;tanks:Closing[]}[]
   deliveries:{reference:string;operator:string;remarks:string;receipts:Receipt[]}[]}
 export const titles=['Tank Strapping Table Report','Tank Calibration History Report','Manual Tank Dip Report',
