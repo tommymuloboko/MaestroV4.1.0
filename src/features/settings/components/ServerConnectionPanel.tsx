@@ -1,5 +1,5 @@
 ﻿import { uiText, useUiLanguage } from '@/lib/i18n';
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
 import { Alert, Button, Group, PasswordInput, Stack, TextInput } from '@mantine/core';
 import { IconLock } from '@tabler/icons-react';
 import { getServerIp, setServerIp, buildApiUrl } from '@/lib/storage/serverConfig';
@@ -16,6 +16,8 @@ export function ServerConnectionPanel({onSaved}:{onSaved?:(address:string)=>void
   const typo=/^(?:https?:\/\/)?mumbward@suryaenergyzm\.uk\/?$/i.test(address.trim());
   const invalid=address.includes('@');
   const desktop=window.electronAPI;
+  const [managed,setManaged]=useState(false);
+  useEffect(()=>{void desktop?.listSites?.().then(s=>setManaged(s?.list.length>1))},[desktop]);
 
   async function unlock(){
     if(!desktop?.unlockStation||busy||!password)return;
@@ -68,6 +70,7 @@ export function ServerConnectionPanel({onSaved}:{onSaved?:(address:string)=>void
   }
 
   if(!desktop?.unlockStation)return <Alert color="orange">{uiText('ui.Open_the_Maestro_desktop_app_to_change_the_station_server')}</Alert>;
+  if(managed)return <Alert>Use the Site button above your username to switch servers. Administrators can manage connections in Settings → Site Management.</Alert>;
   return <form onSubmit={e=>{e.preventDefault();void (key?save():unlock());}}>
     <Stack>
       {error&&<Alert color="red">{error}</Alert>}

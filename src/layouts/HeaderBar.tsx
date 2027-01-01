@@ -3,6 +3,7 @@ import { uiText } from '@/lib/i18n';
 import './headerBar.css';
 import { useAccess } from '@/features/access/useAccess';
 import { StationSelector } from '@/features/access/StationSelector';
+import { SiteMenu } from '@/features/sites/Sites';
 import { StationNotifications, ShiftReminderButton } from '@/features/notifications/StationBell';
 import { useLocation, useNavigate } from "react-router-dom";
 import { paths } from "@/routes/paths";
@@ -190,6 +191,7 @@ export default function BackofficeHeader({
         <ActionIcon variant="subtle" aria-label={uiText('ui.Toggle_navigation')} onClick={onToggleNavbar}>
           <IconMenu2/>
         </ActionIcon>
+        {!navigationLocked&&<SiteMenu/>}
         {!navigationLocked && (session.data?.stations.length??0)>1 ? <StationSelector/> :
           <Popover position="bottom-start" shadow="md" width={270}>
             <Popover.Target>

@@ -267,12 +267,12 @@ export const topics: Topic[] = [
     id:'closing', group:'Shifts & accounts', title:'End a shift', menu:'Top bar / End Shift', route:'/station-shifts',
     intro:'Work through the four closing checks and confirm the handover only when the readings agree.',
     steps:[
-      'Open End Shift and check Shift Summary. If unpaid tickets block closing, settle them in Cashier POS and use Refresh Checks.',
+      'Open End Shift and review the unpaid tickets going to Attendant Cash-Up. Finish dispensing and clear any open carts or held sales.',
       'In Pump Readings, verify each closing meter against its opening reading. Investigate unexpected differences.',
       'In Tank Readings, enter manual closing dips in millimetres. Check calculated volume, ATG height, ATG volume, water and variance. Enter any required remarks.',
       'In Review & Close, check pump totals, tank stock and the handover message. Confirm only when you are ready for the next shift shown.',
     ],
-    tip:'The example has six unpaid fuel tickets. Use their actual payment methods at the register, then refresh the checks.',
+    tip:'In Attendant Cash-Up, select a name to review tickets across pumps. Enter each person’s collections and explain any shortage or overage.',
   },
   {
     id:'dayend', group:'Shifts & accounts', title:'Run day end', menu:'Shift Management / Run Day End', route:'/run-day-end',

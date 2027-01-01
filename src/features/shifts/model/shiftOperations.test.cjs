@@ -59,6 +59,7 @@ test('sales identify attendants across pumps without crediting unidentified sale
   assert.equal(saleTeam(rows,'s').length,3);
   const team=groupSales(rows,[{pump_id:1,full_name:'Alice'}]);
   assert.equal(team.find(t=>t.name==='Alice').sales,30);
+  assert.deepEqual(team.find(t=>t.name==='Alice').tickets.map(t=>t.Pump),[1,1,2]);
   assert.equal(team.find(t=>t.name==='Bob').sales,10);
   assert.equal(team.find(t=>t.name==='Unidentified').sales,100);
   assert.equal(rankSales(team).find(t=>t.name==='Alice').medal,'Gold');

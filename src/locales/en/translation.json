@@ -1701,6 +1701,7 @@
       "colAttendant": "Attendant"
     },
     "otpOrders": {
+      "unavailable": "Not available on this station",
       "title": "Monitor OTP Orders",
       "pendingAlert": "{{count}} Pending OTP Order(s) Awaiting Fulfilment",
       "pendingAlertMsg": "Customers are waiting at the pump.",

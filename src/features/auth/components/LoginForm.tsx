@@ -1,5 +1,6 @@
 import { uiLabel, uiText, useUiLanguage } from '@/lib/i18n';
 import { ServerConnectionPanel } from '@/features/settings/components/ServerConnectionPanel';
+import {SiteMenu} from '@/features/sites/Sites';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal, Stack } from '@mantine/core';
@@ -55,6 +56,7 @@ export default function LoginForm({onSubmit,loading}:Props){
       <div className="login-brand"><img src={lion} alt=""/><div><strong>Maestro <span>Station</span></strong>{uiText('ui.Fuel_Station_Management')}</div></div>
       <div className="login-welcome"><h1>{uiText('ui.Welcome_Back')}</h1><p>{uiText('ui.Sign_in_to_access_your_station_operations')}</p></div>
       <div className="login-fields">
+        {!loading&&<SiteMenu login/>}
         <div><label htmlFor="station-user">{uiText('login.username') + ' '}<em>*</em></label>
           <div className="login-field"><IconUser/><input id="station-user" name="username" required autoComplete="username" value={username}
             onChange={e=>setUsername(e.target.value)} placeholder={uiText('ui.Enter_your_username')}/></div></div>

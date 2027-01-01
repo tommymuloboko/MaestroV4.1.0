@@ -8,8 +8,16 @@
  */
 
 const { contextBridge, ipcRenderer } = require('electron');
+const change=process.argv.find(value=>value.startsWith('--maestro-switch='));
+if(change&&process.isMainFrame&&sessionStorage.getItem('maestro-switch')!==change){
+  for(const name of ['access_token','refresh_token','token_expires','station_id','user'])localStorage.removeItem('maestro_'+name);
+  sessionStorage.setItem('maestro-switch',change);
+}
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  listSites:()=>ipcRenderer.invoke('sites:list'),
+  saveSites:(settings,key)=>ipcRenderer.invoke('sites:save',settings,key),
+  switchSite:id=>ipcRenderer.invoke('sites:switch',id),
   stationAddress: legacy=>ipcRenderer.sendSync('station:read',legacy),
   openSupportSetup: session=>ipcRenderer.invoke('support:open',session),
   unlockStation: password=>ipcRenderer.invoke('station:unlock',password),

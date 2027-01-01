@@ -89,6 +89,10 @@ export function normalizePtsTank(raw: unknown): Tank | null {
   const waterVolume = num(d.WaterVolume);
 
   const statusStr = String(d.Status ?? d.status ?? '').toLowerCase();
+  const alarms = [...new Set((Array.isArray(d.Alarms) ? d.Alarms : [])
+    .filter((message): message is string => typeof message === 'string')
+    .map(message => message.trim()).filter(Boolean))];
+  const codes = alarms.map(message => message.toLowerCase().replace(/[^a-z]/g, ''));
   let status: TankStatus = 'normal';
   if (/fault|error/.test(statusStr)) {
     status = 'sensor_fault';
@@ -98,9 +102,9 @@ export function normalizePtsTank(raw: unknown): Tank | null {
     status = 'overfill';
   } else if (waterHeight > 0 || waterVolume > 0) {
     status = 'water_detected';
-  } else if (currentLevel < 10) {
+  } else if (currentLevel < 10 || codes.includes('criticallowproduct')) {
     status = 'critical';
-  } else if (currentLevel < 20) {
+  } else if (currentLevel < 20 || codes.includes('lowproduct')) {
     status = 'low';
   }
 
@@ -127,8 +131,7 @@ export function normalizePtsTank(raw: unknown): Tank | null {
     atgSource: 'PTS2',
     deliveries: [],
     alarms: [
-      ...(Array.isArray(d.Alarms) ? d.Alarms : [])
-        .filter((message): message is string => typeof message === 'string' && !!message.trim())
+      ...alarms
         .map(message => ({ type: 'controller', message, time: String(d.lastUpdate || d.DateTime || new Date().toISOString()) })),
       ...(d.InTankDeliveryDetected
         ? [{ type: 'delivery', message: 'In-tank delivery detected', time: new Date().toISOString() }]

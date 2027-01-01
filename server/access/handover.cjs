@@ -1,6 +1,6 @@
 'use strict';
 const ticketPaid=`(p.is_paid OR EXISTS(SELECT 1 FROM maestro_pos_fuel f WHERE f.station=$1 AND f.ticket=p.id))`;
-const ticketScope=`station_id=$1 AND company_id=$2 AND end_time >= $3 AND end_time<=now()
+const ticketScope=`station_id=$1 AND company_id=$2 AND end_time >= $3 AND end_time<date_trunc('milliseconds',now())
         AND amount>0 AND volume>0`;
 const {createHash}=require('node:crypto');
 function check(ok,message){
@@ -27,6 +27,20 @@ async function snapshot(c,a){
     t.stock=old?.litres??first?.litres??lookup(t,t.opening)?.litres??null;
   }
   const pumps=(await c.query('SELECT id,pts2_pump_id number FROM pumps WHERE station_id=$1 AND is_active ORDER BY pts2_pump_id,id',[a.current])).rows;
+  const canClose=a.role.grants.includes('shifts.close');
+  const {rows:[tickets]}=await c.query(`SELECT count(*) FILTER(WHERE ${ticketPaid} IS NOT TRUE)::int unpaid,
+    count(*)::int transactions,coalesce(sum(amount),0)::float total,
+    coalesce(sum(amount) FILTER(WHERE ${ticketPaid} IS NOT TRUE),0)::float outstanding,
+    array_agg(distinct pump_id::int ORDER BY pump_id::int) numbers,
+    md5(string_agg(jsonb_build_array(id,pump_id,amount,volume,tag,end_time,${ticketPaid})::text,',' ORDER BY id)) fingerprint
+    FROM pump_report_transactions p WHERE ${ticketScope}`,[...args,shift.start_datetime]);
+  const {unpaid,numbers,...ticketSales}=tickets;
+  let inferredPumps=false;
+  if(canClose&&unpaid&&!pumps.length&&!(await c.query('SELECT 1 FROM pumps WHERE station_id=$1 LIMIT 1',[a.current])).rows.length){
+    inferredPumps=true;
+    const ids=new Set([...numbers,...(previous?.pumps??[]).map(p=>p.number)]);
+    for(const number of ids)if(Number.isInteger(number)&&number>0)pumps.push({id:'pts-'+number,number});
+  }
   for(const p of pumps){
     const prior=previous?.pumps.find(r=>r.id===p.id);
     p.opening=prior?.total??shift.opening_meters?.[p.id]??null;
@@ -40,9 +54,8 @@ async function snapshot(c,a){
       AND NOT EXISTS(SELECT FROM maestro_pos r WHERE r.station=$1 AND r.company=$2 AND r.shift=$3
         AND r.entry->>'action'='Recall' AND r.entry->>'held'=h.ref)) held,
     (SELECT count(*)::int FROM maestro_pos_carts WHERE station=$1 AND company=$2 AND shift=$3 AND expires>now()) carts`,[...args,shift.id]);
-  const {rows:[{unpaid}]}=await c.query(`SELECT count(*)::int unpaid FROM pump_report_transactions p
-    WHERE ${ticketScope} AND ${ticketPaid} IS NOT TRUE`,[...args,shift.start_datetime]);
-  const result={unpaid,held,carts,shift,attendants,tanks,pumps,...sales,reader:a.name,readerId:a.id};
+  const result={manualPumpTotals:canClose,unpaid,held,carts,shift,attendants,tanks,pumps,...sales,reader:a.name,readerId:a.id};
+  if(canClose&&unpaid)Object.assign(result,{ticketSales,inferredPumps,attendantCashup:true});
   if(process.env.MAESTRO_CUSTOMERS_SHARED==='1'){
     const {rows}=await c.query("SELECT posting FROM maestro_customer_journal WHERE company=$1 AND station=$2 AND posting->>'shift'=$3",[a.company_id,a.current,shift.id]);
     if(rows.length)result.customerSettlements=require('./customer-engine.cjs').settlements(rows.map(r=>r.posting));
@@ -54,11 +67,32 @@ async function close(c,a,b){
   const s=await snapshot(c,a);
   check(!s.carts,'Complete or clear all cashier carts before closing');
   check(!s.held,'Recall and complete or void all held sales before closing');
-  check(!s.unpaid,'Settle all unpaid fuel transactions before ending the shift. Outstanding tickets: '+s.unpaid);
+  check(!s.unpaid||s.attendantCashup&&b.attendantCashup===true,'Review the unpaid fuel tickets for Attendant Cash-Up before closing.');
   check(!s.pending,'Complete pending sales before closing');
   check(s.version===b.version&&s.shift.id===b.id,'Shift or sales changed. Refresh and review again.');
   check(s.tanks.length&&s.pumps.length&&s.currencies<=1,'Check operational tanks, pumps and sales currency');
-  const now=(await c.query('SELECT clock_timestamp() AS at')).rows[0].at;
+  if(s.unpaid){
+    // Freeze the sale identity here. A pump may be shared by several attendants.
+    s.cashupSales=(await c.query(`SELECT p.id::text,$4::uuid shift_id,p.pump_id pump,p.nozzle,
+      p.transaction_number transaction_no,p.end_time date_time,p.fuel_grade_name fuel_grade,
+      p.volume::float volume,p.amount::float amount,p.price::float price,${ticketPaid} AS "IsPaid",
+      person.id attendant_id,person.full_name attendant_name
+      FROM (SELECT * FROM pump_report_transactions p WHERE ${ticketScope}) p
+      LEFT JOIN LATERAL (
+        SELECT a.id,a.full_name FROM attendants a
+        JOIN rfid_tags r ON r.attendant_id=a.id AND r.station_id=a.station_id
+        WHERE a.station_id=$1 AND a.company_id=$2 AND (r.company_id IS NULL OR r.company_id=$2)
+          AND upper(trim(r.tag_number))=upper(nullif(trim(p.tag),''))
+          AND (r.assigned_at IS NULL OR r.assigned_at<=p.end_time)
+          AND (r.is_active OR (to_jsonb(r)->>'deactivated_at')::timestamptz>p.end_time)
+        ORDER BY r.assigned_at DESC NULLS LAST,a.id LIMIT 1
+      ) person ON true ORDER BY p.end_time,p.id`,[a.current,a.company_id,s.shift.start_datetime,s.shift.id])).rows;
+    check(s.cashupSales.length===s.ticketSales.transactions,'Incomplete attendant sales. Refresh and review again.');
+    // Pump reports and PTS can describe the same sales. Use one ledger for cash-up.
+    s.total=s.ticketSales.total;
+    s.transactions=s.ticketSales.transactions;
+  }
+  const now=(await c.query('SELECT now() AS at')).rows[0].at;
   const sales=(await c.query(`SELECT fuel_grade_name grade,volume::float volume,
     coalesce(to_jsonb(p)->>'tank_id',to_jsonb(p)->>'tank') tank FROM pump_report_transactions p
     WHERE station_id=$1 AND company_id=$2 AND end_time>=$3 AND end_time<$4 AND volume>0`,
@@ -87,8 +121,10 @@ async function close(c,a,b){
     const total=b.totals?.[p.id];
     check(positive(total)&&total>=(p.opening??0),'Check pump '+p.number);
     p.total=total;
-    check(b.sources?.[p.id]==='Electronic','Electronic reading required for pump '+p.number);
-    p.source='Electronic';
+    const source=b.sources?.[p.id];
+    check(source==='Electronic'||(source==='Manual'&&s.manualPumpTotals&&
+      total<1e12&&Number(total.toFixed(3))===total),'Check reading source or precision for pump '+p.number);
+    p.source=source;
   }
   s.reviewLater=b.reviewLater===true;
   await c.query("UPDATE shifts SET status='closed',end_datetime=$2,synced=false WHERE id=$1",[b.id,now]);
@@ -202,7 +238,7 @@ async function handle(db,a,path,b){
       await c.query("UPDATE shifts SET status='reconciled',synced=false WHERE id=$1",[b.id]);
       return {variance};
     }
-    return {items:(await c.query(`SELECT s.id,s.start_datetime,s.end_datetime,s.status,h.snapshot,h.reconciliation,h.deposit FROM maestro_handovers h
+    return {items:(await c.query(`SELECT s.id,s.start_datetime,s.end_datetime,s.status,h.snapshot-'cashupSales' AS snapshot,h.reconciliation,h.deposit FROM maestro_handovers h
       JOIN shifts s ON h.shift_id=s.id WHERE station_id=$1 AND company_id=$2 ORDER BY end_datetime DESC`,[a.current,a.company_id])).rows};
   });
 }

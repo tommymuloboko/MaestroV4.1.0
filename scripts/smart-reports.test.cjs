@@ -7,10 +7,10 @@ const cache=new Map()
 function load(file){
  if(cache.has(file))return cache.get(file)
  const source=fs.readFileSync(file,'utf8')
- const output=ts.transpileModule(source,{fileName:file,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+ const output=ts.transpileModule(source,{fileName:file,compilerOptions:{esModuleInterop:true,jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
  const exports={}
  cache.set(file,exports)
- new Function('exports','require',output)(exports,id=>id.startsWith('.')?load(path.join(path.dirname(file),id+'.ts')):id.startsWith('@/')?load('src/'+id.slice(2)+'.ts'):require(id))
+ new Function('exports','require',output)(exports,id=>id.endsWith('.json')?require(path.resolve(id.startsWith('@/')?'src':path.dirname(file),id.replace(/^@\//,''))):id.startsWith('.')?load(path.join(path.dirname(file),id+'.ts')):id.startsWith('@/')?load('src/'+id.slice(2)+'.ts'):require(id))
  return exports
 }
 const dir='src/features/reports/'

@@ -283,7 +283,7 @@ function Cashier({q,registerKey,legacy,conditions,station,can,allows,logout,cash
    }
    if(name==='End Shift'){
      if(closeReason)return notify(closeReason)
-     if(unpaid.length)return notify('Settle all unpaid fuel transactions before ending the shift. Outstanding tickets: '+unpaid.length)
+     if(training&&unpaid.length)return notify('Settle all unpaid fuel transactions before ending the shift. Outstanding tickets: '+unpaid.length)
      if(training)return nav('/reports/z-read')
      return open(name)
    }

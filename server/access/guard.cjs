@@ -175,6 +175,26 @@ module.exports=function createGuard({db,identity,verify,error,bcrypt,audit,polic
       if(req.method==='POST'&&/^\/pts\/pump\/[^/]+\/authorize\/?$/.test(path)){
         require('./nozzles.cjs').checkStation(db,actor);
       }
+      if(req.method==='GET'&&item&&path==='/shifts/'+item[2]+'/pts-sales-records'&&
+          actor.role.grants.some(k=>k==='shifts.view'||k==='shifts.reconcile')){
+        const saved=(await db.query(`SELECT s.id,s.start_datetime,s.end_datetime,s.status,
+          h.snapshot->'cashupSales' records FROM shifts s JOIN maestro_handovers h ON h.shift_id=s.id
+          WHERE s.id=$1 AND s.station_id=$2 AND s.company_id=$3 AND s.end_datetime IS NOT NULL`,
+          [item[2],actor.current,actor.company_id])).rows[0];
+        if(saved?.records){
+          const {records,...shift}=saved;
+          const totals=new Map();
+          for(const {pump,amount,volume} of records){
+            const row=totals.get(pump)??{pump,txn_count:0,total_amount:0,total_volume:0};
+            row.txn_count++;
+            row.total_amount+=amount;
+            row.total_volume+=volume;
+            totals.set(pump,row);
+          }
+          res.set('Cache-Control','no-store');
+          return res.json({success:true,shift,records,count:records.length,pump_totals:[...totals.values()]});
+        }
+      }
       if(handover){
         res.set('Cache-Control','no-store');
         if(path==='/handover/customers')return res.json(await require('./customers.cjs').handle(db,actor,req.method,req.body??{}));

@@ -56,23 +56,30 @@ export function ShiftSummary({snapshot:s, label, attendants}:{
   </>;
 }
 
-export function PumpReadings({pumps,totals}:{pumps:Snapshot['pumps'];totals:Totals}){
+export function PumpReadings({pumps,totals,entries,enabled,busy,edit}:{
+  pumps:Snapshot['pumps'];totals:Totals;entries:Record<string,string>;enabled:boolean;busy:boolean;
+  edit:(id:string,value:string)=>void;
+}){
   useUiLanguage();
   return <>
     <div>
       <h3>{uiText('ui.Closing_Pump_Readings')}</h3>
-      <p>{uiText('ui.Check_the_electronic_meter_totals_in_litres_Refresh_checks_to_re')}</p>
+      <p>Enter the cumulative pump meter in litres where electronic readings are missing. Pumps must be idle and connected to close.</p>
     </div>
     <div className="es-pumps">{pumps.map(p=>{
       const total = totals[p.id];
-      const problem = total == null ? 'Refresh controller readings' : total < (p.opening ?? 0) ? 'Below opening' : undefined;
+      const manual=p.source==='Manual';
+      const problem = total == null ? !enabled ? 'Update station server for manual entry' :
+        entries[p.id] ? 'Use up to 12 digits and 3 decimals' : undefined : total < (p.opening ?? 0) ? 'Below opening' : undefined;
       return <section className="es-card" key={p.id}>
         <span className="es-icon"><IconGasStation/></span>
         <div>
           <h4>{uiText('common.pump') + ' '}{p.number}</h4>
-          <p>{uiText('ui.Electronic_Opening') + ' '}{fmt(p.opening)}</p>
-          <TextInput readOnly aria-label={'Pump '+p.number+' closing total in litres'}
-            value={total == null ? 'Unavailable' : fmt(total)} error={problem}/>
+          <p>{p.source} &middot; Opening {fmt(p.opening)}</p>
+          <TextInput readOnly={!manual||!enabled} disabled={busy} inputMode="decimal" placeholder="Enter total (L)"
+            aria-label={'Pump '+p.number+' closing total in litres'}
+            value={manual?entries[p.id]??'':fmt(total)} error={problem}
+            onChange={event=>edit(p.id,event.currentTarget.value)}/>
         </div>
       </section>;
     })}</div>
@@ -195,7 +202,7 @@ export function ShiftReview({snapshot:s,label,totals,readings,manual,sales,conti
     <div className="es-pair es-review">
       <section className="es-card">
         <h4><IconGasStation/>{uiText('ui.Pump_Closing_Totals')}</h4>
-        {meters.map(p=><div key={p.id}><span>{uiText('common.pump') + ' '}{p.number}</span><b>{fmt(p.total)} L</b></div>)}
+        {meters.map(p=><div key={p.id}><span>{uiText('common.pump') + ' '}{p.number} &middot; {p.source}</span><b>{fmt(p.total)} L</b></div>)}
       </section>
       <section className="es-card">
         <h4><IconDatabase/>{uiText('ui.Tank_Closing_Stock')}</h4>

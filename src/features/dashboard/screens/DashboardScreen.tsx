@@ -146,7 +146,7 @@ export default function DashboardScreen(){
     for(const c of summary.data?.recent_cashups??[])rows.push({id:'cash-'+c.id,title:uiLabel('Shift cash-up –')+' '+(c.attendant_name||uiLabel('Attendant')),
       detail:formatMoney(Number(c.declared_total))+' '+uiLabel('declared'),time:c.created_at,icon:IconClockPlay});
     for(const t of tanks.data??[]){
-      for(const a of t.alarms??[])rows.push({id:'alarm-'+t.id+a.time,title:uiLabel('Tank')+' '+t.number+' – '+a.message,
+      for(const a of t.alarms??[])rows.push({id:['alarm',t.id,a.time,a.type,a.message].join('-'),title:uiLabel('Tank')+' '+t.number+' – '+a.message,
         detail:uiLabel(t.fuelType)+' · '+t.currentLevel.toFixed(0)+'% '+uiLabel('full'),time:a.time,icon:IconAlertTriangle});
       for(const d of t.deliveries??[])rows.push({id:'delivery-'+d.id,title:uiLabel('Delivery – Tank')+' '+t.number,
         detail:formatVolume(d.volumeDelivered)+' · '+uiLabel(t.fuelType),time:d.endTime,icon:IconTruckDelivery});
@@ -162,7 +162,11 @@ export default function DashboardScreen(){
     ...(pumps.isError?[uiLabel('Unable to check pumps')]:[]),
     ...(tanks.isError?[uiLabel('Unable to check tanks')]:[]),
     ...(pumps.data??[]).filter(p=>p.status==='offline'||p.status==='error').map(p=>uiLabel('Pump')+' '+p.number+' · '+p.status),
-    ...(tanks.data??[]).filter(t=>t.status&&t.status!=='normal').map(t=>uiLabel('Tank')+' '+t.number+' · '+uiLabel(t.fuelType)+' · '+t.status.replaceAll('_',' ')),
+    ...(tanks.data??[]).flatMap(t=>{
+      const warnings=(t.alarms??[]).filter(a=>a.type!=='delivery').map(a=>a.message);
+      if(t.status&&t.status!=='normal')warnings.unshift(uiLabel(t.status.replaceAll('_',' ')));
+      return warnings.length?[uiLabel('Tank')+' '+t.number+' \u00b7 '+uiLabel(t.fuelType)+' \u00b7 '+warnings.join(', ')]:[];
+    }),
   ];
   const pending=pumps.isLoading||tanks.isLoading||query.isLoading;
   const attention=<div className="bo-alerts">{issues.length?issues.map(issue=>

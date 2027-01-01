@@ -40,7 +40,8 @@ import { LanguagePanel } from '../components/LanguagePanel';
 import { TanksConfigPanel } from '../components/TanksConfigPanel';
 import { PumpsConfigPanel } from '../components/PumpsConfigPanel';
 
-type SettingsTab = 'station' | 'tanks-config' | 'pumps-config' | 'attendants' | 'payments' | 'printers' | 'account' | 'user-guide' | 'language';
+import {SiteManagement} from '@/features/sites/Sites';
+type SettingsTab = 'sites' | 'station' | 'tanks-config' | 'pumps-config' | 'attendants' | 'payments' | 'printers' | 'account' | 'user-guide' | 'language';
 
 interface SettingsNavItem {
   value: SettingsTab | 'document-design' | 'data-backup';
@@ -115,6 +116,8 @@ function SettingsNavButton({
 
 function SettingsContent({ tab }: { tab: SettingsTab }) {
   switch (tab) {
+    case 'sites':
+      return <SiteManagement/>;
     case 'station':
       return <StationConfigPanel />;
     case 'tanks-config':
@@ -146,6 +149,7 @@ export function SettingsScreen() {
   const [activeTab, setActiveTab] = useState<SettingsTab>(can('pumps.configure')&&params.get('tab')==='pumps-config'?'pumps-config':'station');
 
   const navItems: SettingsNavItem[] = [
+    ...(window.electronAPI?.listSites ? [{value:'sites' as const,label:'Site Management',description:'Server connections and default site',icon:IconBuilding,color:'teal',disabled:!session.data?.administrator||!can('settings.stations')}] : []),
     { value: 'station', label: t('settings.stationConfig'), description: t('settings.stationConfigDesc'), icon: IconBuilding, color: 'blue' },
     { value: 'document-design', label: t('nav.documentDesign'), description: 'Procurement documents, POS receipts and statements', icon: IconFilePencil, color: 'pink' },
     { value: 'data-backup', label: 'Backup & Restore', description: 'Device backups and data migration', icon: IconDatabaseExport, color: 'pink', disabled: !session.data?.administrator || !can('settings.stations') },

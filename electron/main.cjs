@@ -27,6 +27,25 @@ let mainWindow = null;
 let setupWindow;
 let recoverySession;
 let support;
+let activeSite='primary';
+let switching=false;
+function profiles(){
+  const {list,defaultId}=support.sites();
+  return {list,defaultId,active:activeSite};
+}
+ipcMain.handle('sites:list',event=>trusted(event,mainWindow)?profiles():null);
+ipcMain.handle('sites:save',(event,input,key)=>trusted(event,mainWindow)&&!switching&&support.manage(input,key,activeSite));
+ipcMain.handle('sites:switch',(event,id)=>{
+  if(!trusted(event,mainWindow)||switching||(setupWindow&&!setupWindow.isDestroyed())||id===activeSite||!profiles().list.some(s=>s.id===id))return false;
+  switching=true;
+  support.lock();
+  const old=mainWindow;
+  activeSite=id;
+  createWindow(true);
+  old.destroy();
+  switching=false;
+  return true;
+});
 function showSupportSetup() {
   if (setupWindow && !setupWindow.isDestroyed()) return setupWindow.focus();
   setupWindow = new BrowserWindow({
@@ -46,14 +65,14 @@ function trusted(event,win) {
   return url.protocol==='file:' && require('node:url').fileURLToPath(url)===file;
 }
 ipcMain.on('station:read',(event,legacy)=>{
-  try {event.returnValue=trusted(event,mainWindow)?support.address(legacy):null;}
+  try {event.returnValue=trusted(event,mainWindow)?(activeSite==='primary'?support.address(legacy):profiles().list.find(s=>s.id===activeSite)?.address??null):null;}
   catch {event.returnValue=null;}
 });
 ipcMain.handle('station:unlock',(event,password)=>trusted(event,mainWindow)?support.unlock(password):{error:'Access denied'});
-ipcMain.handle('station:save',(event,value,key)=>trusted(event,mainWindow)&&support.save(value,key));
+ipcMain.handle('station:save',(event,value,key)=>trusted(event,mainWindow)&&activeSite==='primary'&&support.save(value,key));
 ipcMain.on('station:lock',event=>{if(trusted(event,mainWindow)) support.lock();});
 ipcMain.handle('support:open',async (event,session)=>{
-  if(!trusted(event,mainWindow))return false;
+  if(!trusted(event,mainWindow)||activeSite!=='primary')return false;
   const route=new URL(event.senderFrame.url).hash.split('?')[0];
   const fromLogin=route==='#/login'&&!session;
   if(fromLogin?!support.configured():route!=='#/admin')return false;
@@ -97,7 +116,9 @@ if (!gotLock) {
 }
 
 // ─── Create the main window ──────────────────────────────────
-function createWindow() {
+function createWindow(fresh=false) {
+  const siteSession=activeSite==='primary'?session.defaultSession:session.fromPartition('persist:maestro-'+activeSite);
+  configureNetwork(siteSession);
   // Remove default menu in production to prevent DevTools access
   if (!isDev) {
     Menu.setApplicationMenu(null);
@@ -118,6 +139,8 @@ function createWindow() {
     show: false, // show when ready to prevent flicker
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
+      session:siteSession,
+      additionalArguments:fresh?['--maestro-switch='+Date.now()]:[],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
@@ -200,8 +223,9 @@ function createWindow() {
     return { action: 'deny' };
   });
 
+  const owner=mainWindow;
   mainWindow.on('closed', () => {
-    mainWindow = null;
+    if(mainWindow===owner)mainWindow = null;
   });
 }
 
@@ -291,6 +315,10 @@ ipcMain.handle('window:isMaximized', () => mainWindow?.isMaximized() ?? false);
 
 app.whenReady().then(() => {
   support=require('./support.cjs').supportStore(app.getPath('userData'));
+  activeSite=support.sites().defaultId;
+  createWindow(support.sites().list.length>1);
+});
+function configureNetwork(siteSession){
   console.log('[Main] App ready, creating window...');
 
   // ─── Production CORS / null-origin fix ──────────────────────────────────
@@ -325,7 +353,7 @@ app.whenReady().then(() => {
   // Both fixes run only in production - dev already works without them.
   if (!isDev) {
     // Fix A: replace null origin on outgoing requests
-    session.defaultSession.webRequest.onBeforeSendHeaders(
+    siteSession.webRequest.onBeforeSendHeaders(
       { urls: ['http://*/*', 'https://*/*'] },
       (details, callback) => {
         const headers = { ...details.requestHeaders };
@@ -339,7 +367,7 @@ app.whenReady().then(() => {
     );
 
     // Fix B: force permissive CORS headers on every response
-    session.defaultSession.webRequest.onHeadersReceived(
+    siteSession.webRequest.onHeadersReceived(
       { urls: ['http://*/*', 'https://*/*'] },
       (details, callback) => {
         callback({
@@ -358,8 +386,7 @@ app.whenReady().then(() => {
     );
   }
 
-  createWindow();
-});
+}
 
 app.on('window-all-closed', () => {
   // On macOS apps stay active until Cmd+Q, but Maestro is Windows-only

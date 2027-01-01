@@ -10,7 +10,7 @@ import {readSlips,slipTotal,slipTypes,validateSlips,type Slip} from '../model/pa
 import {AttendantCount} from './AttendantCount';
 import {shiftFaces,faceLabel} from '../model/cashSheet';
 import {useState,type ReactNode} from 'react';
-import {Modal,Tabs} from '@mantine/core';
+import {Modal,Table,Tabs} from '@mantine/core';
 import {notifications} from '@mantine/notifications';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -52,6 +52,7 @@ export function ShiftDialog({openedBy,accounts,item,report,sales,station,onDetai
   const [busy,setBusy]=useState(false);
   const [payment,setPayment]=useState<number|null>(null);
   const [countId,setCountId]=useState<string|null>(null);
+  const [ticketOwner,setTicketOwner]=useState<string|null>(null);
   const [dirty,setDirty]=useState(false);
   const [sheet,setSheet]=useState<Sheet>(()=>{
     if(r)return {...r.sheet,c0:String(r.cash),c1:String(r.card),c2:String(r.mobile),c3:String(r.account),notes:r.notes};
@@ -78,6 +79,7 @@ export function ShiftDialog({openedBy,accounts,item,report,sales,station,onDetai
   const team=groupSales(sales??[],s.attendants).sort((a,b)=>(ranks.get(b.id)?.sales??0)-(ranks.get(a.id)?.sales??0));
   const {people,system,cashCount,banking,counted,declared,variance}=cashSheet(team,calculation,s.total,r?.cash);
   const selected=people.find(p=>p.id===countId);
+  const owner=people.find(p=>p.id===ticketOwner);
   function applyCount(quantities:string[]){
     if(!selected||r||tab!==3)return;
     const next={...sheet};
@@ -223,6 +225,23 @@ export function ShiftDialog({openedBy,accounts,item,report,sales,station,onDetai
   }
   return <Modal opened onClose={close} withCloseButton={false} centered size="min(96vw, 1660px)" padding={0}
     classNames={{content:'sr-modal'}} overlayProps={{backgroundOpacity:.48}} closeOnClickOutside={false}>
+    {owner&&<Modal opened onClose={()=>setTicketOwner(null)} size="xl" centered
+      title={owner.name+' · '+owner.count+' transactions · '+money(owner.sales)}>
+      <Table.ScrollContainer minWidth={620} maxHeight="65vh">
+        <Table stickyHeader striped>
+          <Table.Thead><Table.Tr>{['Ticket','Completed','Pump','Fuel','Litres','Amount'].map(h=><Table.Th key={h}>{h}</Table.Th>)}</Table.Tr></Table.Thead>
+          <Table.Tbody>{owner.tickets.map((t,i)=>{
+            const at=t.DateTime??t.date_time;
+            return <Table.Tr key={t.id??i}>
+              <Table.Td>{t.Transaction??t.transaction_no??t.id}</Table.Td>
+              <Table.Td>{at?date(at)+' '+time(at):'—'}</Table.Td>
+              <Table.Td>{t.Pump??t.pump}</Table.Td><Table.Td>{t.FuelGradeName??t.fuel_grade}</Table.Td>
+              <Table.Td>{fmt(t.Volume??t.volume)}</Table.Td><Table.Td>{fmt(t.Amount??t.amount)}</Table.Td>
+            </Table.Tr>
+          })}</Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Modal>}
     {payment!=null&&<PaymentSlips key={payment} index={payment} initial={entries[payment]} accounts={accounts}
       system={system[payment+1]} readOnly={!!r||tab!==4} onClose={()=>setPayment(null)} onApply={applyEntries}/>}
     {selected&&<AttendantCount key={selected.id} name={selected.name} sales={selected.sales} values={selected.values} quantities={selected.countSheet.quantities}
@@ -261,7 +280,7 @@ export function ShiftDialog({openedBy,accounts,item,report,sales,station,onDetai
           </section>
         </div>}
         {(tab===3||tab===5)&&<section className="sr-team"><h2><IconUser/>{uiText('ui.Fuel_Attendant_Cash_Up')}</h2>
-          <Grid head={crew} rows={people.map((p,i)=>[<span>{p.name}
+          <Grid head={crew} rows={people.map((p,i)=>[<span><button type="button" className="sr-ticket-owner" title="View transactions" onClick={()=>setTicketOwner(p.id)}>{p.name}</button>
             {ranks.has(p.id)&&<small className="sr-medal" data-medal={ranks.get(p.id)?.medal}> {ranks.get(p.id)?.medal}</small>}</span>,...who[i].slice(1),...p.fields.map((v,j)=>{
               const hasCount=p.countSheet.total!=null;
               const cell=field(p.name+' '+crew[j+5],'a:'+p.id+':'+j,v,false,j===0&&hasCount);

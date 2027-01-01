@@ -3,7 +3,12 @@
  * Accessible in the renderer as window.electronAPI
  */
 
+export type SiteProfile={id:string;name:string;address:string};
+export type SiteSettings={list:SiteProfile[];active:string;defaultId:string};
 export interface ElectronAPI {
+  listSites:()=>Promise<SiteSettings>;
+  saveSites:(settings:SiteSettings,key:string)=>Promise<boolean>;
+  switchSite:(id:string)=>Promise<boolean>;
   stationAddress: (legacy:string|null)=>string|null;
   openSupportSetup?: (session?:{token:string;station:string;legacy:boolean})=>Promise<boolean|'reset'>;
   unlockStation: (password:string)=>Promise<{key?:string;error?:string}>;

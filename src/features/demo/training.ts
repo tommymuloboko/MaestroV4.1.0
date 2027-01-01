@@ -19,12 +19,13 @@ export const net=(e:Entry)=>total(e.lines)-e.discount
 export type Person={id:string,full_name:string,tag_number:string|null}
 export type Shift={id:string,start_datetime:string,closed?:string,counted?:number,opening:number}
 export type PracticeStation={
+ handedOver?:Record<string,string>,
  prices?:typeof prices,locked?:Record<number,boolean>,disabled?:string[],region?:typeof initialRegion,
  revision:string,shifts:Shift[],events:Entry[],fuel:Line[],stock:Line[],staff:Employee[],people:Person[],cards:string[],
  tanks:Record<Fuel,number>,moves:{name:string,qty:number,time:string}[],nextTicket:number
 }
 export const shiftEvents=(d:PracticeStation,shift=d.shifts[0])=>d.events.filter(e=>e.shift===shift.id)
-export const pending=(d:PracticeStation)=>d.fuel.filter(l=>!l.paid)
+export const pending=(d:PracticeStation)=>d.fuel.filter(l=>!l.paid&&!d.handedOver?.[l.id])
 export const held=(events:Entry[])=>events.filter(e=>e.action==='Hold'&&!events.some(r=>r.held===e.id))
 export function totals(d:PracticeStation,shift=d.shifts[0]){
  const events=shiftEvents(d,shift),sales=events.filter(e=>e.action==='Sale')
@@ -85,7 +86,7 @@ export function checkout(d:PracticeStation,input:Entry){
   for(const l of e.lines){
    const item=(l.shop?d.stock:d.fuel).find(x=>x.id===l.id)
    if(!item||seen.has(l.id)||!Number.isSafeInteger(l.qty)||l.qty<=0||item.price!==l.price||
-      (l.shop?(item.stock??0)<l.qty:l.qty!==1||item.paid))throw Error('This ticket or quantity is no longer available.')
+      (l.shop?(item.stock??0)<l.qty:l.qty!==1||item.paid||d.handedOver?.[l.id]))throw Error('This ticket or quantity is no longer available.')
    if(!l.shop&&held(events).some(h=>h.lines.some(row=>row.id===l.id)))throw Error('Recall this held sale before using the fuel ticket.')
    seen.add(l.id)
   }

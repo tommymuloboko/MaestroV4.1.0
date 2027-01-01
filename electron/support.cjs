@@ -4,6 +4,18 @@ const path = require('node:path');
 const { randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
 const derive = require('node:util').promisify(scrypt);
 
+function siteAddress(value){
+  const raw=String(value??'').trim();
+  if(!raw||raw.length>2048||/[\s@?#\\]/.test(raw))throw Error('Invalid server address');
+  const url=new URL(raw.includes('://')?raw:'https://'+raw);
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error('Use HTTP or HTTPS');
+  const local=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname)
+    &&(url.hostname==='localhost'||/^\d+\.\d+\.\d+\.\d+$/.test(url.hostname));
+  if(!local)url.protocol='https:';
+  else if(!raw.includes('://'))url.protocol='http:';
+  return url.href.replace(/\/+$/,'').replace(/\/api$/,'');
+}
+
 function supportStore(folder, now = Date.now) {
   const file = path.join(folder, 'station-connection.json');
   let ticket, busy = false;
@@ -113,15 +125,42 @@ function supportStore(folder, now = Date.now) {
     }catch{return {error:'Could not verify the station or save the reset. Check the station connection and retry.'};}
     finally{busy=false;}
   }
+  function sites(state=read()){
+    const list=state?.sites??(state?.address?[{id:'primary',name:'Main site',address:state.address}]:[]);
+    return {list,defaultId:state?.defaultId??'primary'};
+  }
+  function manage(input,key,active){
+    if(busy||!ticket||ticket.key!==key||now()>=ticket.expires)return false;
+    const state=read(), current=sites(state);
+    if(!state?.hash||!Array.isArray(input?.list)||!input.list.length)return false;
+    const names=new Set(),urls=new Set(),ids=new Set();
+    try{
+      const list=input.list.map(row=>{
+        const old=current.list.find(s=>s.id===row.id);
+        const address=siteAddress(row.address),name=row.name.trim();
+        if(!name||name.length>64||names.has(name.toLowerCase())||urls.has(address)||ids.has(row.id))throw Error();
+        names.add(name.toLowerCase());urls.add(address);ids.add(row.id);
+        if(old&&siteAddress(old.address)===address)return {...old,name};
+        if(old?.id===active||old?.id==='primary')throw Error();
+        return {id:randomBytes(16).toString('hex'),name,address};
+      });
+      if(!ids.has(input.defaultId)||!list.some(s=>s.id===active)||!list.some(s=>s.id==='primary'))return false;
+      write({...state,sites:list,defaultId:list[input.list.findIndex(r=>r.id===input.defaultId)].id});
+      ticket=undefined;
+      return true;
+    }catch{return false;}
+  }
   function save(value,key) {
     if (!ticket || ticket.key !== key || now()>=ticket.expires) return false;
     ticket=undefined;
     const state=read();
     if (!state?.hash || typeof value!=='string' || !value.trim() || value.includes('@') || value.length>2048) return false;
-    write({...state,address:value.trim()});
+    if(state.sites?.length>1)return false;
+    try{siteAddress(value)}catch{return false;}
+    write({...state,address:value.trim(),sites:undefined,defaultId:undefined});
     return true;
   }
-  return {address, recoveryAddress:session=>recoveryTarget(read(),session)?.address??null, recover, configured:()=>!!read()?.hash, unlock:password=>authenticate(password),
+  return {address,sites,manage, recoveryAddress:session=>recoveryTarget(read(),session)?.address??null, recover, configured:()=>!!read()?.hash, unlock:password=>authenticate(password),
     setup:(old,next)=>authenticate(old,next??''), save, lock:()=>{ticket=undefined;}};
 }
 module.exports={supportStore};

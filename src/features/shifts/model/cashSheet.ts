@@ -20,12 +20,13 @@ function method(label:string){
 export function groupSales(rows:ShiftPtsSaleDto[],_assignments:{pump_id:number;full_name:string}[]){
   // A later pump assignment cannot change the attendant on an existing ticket.
   void _assignments;
-  const team=new Map<string,{id:string;name:string;pumps:Set<number>;count:number;volume:number;sales:number;payments:number[];unknown:boolean}>();
+  const team=new Map<string,{id:string;name:string;tickets:ShiftPtsSaleDto[];pumps:Set<number>;count:number;volume:number;sales:number;payments:number[];unknown:boolean}>();
   for(const t of rows){
     const pump=Number(t.Pump??t.pump);
     const name=t.attendant_name||t.AttendantName||t.attendant_id||'Unidentified';
     const id=t.attendant_id||name;
-    const row=team.get(id)??{id,name,pumps:new Set<number>(),count:0,volume:0,sales:0,payments:[0,0,0,0],unknown:false};
+    const row=team.get(id)??{id,name,tickets:[] as ShiftPtsSaleDto[],pumps:new Set<number>(),count:0,volume:0,sales:0,payments:[0,0,0,0],unknown:false};
+    row.tickets.push(t);
     const value=Number(t.Amount??t.amount);
     row.count++;
     row.pumps.add(pump);

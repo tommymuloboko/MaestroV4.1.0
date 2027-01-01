@@ -36,8 +36,9 @@ const status = (tank: Tank) => uiLabel(tank.status==='normal'?'Normal':tank.stat
 const clock = (value: string) => new Date(value).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 
 function Status({tank}: {tank: Tank}) {
-  const Icon = tank.status === 'normal' ? IconCircleCheck : IconAlertTriangle;
-  return <span className="tm-status" data-status={tank.status}><Icon/>{status(tank)}</span>;
+  const warning = tank.status === 'normal' && tank.alarms?.some(a => a.type !== 'delivery');
+  const Icon = !warning && tank.status === 'normal' ? IconCircleCheck : IconAlertTriangle;
+  return <span className="tm-status" data-status={warning ? 'low' : tank.status}><Icon/>{warning ? uiLabel('Attention') : status(tank)}</span>;
 }
 
 function TankPanel({tank}: {tank: Tank}) {

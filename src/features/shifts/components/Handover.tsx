@@ -40,6 +40,8 @@ export type Snapshot={
   customerSettlements?:Record<string,number>;
   shift:{id:string;start_datetime:string;cashier:string};version:string;reader:string;
   attendants:{full_name:string;pump_id:number}[];unpaid?:number;held?:number;carts?:number;pending:number;transactions:number;total:number;
+  ticketSales?:{transactions:number;total:number;outstanding:number};attendantCashup?:boolean;inferredPumps?:boolean;
+  manualPumpTotals?:boolean;
   tanks:Tank[];pumps:{id:string;number:number;opening:number|null;total?:number;source?:string}[];
 };
 export type Item={deposit:null|{id:string;shift_number:string;shift_date:string;reference:string;bank:string;amount:number;depositedBy:string;status:'pending';recorded_at:string};id:string;start_datetime:string;end_datetime:string;status:string;
@@ -101,7 +103,9 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
   const pumps=useLivePumps();
   const active=pumps.data?.filter(p=>['fueling','authorized'].includes(p.status))??[];
   const qc=useQueryClient();
-  const {data:s,error,refetch,isFetching}=useQuery({queryKey:['handover',station(),getStoredUser()?.id],queryFn:()=>api.get<Snapshot>('/handover'),retry:false,refetchOnWindowFocus:false,gcTime:0});
+  const {data:raw,error,refetch,isFetching}=useQuery({queryKey:['handover',station(),getStoredUser()?.id],queryFn:()=>api.get<Snapshot>('/handover'),retry:false,refetchOnWindowFocus:false,gcTime:0});
+  const attendantCashup=!!raw?.ticketSales&&raw.attendantCashup===true;
+  const s=attendantCashup&&raw?.ticketSales?{...raw,attendantCashup,total:raw.ticketSales.total,transactions:raw.ticketSales.transactions}:raw;
   const shiftSales=useShiftPtsSales(s?.shift.id,s?.shift.start_datetime);
   const navigate=useNavigate();
   const continueCashup=can('shifts.view')&&can('shifts.reconcile');
@@ -127,7 +131,18 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
       };
     },
   });
-  const totals=automatic.data?.totals??{};
+  const [entries,setEntries]=useState<Record<string,string>>({});
+  const totals:Record<string,number|undefined>={};
+  const sources:Record<string,string>={};
+  for(const p of s?.pumps??[]){
+    const electronic=automatic.data?.totals[p.id];
+    const input=entries[p.id]??'';
+    const manualTotal=s?.manualPumpTotals&&/^\d{1,12}([.,]\d{1,3})?$/.test(input)
+      ?Number(input.replace(',','.')):undefined;
+    totals[p.id]=electronic??manualTotal;
+    sources[p.id]=electronic==null?'Manual':'Electronic';
+  }
+  const reviewedPumps=s?.pumps.map(p=>({...p,total:totals[p.id],source:sources[p.id]}))??[];
   const readings:Record<string,Reading>={};
   for(const t of s?.tanks??[]){
     const atg=automatic.data?.readings[t.id],input=manual[t.id];
@@ -139,7 +154,7 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
     void pumps.refetch();
     void refetch().then(result=>{
       if(s&&result.data?.shift.id===s.shift.id)void shiftSales.refetch();
-      if(!s||result.data?.version!==s.version){setStep(0);return}
+      if(!s||result.data?.version!==s.version){setEntries({});setStep(0);return}
       void automatic.refetch();
     });
   }
@@ -165,19 +180,20 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
     setBusy(true);
     try{
       const live=await readMeters();
+      if(s.inferredPumps&&live.status.some(row=>!s.pumps.some(p=>p.number===row.number)))
+        throw Error('Some live pumps have no shift tickets. Configure all station pumps before closing.');
       if(!live.status.length||live.status.some(p=>['fueling','authorized'].includes(p.status))||
         s.pumps.some(p=>!live.status.some(row=>row.number===p.number&&row.status==='idle')))
         throw Error('Check the live pump connection and finish active transactions.');
-      const sources:Record<string,string>={};
       for(const p of s.pumps){
-        sources[p.id]='Electronic';
-        if(live.values.get(p.number)!==totals[p.id]){
+        const expected=sources[p.id]==='Manual'?undefined:totals[p.id];
+        if(live.values.get(p.number)!==expected){
           void automatic.refetch();
           throw Error('Pump '+p.number+' changed. Check the refreshed totalizers before closing.');
         }
       }
       const result=await api.post<{next:string;opened?:StationShiftDto}>('/handover/close',{
-        id:s.shift.id,version:s.version,totals,readings,sources,reviewLater:!continueCashup,
+        id:s.shift.id,version:s.version,totals,readings,sources,attendantCashup,reviewLater:!continueCashup,
       });
       const opened=result.opened;
       try{
@@ -186,7 +202,7 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
       }catch{notifications.show({message:uiText('ui.Shift_closed_Pump_connection_status_could_not_be_stored')})}
       if(can('reports.print')){
         void printZ({id:s.shift.id,start_datetime:s.shift.start_datetime,end_datetime:opened?.start_datetime??new Date().toISOString(),reconciliation:null,
-          snapshot:{...s,pumps:s.pumps.map(p=>({...p,total:totals[p.id]})),
+          snapshot:{...s,pumps:reviewedPumps,
             tanks:s.tanks.map(t=>({...t,...readings[t.id],...closing(t,readings[t.id])}))}},true);
       }
       if(opened){
@@ -221,7 +237,7 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
     try{closing(t,r)}catch(e){return message(e)}
   }
   const review=step===3;
-  const blocked=!s||!!error||isFetching||automatic.isFetching||!!active.length||!!s.unpaid||!!s.carts||!!s.held||!!s.pending||
+  const blocked=!s||!!error||isFetching||automatic.isFetching||!!active.length||(!!s.unpaid&&!attendantCashup)||!!s.carts||!!s.held||!!s.pending||
     !s.pumps.length||!s.tanks.length||!!bound&&s.shift.id!==bound;
   const missing=s?.tanks.find(t=>tankIssue(t));
   const ready=!blocked&&pumpOK&&!missing;
@@ -259,14 +275,19 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
       {checking&&<Text role="status" size="sm">{isFetching?uiText('ui.Checking_shift_and_transactions'):uiText('ui.Reading_electronic_totalizers_and_tank_gauges')}</Text>}
       {issue&&<Alert color="red">{issue}</Alert>}
       {s&&bound&&bound!==s.shift.id?<Alert color="orange">{uiText('ui.The_active_shift_changed_Reopen_End_Shift')}</Alert>:s&&<>
-        {!!active.length&&<Alert color="orange">{uiText('ui.Active_pumps') + ' '}{active.map(p=>p.number).join(', ')}</Alert>}
-        {!!s.unpaid&&<Alert color="red">{uiText('ui.Shift_change_blocked_Settle_all') + ' '}{s.unpaid}{' ' + uiText('ui.unpaid_fuel_tickets_in_Cashier_POS_then_refresh')}</Alert>}
+        {!!active.length&&<Alert color="orange">Finish dispensing or clear authorisation on pump(s) {active.map(p=>p.number).join(', ')}</Alert>}
+        {!!s.unpaid&&(attendantCashup&&s.ticketSales?<Alert color="blue">
+          {s.unpaid} unpaid tickets ({formatMoney(s.ticketSales.outstanding)}) will go to Attendant Cash-Up, grouped by attendant name.
+          <Text size="xs">All pump tickets total {formatMoney(s.ticketSales.total)} including paid sales. No payment will be recorded.</Text>
+          {s.inferredPumps&&<Text size="xs">Pump numbers come from shift records and must match the live controller.</Text>}
+        </Alert>:<Alert color="red">This station server needs the Attendant Cash-Up update to close with {s.unpaid} unpaid tickets. Refresh Checks after updating.</Alert>)}
         {!!s.carts&&<Alert color="orange">{uiText('ui.Open_cashier_carts')}{s.carts}{uiText('ui.Complete_or_clear_each_cart_before_ending_the_shift')}</Alert>}
         {!!s.held&&<Alert color="orange">{uiText('ui.Held_sales')}{s.held}{uiText('ui.Use_Recall_Sale_in_Cashier_POS_and_complete_or_void_each_sale_b')}</Alert>}
         {s.pending>0&&<Alert color="orange">{uiText('ui.Finish_incomplete_transactions_and_refresh')}</Alert>}
         {(!s.tanks.length||!s.pumps.length)&&<Alert color="red">{uiText('ui.Configure_operational_pumps_and_tanks_first')}</Alert>}
         {step===0&&<ShiftSummary snapshot={s} label={label(s.shift.id)} attendants={attendants}/>}
-        {step===1&&<PumpReadings pumps={s.pumps} totals={totals}/>}
+        {step===1&&<PumpReadings pumps={reviewedPumps} totals={totals} entries={entries} enabled={!!s.manualPumpTotals} busy={busy||checking}
+          edit={(key,value)=>setEntries(old=>({...old,[key]:value}))}/>}
         {step===2&&<TankDips tanks={s.tanks} readings={readings} manual={manual} atg={automatic.data?.readings??{}}
           busy={busy||checking} edit={edit} gauge={gauge}
           problem={missing?'Tank '+missing.number+' · '+tankIssue(missing):undefined}
@@ -274,7 +295,7 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
         {review&&<>
           {!pumpOK?<Button variant="light" onClick={()=>move(1)}>{uiText('ui.Correct_pump_readings')}</Button>:
             missing&&<Button variant="light" onClick={()=>move(2)}>{uiText('ui.Correct_tank') + ' '}{missing.number}</Button>}
-          <ShiftReview snapshot={s} label={label(s.shift.id)} totals={totals} readings={readings} manual={manual}
+          <ShiftReview snapshot={{...s,pumps:reviewedPumps}} label={label(s.shift.id)} totals={totals} readings={readings} manual={manual}
             sales={sales} continueCashup={continueCashup}/>
           <CustomerSettlements snapshot={s}/>
         </>}

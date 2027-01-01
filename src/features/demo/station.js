@@ -322,7 +322,7 @@ function route(d,path,method,b,q){
  const pumps=pumpsFor(d)
  for(const p of pumps){
   p.lastUpdated=time
-  p.nozzles[0].totalizer=d.fuel.filter(l=>l.pump===p.number).reduce((n,l)=>n+l.litres,10000)
+  p.nozzles[0].totalizer=d.fuel.filter(l=>l.pump===p.number).reduce((n,l)=>n+l.litres,10000+(d.meterOffsets?.[p.number]??0))
  }
  const tanks=Object.entries(d.tanks).map(([name,volume],i)=>{
   const id=String(i+1),capacity=d.capacities?.[id]??20000,height=2500,mm=volume*height/capacity
@@ -409,25 +409,47 @@ function route(d,path,method,b,q){
   return item
  }
  if(path==='/handover'||path==='/handover/close'){
-  const sales=records.filter(r=>r.date_time>=current.start_datetime)
+  const sales=records.filter(r=>r.date_time>=current.start_datetime&&!d.handedOver?.[r.id])
+  const canClose=route(d,'/access/me','GET',{}).grants.includes('shifts.close')
   const customerRows=d.customers?.events.filter(e=>e.shift===current.id)||[]
   const snapshot={shift:{...current,cashier:'Demo'},customerSettlements:customerRows.length?customers.settlements(customerRows):undefined,version:current.id+'-'+customerRows.length+'-'+d.events.length+'-'+records.length+'-'+register.map(t=>t.version).join('.'),reader:'Demo',
    attendants:sales.map(r=>({full_name:r.attendant_name,pump_id:r.pump})),unpaid:pending(d).length,held:held(shiftEvents(d)).length,
-   pending:0,carts:0,transactions:sales.length,total:sales.reduce((n,r)=>n+r.amount,0),
+   manualPumpTotals:canClose,pending:0,carts:0,transactions:sales.length,total:Math.round(sales.reduce((n,r)=>n+r.amount,0)*100)/100,
    tanks:register.map(t=>{
     const old=current.openingTanks?.[t.id]??d.history[0]?.snapshot.tanks.find(o=>o.id===t.id)
     const stock=old?.litres??t.litres+sales.filter(r=>r.fuel_grade===t.grade).reduce((n,r)=>n+r.volume,0)
     return {...t,stock,sold:sales.filter(r=>r.fuel_grade===t.grade).reduce((n,r)=>n+r.volume,0),opening:old?.closingDip??old?.dip??stock*t.height/t.capacity,openingVersion:old?.version??t.version}
    }),
-   pumps:pumps.map(p=>({id:String(p.number),number:p.number,total:p.nozzles[0].totalizer,
-    opening:p.nozzles[0].totalizer-sales.filter(r=>r.pump===p.number).reduce((n,r)=>n+r.volume,0)}))}
+   pumps:pumps.map(p=>({id:String(p.number),number:p.number,total:Number(p.nozzles[0].totalizer.toFixed(3)),
+    opening:Number((p.nozzles[0].totalizer-sales.filter(r=>r.pump===p.number).reduce((n,r)=>n+r.volume,0)).toFixed(3))}))}
+  if(canClose&&snapshot.unpaid){
+   snapshot.attendantCashup=true
+   snapshot.ticketSales={transactions:sales.length,total:snapshot.total,outstanding:pending(d).reduce((n,l)=>n+l.price,0)/100}
+  }
   if(!write)return snapshot
+  validate(canClose,'Close Shift permission required.')
   validate(b.id===current.id&&b.version===snapshot.version,'Refresh the shift before closing.')
-  closeShift(d,totals(d).cash,time)
+  validate(!snapshot.held,'Recall held sales before closing.')
+  validate(!snapshot.unpaid||b.attendantCashup===true,'Review unpaid tickets for Attendant Cash-Up.')
+  for(const pump of snapshot.pumps){
+   pump.source=b.sources?.[pump.id]??'Electronic'
+   const total=b.totals?.[pump.id]??pump.total
+   validate(pump.source==='Manual'?Number.isFinite(b.totals?.[pump.id])&&total>=pump.opening&&total<1e12&&Number(total.toFixed(3))===total:
+    pump.source==='Electronic'&&total===pump.total,'Check pump '+pump.number)
+   if(pump.source==='Manual'){
+    d.meterOffsets??={}
+    d.meterOffsets[pump.number]=(d.meterOffsets[pump.number]??0)+total-pump.total
+   }
+   pump.total=total
+  }
   snapshot.tanks=snapshot.tanks.map(t=>{
    const r=b.readings[t.id],value=closing(t,r)
    return {...t,...r,...value,closingDip:value.manualDip,version:t.version}
   })
+  // Freeze the original attendants and amounts without posting a POS payment.
+  if(snapshot.unpaid)snapshot.cashupSales=sales.map(r=>({...r,shift_id:current.id}))
+  for(const sale of sales)(d.handedOver??={})[sale.id]=current.id
+  closeShift(d,totals(d).cash,time)
   d.logs.unshift({time,actor:'Demo',station:stationName,action:'Closing tank dips',target:current.id,result:'Saved'})
   d.history.unshift({id:current.id,start_datetime:current.start_datetime,end_datetime:time,snapshot,status:'closed',deposit:null,reconciliation:null})
   openShift(d,time)
@@ -455,7 +477,8 @@ function route(d,path,method,b,q){
    validate(person,'Unknown attendant.')
    return {...a,id:uid(),shift_id:id,full_name:person.full_name,phone:person.phone}
   })
-  const sales=records.filter(r=>r.date_time>=active.start_datetime&&(!active.closed||r.date_time<=active.closed))
+  const sales=d.history.find(h=>h.id===active.id)?.snapshot.cashupSales??records.filter(r=>
+   d.handedOver?.[r.id]?d.handedOver[r.id]===active.id:r.date_time>=active.start_datetime&&(!active.closed||r.date_time<=active.closed))
   const pump_totals=reports(sales).pumps.map(p=>({pump:p.pump,total_amount:p.amount,total_volume:p.volume,txn_count:p.count}))
   if(write&&action?.includes('cashup')){
    const declared=['cash','card','mobile','debtor'].reduce((n,k)=>n+Number(b['declared_'+k]||0),0)

@@ -8,7 +8,6 @@ export const paths = {
   accountExpenses: '/accounts/expenses',
   debtors: '/debtors',
   monitoring: '/monitoring',
-  monitoringShifts: '/monitoring/shifts',
   monitoringPumps: '/monitoring/pumps',
   nozzleMonitoring: '/monitoring/nozzles',
   monitoringTanks: '/monitoring/tanks',

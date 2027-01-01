@@ -15,7 +15,7 @@ const KEYS = {
   transactions: 'fuelpos_transactions',
   invoices:     'fuelpos_invoices',
   payments:     'fuelpos_payments',
-  otpOrders:    'fuelpos_otp_orders',
+  otpOrders:    'fuelpos_otp_orders_training',
 };
 
 function load<T>(key: string, seed: T[]): T[] {
@@ -241,10 +241,26 @@ const DEMO_OTP_ORDERS: OtpOrder[] = [
   },
 ];
 
+export const isOtpTraining = () => document.documentElement.dataset.training === 'true';
+
+export function clearLegacyOtpSamples() {
+  const key = 'fuelpos_otp_orders';
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const orders = JSON.parse(raw);
+    if (!Array.isArray(orders)) return;
+    const kept = orders.filter(order => !DEMO_OTP_ORDERS.some(sample =>
+      sample.id === order?.id && sample.order_number === order?.order_number));
+    if (!kept.length) localStorage.removeItem(key);
+    else if (kept.length !== orders.length) save(key, kept);
+  } catch { /* Live orders remain disabled even if storage is unavailable. */ }
+}
+
 export const OtpOrdersStore = {
-  list: () => load<OtpOrder>(KEYS.otpOrders, DEMO_OTP_ORDERS),
-  add:  (o: OtpOrder) => { const all = OtpOrdersStore.list(); save(KEYS.otpOrders, [o, ...all]); },
-  update: (o: OtpOrder) => { save(KEYS.otpOrders, OtpOrdersStore.list().map(x => x.id === o.id ? o : x)); },
+  list: () => isOtpTraining() ? load<OtpOrder>(KEYS.otpOrders, DEMO_OTP_ORDERS) : [],
+  add:  (o: OtpOrder) => { if (!isOtpTraining()) return; const all = OtpOrdersStore.list(); save(KEYS.otpOrders, [o, ...all]); },
+  update: (o: OtpOrder) => { if (!isOtpTraining()) return; save(KEYS.otpOrders, OtpOrdersStore.list().map(x => x.id === o.id ? o : x)); },
   forAccount: (accountId: string) => OtpOrdersStore.list().filter(o => o.account_id === accountId),
 };
 

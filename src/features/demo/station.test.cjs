@@ -9,6 +9,44 @@ function demo(){
  new Function('module','localStorage',result.outputFiles[0].text)(module,{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)})
  return module.exports
 }
+test('demo hands six unpaid tickets to the closing attendants without taking payment',()=>{
+ const {simulate:api,loadDemo,saveDemo}=demo()
+ const pos=api('/handover/pos')
+ const h=api('/handover')
+ assert.equal(h.unpaid,6)
+ assert.equal(h.attendantCashup,true)
+ assert.equal(h.manualPumpTotals,true)
+ assert.deepEqual(h.ticketSales,{transactions:18,total:6370.99,outstanding:pos.unpaid.reduce((n,l)=>n+l.price,0)/100})
+ const input={id:h.shift.id,version:h.version,
+  totals:Object.fromEntries(h.pumps.map(p=>[p.id,p.total])),
+  sources:Object.fromEntries(h.pumps.map(p=>[p.id,'Electronic'])),
+  readings:Object.fromEntries(h.tanks.map(t=>[t.id,{dip:550,water:0,source:'Manual',remarks:'Verified',time:new Date().toISOString()}]))}
+ const close=()=>api('/handover/close','POST',input)
+ assert.throws(close,/Review unpaid/)
+ input.attendantCashup=true
+ const d=loadDemo()
+ d.operator=d.staff.find(u=>u.role==='cashier').id
+ saveDemo(d)
+ assert.equal(api('/handover').attendantCashup,undefined)
+ assert.throws(close,/permission/)
+ delete d.operator
+ saveDemo(d)
+ input.sources['1']='Manual'
+ input.totals['1']=0
+ assert.throws(close,/Check pump/)
+ input.totals['1']=10500.123
+ const opened=close()
+ assert.equal(api('/handover').shift.id,opened.next)
+ assert.equal(api('/handover').pumps[0].opening,10500.123)
+ assert.equal(api('/handover').transactions,0)
+ assert.equal(api('/handover/pos').unpaid.length,0)
+ assert.equal(loadDemo().fuel.filter(l=>!l.paid).length,6)
+ assert.equal(loadDemo().events.length,pos.events.length)
+ const sales=api('/shifts/'+h.shift.id+'/pts-sales').transactions
+ assert.equal(sales.length,18)
+ assert.equal(sales.filter(r=>!r.is_paid&&r.attendant_name).length,6)
+ assert.throws(close,/Refresh/)
+})
 test('delivery report reads old drops per tank and period without changing stored history',()=>{
  const {simulate:api,loadDemo,saveDemo}=demo()
  const d=loadDemo()

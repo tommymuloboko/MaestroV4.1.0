@@ -558,7 +558,30 @@ test('station API login, employee provisioning, permissions, password reset and 
   await request('handover/close',409,input,admin)
   input.readings[tank.id].remarks='Investigated';
   await request('handover/close',409,{...input,sources:{}},admin);
+  await pool.query(`WITH person AS (INSERT INTO attendants(company_id,station_id,full_name)
+    VALUES($1,$2,'Shift Test') RETURNING id)
+    INSERT INTO rfid_tags(company_id,station_id,tag_number,attendant_id,assigned_at)
+    SELECT $1,$2,'ABC999',id,now() FROM person`,[company,station]);
+  const fuel=await pool.query(`INSERT INTO pump_report_transactions(company_id,station_id,pump_id,transaction_number,
+    fuel_grade_name,amount,volume,price,end_time,is_paid,tag) VALUES($1,$2,1,23296,'Unleaded',60,2,30,now(),false,'abc999') RETURNING id`,[company,station]);
+  const review=await read();
+  assert.equal(review.ticketSales.outstanding,60);
+  input.version=review.version;
+  await request('handover/close',409,input,admin);
+  input.attendantCashup=true;
   const {next,opened}=await request('handover/close',200,input,admin);
+  const closed=(await request('handover/history',200,null,admin)).items[0].snapshot;
+  assert.equal(closed.attendantCashup,true);
+  assert.equal(closed.total,60);
+  assert.equal(closed.cashupSales,undefined);
+  await pool.query("UPDATE rfid_tags SET attendant_id=NULL WHERE tag_number='ABC999'");
+  const archived=await request('shifts/'+shift.id+'/pts-sales-records',200,null,admin);
+  assert.equal(archived.records[0].attendant_name,'Shift Test');
+  assert.equal(archived.records[0].amount,60);
+  assert.equal(archived.records[0].IsPaid,false);
+  assert.equal(archived.pump_totals[0].total_amount,60);
+  assert.equal(closed.transactions,1);
+  assert.equal((await pool.query('SELECT is_paid FROM pump_report_transactions WHERE id=$1',[fuel.rows[0].id])).rows[0].is_paid,false);
   assert.equal(opened.id,next);
   const savedTank=(await request('handover/history',200,null,admin)).items[0].snapshot.tanks[0];
   assert.equal(savedTank.manualLitres-savedTank.atgLitres,65);

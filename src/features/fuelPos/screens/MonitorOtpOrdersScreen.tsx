@@ -14,7 +14,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { Screen } from '@/layouts/Screen';
 import { DataTable } from '@/components/common/DataTable';
-import { OtpOrdersStore, AccountsStore } from '../storage';
+import { clearLegacyOtpSamples, isOtpTraining, OtpOrdersStore, AccountsStore } from '../storage';
 import type { OtpOrder, OtpOrderStatus } from '../types';
 
 const STATUS_COLOR: Record<OtpOrderStatus, string> = {
@@ -43,6 +43,15 @@ function TimeRemaining({ expiresAt, status }: { expiresAt: string; status: OtpOr
 }
 
 export function MonitorOtpOrdersScreen() {
+  useUiLanguage();
+  useEffect(clearLegacyOtpSamples, []);
+  if (isOtpTraining()) return <TrainingOtpOrders />;
+  return <Screen title={uiText('nav.monitorOtpOrders')}>
+    <Alert color="orange">{uiText('pos.otpOrders.unavailable')}</Alert>
+  </Screen>;
+}
+
+function TrainingOtpOrders() {
   useUiLanguage();
   const accounts = AccountsStore.list();
   const accountOptions = [
