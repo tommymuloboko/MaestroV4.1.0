@@ -1,4 +1,4 @@
-.cp{--accent:#ee0067;--deep:#90003f;--line:#d7dce8;--shade:#ee0067;position:fixed;inset:0;z-index:3;background:#f6f7fa;color:#151424;font:600 clamp(12px,1vw,19px)/1.2 'Segoe UI',sans-serif;display:grid;grid-template-rows:11.5% 81.5% 7%;font-variant-numeric:tabular-nums}
+.cp{--accent:#ee0067;--deep:#90003f;--line:#d7dce8;--shade:#ee0067;position:fixed;inset:0 0 var(--demo-bar,0px);z-index:3;background:#f6f7fa;color:#151424;font:600 clamp(12px,1vw,19px)/1.2 'Segoe UI',sans-serif;display:grid;grid-template-rows:11.5% 81.5% 7%;font-variant-numeric:tabular-nums}
 .cp button,.cp-dialog button{border:1px solid var(--line,#d7dce8);color:inherit;font:inherit;cursor:pointer;background:linear-gradient(white,#f4f5f8);box-shadow:0 2px 4px #18182f24;border-radius:.65em;padding:.3em;display:flex;align-items:center;justify-content:center;gap:.3em;transition:filter .15s}
 .cp button:hover,.cp-dialog button:hover{filter:brightness(.94)}
 .cp button:disabled,.cp-dialog button:disabled{cursor:default;opacity:.58}

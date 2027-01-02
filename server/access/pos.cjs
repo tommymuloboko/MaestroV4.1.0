@@ -81,7 +81,7 @@ async function handle(db,a,path,b){
       const tickets=(await c.query(`SELECT p.id::text id,p.end_time AS time,
         ${ticketPaid} paid,p.pump_id pump,coalesce(to_jsonb(p)->>'nozzle',to_jsonb(p)->>'nozzle_number') nozzle,p.transaction_number::text ticket,
         coalesce(p.fuel_grade_name,'Fuel') name,
-        coalesce(person.full_name,p.pts_user_id,'Unassigned') attendant,
+        coalesce(person.full_name,p.pts_user_id::text,'Unassigned') attendant,
         person.id "attendantId",person.num "attendantNo",
         p.volume::float litres,round(p.price*100)::int "unitPrice",round(p.amount*100)::int price FROM pump_report_transactions p
         LEFT JOIN LATERAL (

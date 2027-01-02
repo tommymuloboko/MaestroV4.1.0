@@ -18,11 +18,11 @@ export function ReportKpiCard({
 }: ReportKpiCardProps) {
   return (
     <Paper withBorder p="md" radius="md">
-      <Group gap="md" align="flex-start" wrap="nowrap">
+      <Group gap="md" align="flex-start">
         <ThemeIcon size={44} radius="md" variant="light" color={color}>
           {icon}
         </ThemeIcon>
-        <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
+        <Stack gap={2} style={{ flex: '1 1 96px', minWidth: 'min-content' }}>
           <Text size="xs" c="dimmed" tt="uppercase" fw={600} lh={1} style={{ letterSpacing: '0.5px' }}>
             {label}
           </Text>

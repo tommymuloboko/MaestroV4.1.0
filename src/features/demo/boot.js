@@ -82,7 +82,12 @@ function boot(raw){
  window.print=()=>preview([...document.querySelectorAll('style')].map(style=>style.outerHTML).join('')+document.getElementById('root').outerHTML)
  window.electronAPI={printHtml:async html=>preview(html)}
  const bar=document.createElement('div')
- bar.style.cssText='position:fixed;bottom:0;right:12px;z-index:9999;background:#19243d;color:white;padding:4px 10px;border-radius:8px 8px 0 0;font:12px system-ui;display:flex;align-items:center;gap:12px'
+ // build-training.cjs turns vh and dvh units into --demo-vh (lvh stays as is), so screens end above this strip.
+ const layout=document.createElement('style')
+ layout.textContent=':root{--demo-bar:30px;--demo-vh:calc((100lvh - 30px)/100)}html,body,#root{height:auto!important}body{padding-bottom:30px}.mantine-Modal-inner{bottom:30px}'
+ document.head.append(layout)
+ bar.className='no-print'
+ bar.style.cssText='position:fixed;bottom:0;left:0;right:0;height:30px;box-sizing:border-box;z-index:9999;background:#19243d;color:white;padding:0 14px;font:12px system-ui;display:flex;align-items:center;justify-content:flex-end;gap:12px'
  bar.textContent='DEMO'
  function action(text,run){
   const b=document.createElement('button')

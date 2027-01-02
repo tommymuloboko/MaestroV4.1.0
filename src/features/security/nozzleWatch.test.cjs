@@ -37,9 +37,10 @@ async function controller(t,overrides={}){
     pts.fuelService.emit('statusUpdate',{pump:1,status:{Type,Data:{Pump:1,...fields}}});
   };
   const fill=(second,fields={})=>send(second,'PumpFillingStatus',{Transaction:42,Nozzle:1,Volume:12,Amount:420,FlowRate:0,...fields});
+  const at=second=>{now=second*1000};
   const pause=(end=121)=>{for(let i=0;i<=end;i++)fill(i)};
   const end=(second,id=42)=>send(second,'PumpEndOfTransactionStatus',{Transaction:id,Nozzle:1,Volume:12.1,Amount:423.5});
-  return {pts,report,commands,send,fill,pause,end,events:service.events};
+  return {pts,report,commands,send,fill,pause,end,at,events:service.events};
 }
 
 test('a pause exceeding 120s stops once, closes only the ended sale and waits for idle before release',async t=>{
@@ -433,4 +434,61 @@ test('a communication loss clears authorisation evidence even with the same sale
   assert.equal(pumpActivity(row(),12000,watch.rules,false).authorisation,'—');
   fill(13,2);
   assert.equal(pumpActivity(row(),13000,watch.rules,false).authorisation,'Unconfirmed');
+});
+
+// A controller that answers a direct question for one pump, as the station's fuel service does.
+async function tagged(t,answer){
+  let asked=0;
+  const sent=[],{EventEmitter}=require('node:events');
+  const fuelService=Object.assign(new EventEmitter(),{
+    ptsClient:{PumpGetStatus(){},createComplexRequest:async()=>{asked++;return answer(asked)}},
+    updatePumpStatus(pump,status){this.emit('statusUpdate',{pump,status})},
+  });
+  const c=await controller(t,{fuelService,authorizePumpRfid:async(n,tag)=>{sent.push([n,tag]);return {Transaction:42}}});
+  return {...c,sent,asked:()=>asked};
+}
+const reply=(Type,fields={})=>({Packets:[{Id:1,Type,Data:{Pump:1,...fields}}]});
+test('a tag after silent readings asks the controller and is accepted when the pump is idle',async t=>{
+  const c=await tagged(t,()=>reply('PumpIdleStatus',{NozzleUp:0}));
+  c.send(0,'PumpIdleStatus',{NozzleUp:0});
+  await c.pts.authorizePumpRfid(1,'AA');
+  assert.equal(c.asked(),0);
+  c.send(1,'PumpIdleStatus',{NozzleUp:0});
+  c.at(40);
+  await c.pts.authorizePumpRfid(1,'AA');
+  assert.equal(c.asked(),1);
+  assert.equal(c.sent.length,2);
+});
+test('a tag is still refused, with the reason, when the controller does not confirm idle',async t=>{
+  const c=await tagged(t,()=>{throw Error('timeout')});
+  c.send(0,'PumpIdleStatus',{NozzleUp:0});
+  c.at(40);
+  await assert.rejects(c.pts.authorizePumpRfid(1,'AA'),e=>/no controller reading for 40 s/.test(e.message)&&!e.repeat);
+  const busy=await tagged(t,()=>reply('PumpFillingStatus',{Transaction:7,Nozzle:1,Volume:1,Amount:30,FlowRate:9}));
+  busy.send(0,'PumpIdleStatus',{NozzleUp:0});
+  busy.at(40);
+  await assert.rejects(busy.pts.authorizePumpRfid(1,'AA'),/the pump is dispensing/);
+  assert.deepEqual([...c.sent,...busy.sent],[]);
+});
+test('a missed idle reading after a sale is checked, a lifted nozzle is not overruled',async t=>{
+  let up=1;
+  const c=await tagged(t,()=>reply('PumpIdleStatus',{NozzleUp:up,LastTransaction:42}));
+  c.send(0,'PumpIdleStatus',{NozzleUp:0});
+  c.fill(1,{FlowRate:20});
+  c.send(2,'PumpTotals',{});
+  await assert.rejects(c.pts.authorizePumpRfid(1,'AA'),/hang up the nozzle/);
+  up=0;
+  await c.pts.authorizePumpRfid(1,'AA');
+  assert.equal(c.sent.length,1);
+});
+test('repeat reads of one card are marked, and a stalled reading does not swallow the next tap',async t=>{
+  const c=await tagged(t,()=>reply('PumpIdleStatus',{NozzleUp:0}));
+  c.send(0,'PumpIdleStatus',{NozzleUp:0});
+  const first=c.pts.authorizePumpRfid(1,'AA');
+  await assert.rejects(c.pts.authorizePumpRfid(1,'AA'),e=>e.repeat===true);
+  await first;
+  await assert.rejects(c.pts.authorizePumpRfid(1,'AA'),e=>e.repeat===true);
+  c.at(30);
+  await c.pts.authorizePumpRfid(1,'AA');
+  assert.equal(c.sent.length,2);
 });

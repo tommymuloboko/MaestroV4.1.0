@@ -21,8 +21,9 @@ async function build({capture=false}={}){
   }}]
  })
  const contents=extension=>result.outputFiles.find(f=>f.path.endsWith(extension)).text
- const style=contents('.css').replace(/<\/style/gi,'<\\/style')
- const script=contents('.js').replace(/<\/script/gi,'<\\/script')
+ // The Demo toolbar takes the bottom 30px. Only CSS values and quoted sizes match, never base64 data.
+ const style=contents('.css').replace(/(?<=[\s:(,*])(\d*\.?\d+)d?vh\b/g,'calc($1*var(--demo-vh,1vh))').replace(/<\/style/gi,'<\\/style')
+ const script=contents('.js').replace(/(?<=["'`(])(\d+)d?vh\b/g,'calc($1*var(--demo-vh,1vh))').replace(/<\/script/gi,'<\\/script')
  const csp="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'"
  const head='<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><title>Maestro Demo Station · Training only</title>'
  

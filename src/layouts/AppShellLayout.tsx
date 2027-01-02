@@ -53,7 +53,7 @@ export default function AppShellLayout() {
           position: "fixed",
           top: 0,
           insetInlineStart: 0,
-          bottom: 0,
+          bottom: "var(--demo-bar, 0px)",
           width,
           zIndex: 100,
           transform: sidebarVisible ? "translateX(0)" : rtl ? "translateX(100%)" : "translateX(-100%)",

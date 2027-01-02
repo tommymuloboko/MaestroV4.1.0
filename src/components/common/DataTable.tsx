@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { Table, Pagination, Group, Text, Loader, Center, Button } from '@mantine/core';
 import { IconPrinter } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import './dataTable.css';
 import { useExportCsv } from '@/hooks/useExportCsv';
 import { usePrint } from '@/hooks/usePrint';
 import { PrintLayout } from '@/components/print/PrintLayout';
@@ -115,6 +116,7 @@ export function DataTable<T extends object>({
         </Group>
       )}
 
+      <div className="data-table-scroll">
       <Table striped highlightOnHover>
         <Table.Thead>
           <Table.Tr>
@@ -139,6 +141,7 @@ export function DataTable<T extends object>({
           ))}
         </Table.Tbody>
       </Table>
+      </div>
 
       {/* Hidden print-ready table */}
       {!csvColumns && can('reports.print') && printTitle && (

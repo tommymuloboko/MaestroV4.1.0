@@ -1,0 +1,4 @@
+/* A wide table scrolls here instead of widening the whole page. */
+.data-table-scroll { max-width: 100%; overflow-x: auto }
+/* Status labels keep their full text rather than shrinking to "F...". */
+.data-table-scroll .mantine-Badge-root { min-width: max-content }

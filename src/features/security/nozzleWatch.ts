@@ -60,7 +60,7 @@ export function activeCommunicationAlerts(events:Incident[],rows:Reading[],feedL
 
 type State=Reading & {
  unverified?:boolean,lastPositiveRate?:number,
- startedKey?:string,flowSeen:boolean,interrupted:boolean,delivering:boolean,
+ startedKey?:string,flowSeen:boolean,interrupted:boolean,delivering:boolean,fueling?:boolean,
  flags:Set<Kind>,pendingStop?:'stop'|'nonzero',stopSent:boolean
 }
 function empty(pump:number,now:number):State{
@@ -203,6 +203,7 @@ export class NozzleWatch{
    if(!s.delivering)s.lastFlow=undefined
   }
   if(!up)s.since=undefined
+  s.fueling=delivering
   s.position=up?'Up':p.nozzleLifted===false||p.deliveryFinished||p.status==='idle'?'Down':'Unknown'
   s.nozzle=p.nozzleNumber??tx?.nozzle??s.nozzle
   // PTS can omit the flag on later readings of a paused delivery. Only keep
@@ -287,8 +288,21 @@ export class NozzleWatch{
   }
  }
  canAuthorize(pump:number,now:number){
+  return !this.refusal(pump,now)
+ }
+ // Why a new authorisation is refused, for the station log. Undefined means it is allowed.
+ // stale: a fresh controller reading could clear it, so ask before turning the attendant away.
+ refusal(pump:number,now:number):{reason:string,stale:boolean}|undefined{
   const s=this.states.get(pump)
-  return !!s&&!s.offline&&!s.unverified&&!s.blocked&&seconds(now,s.seen)<this.rules.communication
+  if(!s)return {reason:'no reading from the controller yet',stale:true}
+  const age=seconds(now,s.seen)
+  if(s.offline||age>=this.rules.communication)return {reason:'pump offline or no controller reading for '+age+' s',stale:true}
+  if(s.unverified)return {reason:'the controller has not confirmed the pump status',stale:true}
+  if(!s.blocked)return
+  if(s.flags.has('nonzero'))return {reason:'stopped after a nonzero start, hang up the nozzle',stale:true}
+  if(s.flags.has('stop'))return {reason:'stopped after no fuel flow, hang up the nozzle',stale:true}
+  if(s.fueling)return {reason:'the pump is dispensing',stale:age>=1}
+  return {reason:s.position==='Up'?'the last sale is not closed, hang up the nozzle':'the last sale is not closed yet',stale:true}
  }
  snapshot():Reading[]{
   return [...this.states.values()].map(s=>({

@@ -10,7 +10,6 @@
   color:var(--bo-ink);
   font-family:"Segoe UI",Arial,sans-serif;
 }
-[data-training="true"] .pos-shell { --bo-bottom:34px }
 .pos-shell .maestro-workspace { background:linear-gradient(115deg,#f8f9fb,#fdfdfe) }
 .pos-shell .maestro-workspace>main { padding:0 var(--bo-pad)!important; container-type:inline-size }
 /* All charts and totals share the same station period. */

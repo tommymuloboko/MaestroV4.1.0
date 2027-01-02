@@ -4,7 +4,6 @@
   grid-template-columns:minmax(0,1fr);
   background:linear-gradient(135deg,#fafbfe,#f3f5fc);
 }
-[data-training=true] .maestro-workspace > main:has(> .rt-page) {padding-bottom:36px!important}
 .rt-page {
   --rt-accent:#d2004c;
   --rt-text:#101323;

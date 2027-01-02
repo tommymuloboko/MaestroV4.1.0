@@ -105,7 +105,7 @@ export function FuelPosReportsScreen() {
                 {byAccount.map(a => (
                   <Table.Tr key={a.id}>
                     <Table.Td><Text fw={600}>{a.account_name}</Text><Text size="xs" c="dimmed">{a.account_number}</Text></Table.Td>
-                    <Table.Td><Badge color={a.account_type === 'prepaid' ? 'teal' : 'grape'} variant="light" size="xs">{a.account_type.toUpperCase()}</Badge></Table.Td>
+                    <Table.Td><Badge color={a.account_type === 'prepaid' ? 'teal' : 'grape'} variant="light" size="xs" miw="max-content">{a.account_type.toUpperCase()}</Badge></Table.Td>
                     <Table.Td ta="right">{a.totalLitres.toLocaleString('en-ZM', { maximumFractionDigits: 1 })} L</Table.Td>
                     <Table.Td ta="right" fw={600}>{fmtZMW(a.totalAmount)}</Table.Td>
                     <Table.Td ta="right" c={a.outstanding > 0 ? 'orange' : 'dimmed'}>{a.outstanding > 0 ? fmtZMW(a.outstanding) : '-'}</Table.Td>

@@ -2,12 +2,39 @@
 const {NozzleWatch,defaults,restoreRules,validateRules}=require('./nozzle-engine.cjs');
 const {normalizePumpsResponse}=require('./pumps.cjs');
 const stations=new WeakMap(),drivers=new WeakMap();
-const fail=(status,message)=>{throw Object.assign(Error(message),{status});};
+const fail=(status,message,more)=>{throw Object.assign(Error(message),{status,...more});};
+const refuse=(reason,repeat=false)=>fail(409,'Pump unavailable or previous transaction incomplete: '+reason,{repeat});
+// A card resting on a reader is read again and again. One tap must count once.
+const REPEAT_MS=5000;
+
+// Ask the controller for this pump now. The answer goes through the normal status path, so the same checks judge it.
+async function readPump(pts,n){
+  const service=pts.fuelService,client=service?.ptsClient;
+  if(typeof client?.PumpGetStatus!=='function'||typeof service.updatePumpStatus!=='function')return false;
+  try{
+    const reply=await client.createComplexRequest([{function:client.PumpGetStatus.bind(client),arguments:[n]}]);
+    const packet=reply?.Packets?.[0];
+    if(packet&&packet.Error!==true&&packet.Data&&service===pts.fuelService)
+      service.updatePumpStatus(n,{Id:n,Type:packet.Type,Data:packet.Data});
+  }catch(e){console.error('Pump '+n+' status check failed:',e.message);}
+  return true;
+}
+// Stale, unconfirmed or unclosed readings are checked with the controller before refusing. Nothing is assumed.
+async function confirm(driver,pts,n){
+  const started=Date.now();
+  for(let attempt=0;;attempt++){
+    const why=driver.watch?driver.watch.refusal(n,Date.now()):{reason:'nozzle protection is not running',stale:false};
+    if(!why)return;
+    if(!why.stale||attempt===2||(attempt&&Date.now()-started>3000))refuse(why.reason);
+    if(attempt)await new Promise(r=>setTimeout(r,500));
+    if(!await readPump(pts,n))refuse(why.reason);
+  }
+}
 
 // Guard the driver itself, including RFID scans and requests from other station services.
 function protect(pts){
   if(drivers.has(pts))return drivers.get(pts);
-  const driver={busy:new Set(),pending:new Map(),closures:new Map(),probes:new Map()};
+  const driver={busy:new Set(),pending:new Map(),closures:new Map(),probes:new Map(),accepted:new Map()};
   drivers.set(pts,driver);
   pts.canStartDelivery=number=>{
     const n=Number(number);
@@ -20,16 +47,29 @@ function protect(pts){
       const n=Number(number);
       const authorize=method.startsWith('authorize');
       if(driver.offload||driver.starting)fail(409,'Sales paused for fuel offloading.');
-      if(!driver.watch||driver.busy.has(n)||driver.closures.has(n)||(authorize&&!pts.canStartDelivery(n)))fail(409,'Pump unavailable or previous transaction incomplete');
+      if(!driver.watch)refuse('nozzle protection is not running');
+      if(driver.closures.has(n))refuse('the stopped sale is still being closed');
+      if(driver.busy.has(n))refuse('a request for this pump is already in progress',true);
+      const tag=method==='authorizePumpRfid'?args[0]:undefined,last=driver.accepted.get(n);
+      if(tag&&last?.tag===tag&&Date.now()-last.at<REPEAT_MS)refuse('this card has just authorised the pump',true);
+      const waiting=authorize&&driver.pending.get(n);
+      if(waiting&&Date.now()-waiting.at<REPEAT_MS)refuse('already authorised, waiting for the pump',true);
       driver.busy.add(n);
       try{
+        // An older request clears only on an idle reading, which a slow controller can delay past the sale.
+        if(waiting){
+          await readPump(pts,n);
+          if(driver.pending.has(n))refuse('the last authorisation is still open, hang up the nozzle');
+        }
+        if(authorize)await confirm(driver,pts,n);
         if(await driver.readLock())fail(409,'Sales paused for fuel offloading.');
         if(driver.closures.has(n))fail(409,'Waiting for controller confirmation of transaction closure.');
         const result=await send.call(pts,n,...args);
         if(!authorize)return result;
         const person=method==='authorizePumpRfid'?pts.getRfidContextForPump?.(n)?.attendant?.name:
           pts.getAuthorizationContext?.(n)?.attendantName;
-        driver.pending.set(n,{transaction:result?.Transaction,person});
+        driver.pending.set(n,{transaction:result?.Transaction,person,at:Date.now()});
+        if(tag)driver.accepted.set(n,{tag,at:Date.now()});
         return result;
       }finally{driver.busy.delete(n);}
     };
@@ -167,6 +207,7 @@ async function start(db,pts,config){
     known.add(n);
     const pending=driver.pending.get(n);
     if(p.status==='idle'&&!p.deliveryFinished&&!p.nozzleLifted&&!p.authorized)driver.pending.delete(n);
+    if(p.status==='fueling')driver.accepted.delete(n);
     const tx=p.currentTransaction;
     if(p.status==='fueling'&&tx&&!tx.attendant){
       const scan=pts.getRfidContextForPump?.(n);

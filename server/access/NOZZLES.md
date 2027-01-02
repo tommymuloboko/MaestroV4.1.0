@@ -10,6 +10,8 @@ Use one controller-facing process with PTS_POLLING_ENABLED=true, OFFLINE_COMPANY
 
 On startup the driver waits for a fresh pump reading. It checks both normal and RFID authorisations. A pending request, a dispensing or unclosed transaction, an offline reading or expired data prevents new authorisation. An idle reading with the nozzle down clears the previous delivery. The operator can still stop a pump. The guard applies to authorisation through this station service. Check any independent authorisation sources with the controller installer.
 
+Before refusing because a reading is old, unconfirmed or still shows the last sale, the driver asks the controller for that pump and judges the answer by the same rules. If the controller does not confirm an idle pump, the request is refused. The station log gives the reason after **previous transaction incomplete**. Repeat reads of one card within 5 seconds are logged as **Repeat read ignored** and do not count as refusals. In RFID mode the reader beeps green only after a pump accepts, and gives the denied beep when none does.
+
 ## Configure rules
 
 Select **Configure rules** with both pump configuration and stop permissions. Station approval rules also apply. All times use seconds. Changes apply to current and future deliveries. Choose limits appropriate for the controller polling rate, delivery speed and legitimate pauses.

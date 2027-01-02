@@ -4,7 +4,6 @@
   grid-template-columns: minmax(0, 1fr);
   background: linear-gradient(125deg, #fafbff, #f3f5fc);
 }
-[data-training=true] .maestro-workspace > main:has(> .fh-page) { padding-bottom: 36px !important }
 .fh-page {
   --ink: #101528;
   --muted: #3e4965;
@@ -28,7 +27,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(12px, 1vw, 22px);
 }
-[data-training=true] .fh-split { height: calc(100dvh - var(--station-bar-height) - 40px) }
 .fh-split[data-open=true] { grid-template-columns: minmax(0, 1fr) clamp(400px, 38.4%, 550px) }
 .fh-page :is(p,h1,h2,h3) { margin: 0; color: inherit }
 .fh-page :is(button,input,select) {

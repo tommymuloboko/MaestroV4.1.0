@@ -3,7 +3,6 @@
   display:grid;grid-template-columns:minmax(0,1fr);
   background:linear-gradient(120deg,#f8f9fc,#f1f4fa);
 }
-[data-training=true] .maestro-workspace > main:has(> .ex-page) {padding-bottom:36px!important}
 .ex-page {
   --ex-ink:#101423;--ex-muted:#424f6b;--ex-pink:#d80051;
   --ex-line:#d8deed;--ex-panel:#fff;--ex-faint:#f5f7fc;--ex-tint:#ffe7f1;

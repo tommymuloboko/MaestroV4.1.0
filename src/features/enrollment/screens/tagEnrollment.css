@@ -3,7 +3,6 @@
   display:grid;
   grid-template-columns:minmax(0,1fr);
 }
-[data-training=true] .maestro-workspace > main:has(> .te-page) {padding-bottom:36px!important}
 .te-page {
   --te-ink:#101529;
   --te-muted:#414c67;
