@@ -9,7 +9,8 @@ function check(ok,message){
 const positive=n=>Number.isFinite(n)&&n>=0;
 const {lookup,closing}=require('./calibration-engine.cjs')
 const {tanks:registered,calibrated}=require('./calibration.cjs')
-async function snapshot(c,a){
+const {checkStation,stationPumps}=require('./nozzles.cjs')
+async function snapshot(c,a,service){
   const args=[a.current,a.company_id];
   const {rows}=await c.query(`SELECT s.*,coalesce(u.full_name,u.username) cashier,h.snapshot previous
     FROM shifts s LEFT JOIN users u ON u.id=s.created_by LEFT JOIN maestro_handovers h ON h.next_id=s.id
@@ -26,7 +27,7 @@ async function snapshot(c,a){
     t.openingVersion=old?old.version:first?.version??t.version;
     t.stock=old?.litres??first?.litres??lookup(t,t.opening)?.litres??null;
   }
-  const pumps=(await c.query('SELECT id,pts2_pump_id number FROM pumps WHERE station_id=$1 AND is_active ORDER BY pts2_pump_id,id',[a.current])).rows;
+  const {pumps,registered:listed}=await stationPumps(c,a,service);
   const canClose=a.role.grants.includes('shifts.close');
   const {rows:[tickets]}=await c.query(`SELECT count(*) FILTER(WHERE ${ticketPaid} IS NOT TRUE)::int unpaid,
     count(*)::int transactions,coalesce(sum(amount),0)::float total,
@@ -36,13 +37,15 @@ async function snapshot(c,a){
     FROM pump_report_transactions p WHERE ${ticketScope}`,[...args,shift.start_datetime]);
   const {unpaid,numbers,...ticketSales}=tickets;
   let inferredPumps=false;
-  if(canClose&&unpaid&&!pumps.length&&!(await c.query('SELECT 1 FROM pumps WHERE station_id=$1 LIMIT 1',[a.current])).rows.length){
-    inferredPumps=true;
-    const ids=new Set([...numbers,...(previous?.pumps??[]).map(p=>p.number)]);
-    for(const number of ids)if(Number.isInteger(number)&&number>0)pumps.push({id:'pts-'+number,number});
+  if(canClose&&unpaid&&!listed){
+    // With no controller reading either, fall back to the pumps that sold in this shift or were in the last one.
+    inferredPumps=!pumps.length;
+    const ids=new Set([...numbers,...(inferredPumps?previous?.pumps??[]:[]).map(p=>p.number)]);
+    for(const number of ids)if(Number.isInteger(number)&&number>0&&!pumps.some(p=>p.number===number))pumps.push({id:'pts-'+number,number});
+    pumps.sort((x,y)=>x.number-y.number);
   }
   for(const p of pumps){
-    const prior=previous?.pumps.find(r=>r.id===p.id);
+    const prior=previous?.pumps.find(r=>r.id===p.id)??previous?.pumps.find(r=>r.number===p.number);
     p.opening=prior?.total??shift.opening_meters?.[p.id]??null;
     p.openingSource=prior?.source??(p.opening==null?null:'Electronic');
   }
@@ -63,8 +66,8 @@ async function snapshot(c,a){
   return {...result,version:createHash('sha256').update(JSON.stringify(result)).digest('hex')};
 }
 
-async function close(c,a,b){
-  const s=await snapshot(c,a);
+async function close(c,a,b,service){
+  const s=await snapshot(c,a,service);
   check(!s.carts,'Complete or clear all cashier carts before closing');
   check(!s.held,'Recall and complete or void all held sales before closing');
   check(!s.unpaid||s.attendantCashup&&b.attendantCashup===true,'Review the unpaid fuel tickets for Attendant Cash-Up before closing.');
@@ -158,11 +161,14 @@ function validSlips(raw,expected,card){
 }
 
 async function handle(db,a,path,b){
+  // Without this station's live controller, the pumps come from the database and the shift records.
+  let service;
+  try{service=checkStation(db,a)}catch{}
   return db.transaction(async c=>{
     await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-    if(path==='/handover')return snapshot(c,a);
+    if(path==='/handover')return snapshot(c,a,service);
     if(path==='/handover/opening'){
-      const s=await snapshot(c,a);
+      const s=await snapshot(c,a,service);
       check(s.shift.id===b.id&&s.shift.created_by===a.id&&!s.shift.opening_meters&&
         !s.transactions&&!s.pending&&Math.abs(Date.now()-Date.parse(s.shift.start_datetime))<60000,
         'Opening capture requires a newly opened shift without sales');
@@ -183,7 +189,7 @@ async function handle(db,a,path,b){
       await c.query('UPDATE shifts SET opening_meters=$2,opening_tanks=$3 WHERE id=$1',[b.id,meters,readings]);
       return {saved:true};
     }
-    if(path==='/handover/close')return close(c,a,b);
+    if(path==='/handover/close')return close(c,a,b,service);
     if(path==='/handover/charts')return {tanks:(await registered(c,a)).map(calibrated)};
     if(path==='/handover/chart-test'){
       const start=Date.parse(b.start),end=Date.parse(b.end);

@@ -262,6 +262,7 @@ async function start(db,pts,config){
   const timer=setInterval(tick,1000);
   timer.unref();
   const service={company,station,watch,events,driver,get feedLost(){return reported&&!known.size;},
+    get pumps(){return [...known];},
     async customerPreset(config,litres){
       const {pump,nozzle,attendant}=config;
       const result=await pts.validateAndGetOpenShift(attendant);
@@ -290,6 +291,14 @@ function checkStation(db,actor){
   if(service.company!==actor.company_id||service.station!==actor.current)fail(403,'Controller belongs to another station.');
   return service;
 }
+// Station pumps: those in the database, plus any other pump the PTS-2 shows. Empty controller slots are never included.
+// A pump switched off in the database stays out.
+async function stationPumps(c,a,service){
+  const {rows}=await c.query('SELECT id,pts2_pump_id number,is_active FROM pumps WHERE station_id=$1 ORDER BY pts2_pump_id,id',[a.current]);
+  const pumps=rows.filter(r=>r.is_active).map(({id,number})=>({id,number}));
+  for(const number of service?.pumps??[])if(!rows.some(r=>r.number===number))pumps.push({id:'pts-'+number,number});
+  return {pumps:pumps.sort((x,y)=>x.number-y.number),registered:rows.length>0};
+}
 async function handle(db,actor,method,body){
   const {company,station,watch,events,driver,feedLost}=checkStation(db,actor);
   if(method==='POST'){
@@ -316,4 +325,4 @@ async function handle(db,actor,method,body){
   }
   return {station,now:Date.now(),rules:watch.rules,rows,events,feedLost,autoClose:driver.autoClose};
 }
-module.exports={protect,start,checkStation,handle,stop:db=>stations.get(db)?.stop()};
+module.exports={protect,start,checkStation,stationPumps,handle,stop:db=>stations.get(db)?.stop()};

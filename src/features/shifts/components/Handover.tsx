@@ -8,6 +8,7 @@ import {pumpKey} from '../model/shiftOperations';
 import {useZRead} from '../model/zRead';
 import {paths} from '@/routes/paths';
 import {electronicMeters,latestGauge} from '../model/closingReadings';
+import {applyPumpConfiguration} from '@/features/pumps/api/pumps.normalizers';
 import {useState} from 'react';
 import {stationShiftKeys,useShiftPtsSales} from '../api/stationShifts.hooks';
 import {getStationShifts,type StationShiftDto} from '../api/stationShifts.api';
@@ -180,8 +181,10 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
     setBusy(true);
     try{
       const live=await readMeters();
-      if(s.inferredPumps&&live.status.some(row=>!s.pumps.some(p=>p.number===row.number)))
-        throw Error('Some live pumps have no shift tickets. Configure all station pumps before closing.');
+      // The controller also reports empty slots. Only real pumps count.
+      const unlisted=s.inferredPumps?applyPumpConfiguration(live.status,null).filter(row=>!s.pumps.some(p=>p.number===row.number)):[];
+      if(unlisted.length)
+        throw Error('Missing from this shift: pump '+unlisted.map(p=>p.number).join(', ')+'. Check the pump controller connection, then refresh.');
       if(!live.status.length||live.status.some(p=>['fueling','authorized'].includes(p.status))||
         s.pumps.some(p=>!live.status.some(row=>row.number===p.number&&row.status==='idle')))
         throw Error('Check the live pump connection and finish active transactions.');

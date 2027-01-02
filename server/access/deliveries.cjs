@@ -3,7 +3,7 @@ const {randomUUID}=require('node:crypto');
 const {tanks:registered,calibrated}=require('./calibration.cjs')
 const {startReadings,finishReceipt}=require('./delivery-engine.cjs');
 const {offloading}=require('./pos.cjs');
-const {checkStation}=require('./nozzles.cjs');
+const {checkStation,stationPumps}=require('./nozzles.cjs');
 const check=(ok,message)=>{if(!ok)throw Object.assign(Error(message),{status:409});};
 const scope=a=>[a.current,a.company_id];
 const decimal=v=>typeof v==='number'?v:typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)?Number(v):NaN;
@@ -27,7 +27,7 @@ function gauge(packet,t,now){
 
 async function site(c,a,service){
   const tanks=(await registered(c,a)).map(calibrated);
-  const {rows:pumps}=await c.query('SELECT pts2_pump_id AS number FROM pumps WHERE station_id=$1 AND is_active',[a.current]);
+  const {pumps}=await stationPumps(c,a,service);
   const now=Date.now();
   let blocked='';
   if(!service)blocked='The station controller service is unavailable.';

@@ -4,17 +4,21 @@ const fs=require('node:fs')
 const path=require('node:path')
 const code=fs.readFileSync(path.join(__dirname,'handover.cjs'),'utf8')
 const target={}
+let live
+const nozzles={exports:{}}
+new Function('require','module',fs.readFileSync(path.join(__dirname,'nozzles.cjs'),'utf8'))(()=>({}),nozzles)
 const dependencies={
+  './nozzles.cjs':{stationPumps:nozzles.exports.stationPumps,checkStation(){if(live)return {pumps:live};throw Object.assign(Error(),{status:503})}},
   './calibration-engine.cjs':{closing:()=>({manualDip:10})},
   './calibration.cjs':{tanks:async()=>[{id:'t',number:1,grade:'Fuel',capacity:100,initial:10}],calibrated:x=>x}
 }
 new Function('require','module',code)(name=>dependencies[name]??require(name),target)
 const shift={id:'old',start_datetime:new Date(0),opening_tanks:{t:{litres:50}}}
-function fixture(id,grants=['shifts.close']){
+function fixture(id,grants=['shifts.close'],table=[]){
  let saved, fingerprint='first'
  const db={transaction:fn=>fn({async query(sql,args){
    if(sql.includes('FROM shifts s LEFT'))return {rows:[shift]}
-   if(sql.includes('FROM pumps'))return {rows:[]}
+   if(sql.includes('FROM pumps'))return {rows:table}
    if(sql.includes('fingerprint'))return {rows:[{unpaid:1,transactions:2,total:90,outstanding:60,numbers:[3],fingerprint}]}
    if(sql.includes('LEFT JOIN LATERAL'))return {rows:[{amount:60},{amount:30}]}
    if(sql.includes('FROM pts_sales'))return {rows:[{total:90,transactions:2,currencies:1,pending:0}]}
@@ -70,4 +74,15 @@ test('users without close permission cannot override',async()=>{
    assert.equal((await f.read()).ticketSales,undefined)
    await assert.rejects(f.close({attendantCashup:true}),/Review the unpaid/)
  }
+})
+test('pumps come from the database and the PTS-2 without registration',async t=>{
+ t.after(()=>{live=undefined})
+ const list=async f=>{const s=await f.read();return [s.pumps.map(p=>p.id),s.inferredPumps]}
+ assert.deepEqual(await list(fixture('supervisor')),[['pts-3'],true])
+ live=[2,1]
+ // Pump 3 sold in this shift, so it stays even if the controller has not shown it since a restart.
+ assert.deepEqual(await list(fixture('supervisor')),[['pts-1','pts-2','pts-3'],false])
+ const table=[{id:'a',number:1,is_active:true},{id:'b',number:2,is_active:false}]
+ live=[1,2,3]
+ assert.deepEqual(await list(fixture('supervisor',undefined,table)),[['a','pts-3'],false])
 })
