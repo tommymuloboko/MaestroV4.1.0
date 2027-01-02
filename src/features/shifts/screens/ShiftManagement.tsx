@@ -161,8 +161,8 @@ export function StationShiftsScreen(){
       const opened=await open.mutateAsync({company_id:user.companyId,station_id:station});
       showOpening(false)
       try{
-        if(!meters?.values.size)throw Error('No idle pump readings available.');
-        await api.post('/handover/opening',{id:opened.id,readings,totals:Object.fromEntries(meters.values)});
+        // The server has its own meters. These fill in for an older server.
+        await api.post('/handover/opening',{id:opened.id,readings,totals:Object.fromEntries(meters?.values??[])});
       }catch{
         notifications.show({color:'orange',message:uiText('ui.Shift_is_open_Opening_readings_could_not_be_confirmed_Check_tank')});
       }

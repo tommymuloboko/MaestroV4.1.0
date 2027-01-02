@@ -9,7 +9,7 @@ function check(ok,message){
 const positive=n=>Number.isFinite(n)&&n>=0;
 const {lookup,closing}=require('./calibration-engine.cjs')
 const {tanks:registered,calibrated}=require('./calibration.cjs')
-const {checkStation,stationPumps}=require('./nozzles.cjs')
+const {checkStation,stationPumps,pumpMeters,fillMeters}=require('./nozzles.cjs')
 async function snapshot(c,a,service){
   const args=[a.current,a.company_id];
   const {rows}=await c.query(`SELECT s.*,coalesce(u.full_name,u.username) cashier,h.snapshot previous
@@ -44,7 +44,9 @@ async function snapshot(c,a,service){
     for(const number of ids)if(Number.isInteger(number)&&number>0&&!pumps.some(p=>p.number===number))pumps.push({id:'pts-'+number,number});
     pumps.sort((x,y)=>x.number-y.number);
   }
+  const meters=await pumpMeters(c,a,pumps,service,previous);
   for(const p of pumps){
+    Object.assign(p,meters.get(p.number));
     const prior=previous?.pumps.find(r=>r.id===p.id)??previous?.pumps.find(r=>r.number===p.number);
     p.opening=prior?.total??shift.opening_meters?.[p.id]??null;
     p.openingSource=prior?.source??(p.opening==null?null:'Electronic');
@@ -125,7 +127,8 @@ async function close(c,a,b,service){
     check(positive(total)&&total>=(p.opening??0),'Check pump '+p.number);
     p.total=total;
     const source=b.sources?.[p.id];
-    check(source==='Electronic'||(source==='Manual'&&s.manualPumpTotals&&
+    // An offline pump closes on the last meter this server has for it, and on nothing else.
+    check(source==='Electronic'||(source==='Last known'&&p.meter!=null&&total===p.meter)||(source==='Manual'&&s.manualPumpTotals&&
       total<1e12&&Number(total.toFixed(3))===total),'Check reading source or precision for pump '+p.number);
     p.source=source;
   }
@@ -164,6 +167,7 @@ async function handle(db,a,path,b){
   // Without this station's live controller, the pumps come from the database and the shift records.
   let service;
   try{service=checkStation(db,a)}catch{}
+  if(path==='/handover'||path==='/handover/opening')await fillMeters(db,a,service);
   return db.transaction(async c=>{
     await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     if(path==='/handover')return snapshot(c,a,service);
@@ -174,7 +178,7 @@ async function handle(db,a,path,b){
         'Opening capture requires a newly opened shift without sales');
       const meters={};
       for(const p of s.pumps){
-        const value=b.totals?.[p.number];
+        const value=p.meter??b.totals?.[p.number];
         check(p.opening==null&&positive(value),'Missing or existing opening for pump '+p.number);
         meters[p.id]=value;
       }

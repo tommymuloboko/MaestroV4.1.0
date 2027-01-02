@@ -7,7 +7,7 @@ import './end-shift.css';
 import {pumpKey} from '../model/shiftOperations';
 import {useZRead} from '../model/zRead';
 import {paths} from '@/routes/paths';
-import {electronicMeters,latestGauge} from '../model/closingReadings';
+import {closable,electronicMeters,latestGauge,pumpReading} from '../model/closingReadings';
 import {applyPumpConfiguration} from '@/features/pumps/api/pumps.normalizers';
 import {useState} from 'react';
 import {stationShiftKeys,useShiftPtsSales} from '../api/stationShifts.hooks';
@@ -43,7 +43,8 @@ export type Snapshot={
   attendants:{full_name:string;pump_id:number}[];unpaid?:number;held?:number;carts?:number;pending:number;transactions:number;total:number;
   ticketSales?:{transactions:number;total:number;outstanding:number};attendantCashup?:boolean;inferredPumps?:boolean;
   manualPumpTotals?:boolean;
-  tanks:Tank[];pumps:{id:string;number:number;opening:number|null;total?:number;source?:string}[];
+  tanks:Tank[];pumps:{id:string;number:number;opening:number|null;total?:number;source?:string;
+    meter?:number|null;nozzles?:{number:number;total:number|null}[]}[];
 };
 export type Item={deposit:null|{id:string;shift_number:string;shift_date:string;reference:string;bank:string;amount:number;depositedBy:string;status:'pending';recorded_at:string};id:string;start_datetime:string;end_datetime:string;status:string;
   snapshot:Omit<Snapshot,'tanks'> & {tanks:Array<Tank & Reading & {litres:number}>};
@@ -127,7 +128,7 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
         ...shift.tanks.map(t=>readTank(t.number,shift.shift.start_datetime).catch(()=>undefined)),
       ] as const);
       return {
-        totals:Object.fromEntries(shift.pumps.map(p=>[p.id,meters?.values.get(p.number)])) as Record<string,number|undefined>,
+        pumps:Object.fromEntries(shift.pumps.map(p=>[p.id,pumpReading(p,meters?.status??[],meters?.values??new Map())])),
         readings:Object.fromEntries(shift.tanks.map((t,i)=>[t.id,gauges[i]])) as Record<string,Reading|undefined>,
       };
     },
@@ -136,12 +137,14 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
   const totals:Record<string,number|undefined>={};
   const sources:Record<string,string>={};
   for(const p of s?.pumps??[]){
-    const electronic=automatic.data?.totals[p.id];
+    const auto=automatic.data?.pumps[p.id];
+    // A reading below the opening cannot close the shift. Let the user enter the meter instead.
+    const electronic=auto?.total!=null&&auto.total>=(p.opening??0)?auto.total:undefined;
     const input=entries[p.id]??'';
     const manualTotal=s?.manualPumpTotals&&/^\d{1,12}([.,]\d{1,3})?$/.test(input)
       ?Number(input.replace(',','.')):undefined;
     totals[p.id]=electronic??manualTotal;
-    sources[p.id]=electronic==null?'Manual':'Electronic';
+    sources[p.id]=electronic==null?'Manual':auto!.source;
   }
   const reviewedPumps=s?.pumps.map(p=>({...p,total:totals[p.id],source:sources[p.id]}))??[];
   const readings:Record<string,Reading>={};
@@ -186,9 +189,15 @@ export function EndShift({onClose,id}:{onClose:()=>void;id?:string}){
       if(unlisted.length)
         throw Error('Missing from this shift: pump '+unlisted.map(p=>p.number).join(', ')+'. Check the pump controller connection, then refresh.');
       if(!live.status.length||live.status.some(p=>['fueling','authorized'].includes(p.status))||
-        s.pumps.some(p=>!live.status.some(row=>row.number===p.number&&row.status==='idle')))
+        s.pumps.some(p=>!closable(p,live.status)))
         throw Error('Check the live pump connection and finish active transactions.');
       for(const p of s.pumps){
+        // The server rejects the close if its own meter has moved. Only the source may differ since the last check.
+        if(p.meter!=null&&sources[p.id]!=='Manual'){
+          sources[p.id]=pumpReading(p,live.status,live.values).source;
+          continue;
+        }
+        if(p.meter!=null)continue;
         const expected=sources[p.id]==='Manual'?undefined:totals[p.id];
         if(live.values.get(p.number)!==expected){
           void automatic.refetch();

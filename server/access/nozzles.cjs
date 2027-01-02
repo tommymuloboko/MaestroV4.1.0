@@ -190,7 +190,42 @@ async function start(db,pts,config){
     note(job,'closing');
     send(job,true);
   }
-  const known=new Set();
+  const known=new Set(),seen=new Set(),idle=new Set(),priced=new Map(),meters=new Map(),asked=new Map();
+  let asking;
+  // An idle packet carries the cumulative meter of the last nozzle used only. PumpTotals answers for one nozzle.
+  function meter(n,status){
+    const d=status.Data,last=status.Type==='PumpIdleStatus';
+    if(!last&&status.Type!=='PumpTotals')return;
+    if(last&&Array.isArray(d.NozzlePrices))priced.set(n,d.NozzlePrices.flatMap((v,i)=>Number(v)>0?[i+1]:[]));
+    const nozzle=Number(last?d.LastNozzle:d.Nozzle),total=Number(last?d.LastTotalVolume:d.Volume);
+    if(!Number.isInteger(nozzle)||nozzle<1)return;
+    // No meter in an idle packet: a remembered one is out of date once a newer sale has finished.
+    const row=meters.get(n+'-'+nozzle);
+    if(total>0)meters.set(n+'-'+nozzle,{pump:n,nozzle,total,at:Date.now(),sale:last?d.LastTransaction:undefined});
+    else if(last&&row&&d.LastTransaction!=null&&row.sale!==d.LastTransaction)meters.delete(n+'-'+nozzle);
+  }
+  // Ask idle pumps for nozzles nothing else has a meter for, one nozzle per pump at a time.
+  async function askMeters(wanted){
+    const client=pts.fuelService?.ptsClient;
+    if(typeof client?.PumpGetTotals!=='function'||typeof client.PumpGetStatus!=='function')return;
+    const now=Date.now();
+    let left=wanted.filter(w=>!(now-asked.get(w.pump+'-'+w.nozzle)<60000));
+    const found=w=>meters.has(w.pump+'-'+w.nozzle);
+    while(left.length&&Date.now()-now<6000){
+      const round=left.filter((w,i)=>left.findIndex(x=>x.pump===w.pump)===i);
+      left=left.filter(w=>!round.includes(w));
+      const free=round.filter(w=>idle.has(w.pump)&&!driver.busy.has(w.pump)&&!driver.pending.has(w.pump)&&!closures.has(w.pump));
+      if(!free.length)continue;
+      for(const w of free)asked.set(w.pump+'-'+w.nozzle,Date.now());
+      await client.createComplexRequest(free.map(w=>({function:client.PumpGetTotals.bind(client),arguments:[w.pump,w.nozzle]})));
+      for(let attempt=0;attempt<6&&!free.every(found);attempt++){
+        await new Promise(r=>setTimeout(r,250));
+        const reply=await client.createComplexRequest(free.filter(w=>!found(w))
+          .map(w=>({function:client.PumpGetStatus.bind(client),arguments:[w.pump]})));
+        for(const p of reply?.Packets??[])if(p?.Type==='PumpTotals'&&!p.Error&&known.has(Number(p.Data?.Pump)))meter(Number(p.Data.Pump),p);
+      }
+    }
+  }
   const boot=Date.now();
   let source,reported=false;
   function probe({tank,status}){
@@ -199,12 +234,16 @@ async function start(db,pts,config){
   }
   function packet({pump,status}){
     // Never feed cached HTTP snapshots, unknown message types or mismatched pump numbers to the driver.
+    if(status?.Type==='PumpTotals'&&!status.Error&&known.has(Number(pump))&&Number(status.Data?.Pump)===Number(pump))meter(Number(pump),status);
     if(!/^Pump\w+Status$|^PumpTransactionStarted$/.test(status?.Type)||status.Error||Number(status.Data?.Pump)!==Number(pump))return;
     let p;
     try{[p]=normalizePumpsResponse([status]);}catch{return;}
     if(!p||(!p.configurationInferred&&!known.has(p.number)))return;
     const n=p.number,now=Date.now();
     known.add(n);
+    if(p.status!=='offline'||status.Data.LastTransaction>0||status.Data.LastTotalVolume>0)seen.add(n);
+    if(p.status==='idle'&&!p.nozzleLifted&&!p.authorized)idle.add(n);else idle.delete(n);
+    meter(n,status);
     const pending=driver.pending.get(n);
     if(p.status==='idle'&&!p.deliveryFinished&&!p.nozzleLifted&&!p.authorized)driver.pending.delete(n);
     if(p.status==='fueling')driver.accepted.delete(n);
@@ -263,6 +302,8 @@ async function start(db,pts,config){
   timer.unref();
   const service={company,station,watch,events,driver,get feedLost(){return reported&&!known.size;},
     get pumps(){return [...known];},
+    meters,priced,seen,
+    askMeters(wanted){return asking??=askMeters(wanted).catch(e=>console.error('Pump meter request failed:',e.message)).finally(()=>{asking=undefined});},
     async customerPreset(config,litres){
       const {pump,nozzle,attendant}=config;
       const result=await pts.validateAndGetOpenShift(attendant);
@@ -297,7 +338,53 @@ async function stationPumps(c,a,service){
   const {rows}=await c.query('SELECT id,pts2_pump_id number,is_active FROM pumps WHERE station_id=$1 ORDER BY pts2_pump_id,id',[a.current]);
   const pumps=rows.filter(r=>r.is_active).map(({id,number})=>({id,number}));
   for(const number of service?.pumps??[])if(!rows.some(r=>r.number===number))pumps.push({id:'pts-'+number,number});
-  return {pumps:pumps.sort((x,y)=>x.number-y.number),registered:rows.length>0};
+  const manual=await notAutomated(c,a,pumps,service);
+  return {pumps:pumps.filter(p=>!manual.has(p.number)).sort((x,y)=>x.number-y.number),registered:rows.length>0};
+}
+// Pumps that are not connected to the PTS-2: always offline, never a sale, no meter at the last close. They have nothing to
+// close on, so they are left out. An automated pump that goes offline has sales or a meter and stays in the list.
+// While the controller shows no working pump at all, nothing is left out.
+async function notAutomated(c,a,pumps,service){
+  const silent=service?.seen?.size?pumps.map(p=>p.number).filter(n=>!service.seen.has(n)):[];
+  if(!silent.length)return new Set();
+  const {rows}=await c.query(`SELECT pump_id::int number FROM pump_report_transactions
+      WHERE station_id=$1 AND company_id=$2 AND pump_id::int=ANY($3::int[]) AND volume>0
+    UNION SELECT (p->>'number')::int FROM maestro_handovers h JOIN shifts s ON s.id=h.next_id
+      CROSS JOIN LATERAL jsonb_array_elements(h.snapshot->'pumps') p
+      WHERE s.station_id=$1 AND s.company_id=$2 AND s.status='open' AND (p->>'total')::numeric>0`,[a.current,a.company_id,silent]);
+  return new Set(silent.filter(n=>!rows.some(r=>r.number===n)));
+}
+// Cumulative litres per pump: every nozzle added together. Each nozzle uses the controller's own reading, else its latest
+// recorded sale, else the last shift close. These stay available while a pump is offline. A pump with a nozzle that has
+// no reading gets no total: part of a pump must never pass for the whole.
+async function pumpMeters(c,a,pumps,service,previous){
+  const {rows}=await c.query(`SELECT DISTINCT ON (pump_id,nozzle) pump_id::int pump,nozzle::int nozzle,total_volume::float total,end_time
+    FROM pump_report_transactions WHERE station_id=$1 AND company_id=$2 AND nozzle>0 AND volume>0 AND end_time<now()+interval '1 day'
+    ORDER BY pump_id,nozzle,end_time DESC,id DESC`,[a.current,a.company_id]);
+  return new Map(pumps.map(({id,number})=>{
+    const prior=previous?.pumps?.find(p=>p.id===id)??previous?.pumps?.find(p=>p.number===number);
+    const sales=rows.filter(r=>r.pump===number),live=[...service?.meters?.values()??[]].filter(r=>r.pump===number);
+    const list=[...new Set([...service?.priced?.get(number)??[],...live.map(r=>r.nozzle),...sales.map(r=>r.nozzle),
+      ...(prior?.nozzles??[]).map(r=>r.number)])].sort((x,y)=>x-y);
+    const nozzles=list.map(nozzle=>{
+      const now=live.find(r=>r.nozzle===nozzle),sale=sales.find(r=>r.nozzle===nozzle);
+      const total=now&&!(sale?.total>0&&+new Date(sale.end_time)>now.at)?now.total:
+        sale?sale.total>0?sale.total:null:prior?.nozzles?.find(r=>r.number===nozzle)?.total??null;
+      return {number:nozzle,total};
+    });
+    const meter=nozzles.length&&nozzles.every(r=>r.total!=null)?Number(nozzles.reduce((n,r)=>n+r.total,0).toFixed(3)):null;
+    return [number,{nozzles,meter}];
+  }));
+}
+// Before End Shift opens: get what is still missing from the controller. Never throws.
+async function fillMeters(db,a,service){
+  if(!service?.askMeters)return;
+  try{
+    const {pumps}=await stationPumps(db,a,service);
+    const found=await pumpMeters(db,a,pumps,service);
+    const wanted=[...found].flatMap(([pump,{nozzles}])=>nozzles.filter(r=>r.total==null).map(r=>({pump,nozzle:r.number})));
+    if(wanted.length)await service.askMeters(wanted);
+  }catch(e){console.error('Pump meters unavailable:',e.message);}
 }
 async function handle(db,actor,method,body){
   const {company,station,watch,events,driver,feedLost}=checkStation(db,actor);
@@ -325,4 +412,4 @@ async function handle(db,actor,method,body){
   }
   return {station,now:Date.now(),rules:watch.rules,rows,events,feedLost,autoClose:driver.autoClose};
 }
-module.exports={protect,start,checkStation,stationPumps,handle,stop:db=>stations.get(db)?.stop()};
+module.exports={protect,start,checkStation,stationPumps,pumpMeters,fillMeters,handle,stop:db=>stations.get(db)?.stop()};

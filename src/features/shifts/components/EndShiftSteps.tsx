@@ -64,18 +64,21 @@ export function PumpReadings({pumps,totals,entries,enabled,busy,edit}:{
   return <>
     <div>
       <h3>{uiText('ui.Closing_Pump_Readings')}</h3>
-      <p>Enter the cumulative pump meter in litres where electronic readings are missing. Pumps must be idle and connected to close.</p>
+      <p>Meters are read automatically, all nozzles added together. Enter a total only where no reading is available. Offline pumps keep their last known reading.</p>
     </div>
     <div className="es-pumps">{pumps.map(p=>{
       const total = totals[p.id];
       const manual=p.source==='Manual';
+      const unread=p.nozzles?.filter(n=>n.total==null).map(n=>n.number)??[];
       const problem = total == null ? !enabled ? 'Update station server for manual entry' :
         entries[p.id] ? 'Use up to 12 digits and 3 decimals' : undefined : total < (p.opening ?? 0) ? 'Below opening' : undefined;
       return <section className="es-card" key={p.id}>
         <span className="es-icon"><IconGasStation/></span>
         <div>
           <h4>{uiText('common.pump') + ' '}{p.number}</h4>
-          <p>{p.source} &middot; Opening {fmt(p.opening)}</p>
+          <p>{p.source==='Last known'?'Offline \u00b7 Last known reading':p.source} &middot; Opening {fmt(p.opening)}</p>
+          {manual&&!!unread.length&&<p>No reading for nozzle {unread.join(', ')}</p>}
+          {manual&&p.meter!=null&&p.meter<(p.opening??0)&&<p>Automatic reading {fmt(p.meter)} is below opening</p>}
           <TextInput readOnly={!manual||!enabled} disabled={busy} inputMode="decimal" placeholder="Enter total (L)"
             aria-label={'Pump '+p.number+' closing total in litres'}
             value={manual?entries[p.id]??'':fmt(total)} error={problem}
